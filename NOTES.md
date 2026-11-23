@@ -6,10 +6,9 @@ _Last updated: 2026-11-22_
 
 ## Current state
 
-- Latest release: **v2.9.0** (2026-11-20), published on GitHub with installer, zip and signed APK,
-  and sent to winget (PR microsoft/winget-pkgs#484485, waiting for review). It contains everything
-  below. The user's phone and tablet still run the debug APK: moving them to the signed one needs
-  an uninstall and a new pairing.
+- Latest release: **v2.10.0** (2026-11-23), published on GitHub with installer, zip and signed
+  APK. It contains everything below. Not sent to winget (user's choice); winget has 2.9.0
+  (PR microsoft/winget-pkgs#484485).
 - v2.8.1 and v2.8.2 fixed the lock screen when monitors wake up or are reconnected during a lock:
   the lock re-covers every monitor (checked 4 times a second, logged as `[session] monitors changed`)
   and taskbars are looked up again each time, so ones Windows recreates are hidden and restored too.
