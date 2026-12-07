@@ -36,8 +36,8 @@ cargo clippy --release --locked -- -D warnings
 
 All three CI checks (build, test, clippy with no warnings) must pass before a commit.
 
-The Android preview lives in `android/` (see `android/README.md`). CI doesn't build it yet; when you
-change it, or `src/sync/`, also run:
+The Android preview lives in `android/` (see `android/README.md`) and is checked in CI alongside
+Windows. When you change it, or `src/sync/`, also run:
 
 ```bash
 cd android && ./gradlew.bat assembleDebug testDebugUnitTest lintDebug

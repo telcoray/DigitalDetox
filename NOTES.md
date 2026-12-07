@@ -20,6 +20,16 @@ _Last updated: 2026-12-07_
 - Pomodoro presets (`15 / 3`, `25 / 5`, `50 / 10` with 9 / 15 / 30 min long break, 4 rounds, no
   total limit) inside "Change times" on both Windows and Android (fills the fields, saved with
   Save). Not yet tested on real devices.
+- Android Wi-Fi network change detection (`DetoxService.watchNetwork`, native `"addresses"` op,
+  `Sync::refresh_network`): updates broadcast addresses and re-announces immediately when Wi-Fi
+  connects, disconnects or changes IP. Not yet tested on real devices.
+- Android countdown notifications (`daily` channel): explicit vibration, `CATEGORY_REMINDER` and
+  `VISIBILITY_PUBLIC` (keeping `session` silent); Settings → Notifications now opens Android's
+  notification channel settings once `POST_NOTIFICATIONS` is granted (helpful on Honor to enable
+  banners). Not yet tested on real devices.
+- Android CI job added to `.github/workflows/ci.yml`: builds `assembleDebug`, runs
+  `testDebugUnitTest` and `lintDebug`, plus `cargo test` and `cargo clippy -D warnings` on
+  `android/native`.
 - v2.8.1 and v2.8.2 fixed the lock screen when monitors wake up or are reconnected during a lock:
   the lock re-covers every monitor (checked 4 times a second, logged as `[session] monitors changed`)
   and taskbars are looked up again each time, so ones Windows recreates are hidden and restored too.

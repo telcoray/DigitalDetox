@@ -79,8 +79,8 @@ On the HONOR 400 Lite (Android 16), the user verified automatic unlock after a o
 Windows pairing, bidirectional Detox start, and synchronized Pomodoro lock/unlock across a full
 25-minute focus period and 5-minute break. Android/MagicOS can stop
 services or permit system-level escapes; this is not an unbreakable device lock. Screen-off
-network delivery can be delayed by Doze. Broadcast addresses are captured when the service
-starts, so restart it after changing networks if discovery stops working. Unlike the desktop
+network delivery can be delayed by Doze. Wi-Fi network changes refresh broadcast addresses
+automatically while the service is running. Unlike the desktop
 app, this preview does not yet include hardware screen dimming (the lock screen does include the
 same 2/3/4 s breathing guide).
 

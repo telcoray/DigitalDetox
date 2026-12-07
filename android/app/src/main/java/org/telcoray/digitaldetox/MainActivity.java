@@ -652,7 +652,9 @@ public final class MainActivity extends Activity {
             switch (which) {
                 case 0 -> blockingPermission();
                 case 1 -> {
-                    if (Build.VERSION.SDK_INT >= 33) {
+                    if (Build.VERSION.SDK_INT >= 33
+                            && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                         requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
                     } else {
                         startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

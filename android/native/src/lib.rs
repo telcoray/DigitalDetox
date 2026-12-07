@@ -46,6 +46,13 @@ fn broadcasts() -> Vec<Ipv4Addr> {
     ADDRESSES.lock().map(|a| a.clone()).unwrap_or_default()
 }
 
+fn set_addresses(value: &Value) -> Result<(), String> {
+    let addresses = value.as_array().ok_or("missing addresses")?;
+    *ADDRESSES.lock().map_err(|_| "addresses unavailable")? =
+        addresses.iter().filter_map(|a| a.as_str()?.parse().ok()).collect();
+    Ok(())
+}
+
 /// A 64-bit id sent as a string
 fn number(value: &Value) -> Result<u64, String> {
     value.as_str().ok_or("missing number")?.parse().map_err(|_| "bad number".into())
@@ -90,9 +97,7 @@ fn handle(request: Value) -> Result<Value, String> {
             if slot.is_some() {
                 return Ok(json!({}));
             }
-            let addresses = request["addresses"].as_array().ok_or("missing addresses")?;
-            *ADDRESSES.lock().map_err(|_| "addresses unavailable")? =
-                addresses.iter().filter_map(|a| a.as_str()?.parse().ok()).collect();
+            set_addresses(&request["addresses"])?;
             let (sender, events) = mpsc::channel();
             let net = sync::Sync::start(
                 number(&request["device"])?,
@@ -142,6 +147,10 @@ fn handle(request: Value) -> Result<Value, String> {
             return Ok(json!({ "code": code }));
         }
         "cancel" => engine.net.cancel_pairing(),
+        "addresses" => {
+            set_addresses(&request["addresses"])?;
+            engine.net.refresh_network();
+        }
         "poll" => {
             let events: Vec<Value> = engine.events.try_iter().map(event_to_json).collect();
             // How far the paired devices' agreed time is from this phone's clock (clock.rs)

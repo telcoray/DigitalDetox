@@ -39,3 +39,44 @@ jobs:
           name: digital-detox-${{ github.sha }}
           path: target/release/digital-detox.exe
           retention-days: 7
+
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: android/native
+
+      # The runner has the Android SDK, but not necessarily this NDK version
+      - name: Install the NDK
+        run: echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" > /dev/null
+
+      - name: Test the Sync bridge
+        run: cargo test --manifest-path native/Cargo.toml --locked
+
+      - name: Clippy (Sync bridge)
+        run: cargo clippy --manifest-path native/Cargo.toml --locked -- -D warnings
+
+      - name: Build, test and lint APK
+        run: ./gradlew assembleDebug testDebugUnitTest lintDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digital-detox-android-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7

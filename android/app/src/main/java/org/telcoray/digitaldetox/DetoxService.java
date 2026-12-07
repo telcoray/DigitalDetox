@@ -2,6 +2,11 @@ package org.telcoray.digitaldetox;
 import android.app.*;
 import android.content.*;
 import android.os.*;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.wifi.WifiManager;
 import org.json.*;
 import java.math.BigInteger;
@@ -24,20 +29,41 @@ public final class DetoxService extends Service {
  Schedule.Due setTime;
  final Map<String,String> peers=new LinkedHashMap<>();final Map<String,String> forms=new HashMap<>();final Map<String,Long> seen=new HashMap<>();
  WifiManager.MulticastLock multicast;
+ ConnectivityManager.NetworkCallback networkCallback;
  static JSONObject obj(Object... values){JSONObject o=new JSONObject();try{for(int i=0;i<values.length;i+=2)o.put((String)values[i],values[i+1]);}catch(JSONException e){throw new IllegalArgumentException(e);}return o;}
  JSONObject rpc(JSONObject o){try{JSONObject r=new JSONObject(NativeSync.call(o.toString()));if(r.has("error"))status=r.optString("error");return r;}catch(Exception|LinkageError e){status=getString(R.string.sync_unavailable,e.getMessage());return obj("error",status);}}
  @Override public void onCreate(){super.onCreate();instance=this;
-  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("session",getString(R.string.channel_session),NotificationManager.IMPORTANCE_LOW));
-  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("daily",getString(R.string.channel_daily),NotificationManager.IMPORTANCE_HIGH));
+  NotificationManager nm=getSystemService(NotificationManager.class);
+  NotificationChannel sessionCh=new NotificationChannel("session",getString(R.string.channel_session),NotificationManager.IMPORTANCE_LOW);
+  sessionCh.setSound(null,null);sessionCh.enableVibration(false);
+  nm.createNotificationChannel(sessionCh);
+  NotificationChannel dailyCh=new NotificationChannel("daily",getString(R.string.channel_daily),NotificationManager.IMPORTANCE_HIGH);
+  dailyCh.enableVibration(true);dailyCh.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+  nm.createNotificationChannel(dailyCh);
   startForeground(1,notification(getString(R.string.notif_ready_start)));
   var p=getSharedPreferences("session",0);device=p.getString("device",null);if(device==null){device=new BigInteger(64,new SecureRandom()).toString();p.edit().putString("device",device).commit();}
   syncEnabled=p.getBoolean("sync",false);version=p.getLong("version",0);author=p.getString("author","0");escaped=p.getString("escaped","");local=p.getBoolean("local",false);
   try{shared=new JSONObject(p.getString("shared","{\"kind\":\"idle\"}"));}catch(Exception e){shared=obj("kind","idle");}
   try{if(p.contains("pending"))pending=new JSONObject(p.getString("pending","{}"));}catch(Exception ignored){}
   String savedKey=p.getString("lockKey","");long savedEnd=p.getLong("wallEnd",0);if(savedEnd>Session.now()){lockKey=savedKey;wallEnd=savedEnd;lockUntil=SystemClock.elapsedRealtime()+Math.min(999*60000L,savedEnd-Session.now());}
-  initSync();handler.post(tick);
+  initSync();watchNetwork();handler.post(tick);
  }
- void initSync(){try{JSONArray a=new JSONArray();a.put("255.255.255.255");for(NetworkInterface n:Collections.list(NetworkInterface.getNetworkInterfaces()))if(n.isUp()&&!n.isLoopback())for(InterfaceAddress i:n.getInterfaceAddresses())if(i.getBroadcast()!=null)a.put(i.getBroadcast().getHostAddress());String g=Vault.load(this);JSONObject r=rpc(obj("op","init","device",device,"name",Build.MANUFACTURER+" "+Build.MODEL,"form",getResources().getConfiguration().smallestScreenWidthDp>=600?"tablet":"phone","addresses",a,"group",g==null?JSONObject.NULL:new JSONObject(g),"enabled",syncEnabled));nativeReady=!r.has("error");
+ JSONArray broadcastAddresses(){
+  JSONArray a=new JSONArray();a.put("255.255.255.255");
+  try{for(NetworkInterface n:Collections.list(NetworkInterface.getNetworkInterfaces()))if(n.isUp()&&!n.isLoopback())for(InterfaceAddress i:n.getInterfaceAddresses())if(i.getBroadcast()!=null)a.put(i.getBroadcast().getHostAddress());}catch(Exception ignored){}
+  return a;
+ }
+ void refreshAddresses(){if(nativeReady)rpc(obj("op","addresses","addresses",broadcastAddresses()));}
+ void watchNetwork(){
+  ConnectivityManager cm=getSystemService(ConnectivityManager.class);if(cm==null)return;
+  networkCallback=new ConnectivityManager.NetworkCallback(){
+   @Override public void onAvailable(Network n){handler.post(DetoxService.this::refreshAddresses);}
+   @Override public void onLinkPropertiesChanged(Network n,LinkProperties lp){handler.post(DetoxService.this::refreshAddresses);}
+   @Override public void onLost(Network n){handler.post(DetoxService.this::refreshAddresses);}
+  };
+  try{cm.registerNetworkCallback(new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),networkCallback);}catch(Exception ignored){networkCallback=null;}
+ }
+ void initSync(){try{String g=Vault.load(this);JSONObject r=rpc(obj("op","init","device",device,"name",Build.MANUFACTURER+" "+Build.MODEL,"form",getResources().getConfiguration().smallestScreenWidthDp>=600?"tablet":"phone","addresses",broadcastAddresses(),"group",g==null?JSONObject.NULL:new JSONObject(g),"enabled",syncEnabled));nativeReady=!r.has("error");
    if(nativeReady){sendState();WifiManager w=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);multicast=w.createMulticastLock("digital-detox-sync");multicast.setReferenceCounted(false);if(syncEnabled)multicast.acquire();}
   }catch(Exception e){status=getString(R.string.pairing_needs_setup,e.getMessage());syncEnabled=false;}}
  Notification notification(String text){PendingIntent pi=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);return new Notification.Builder(this,"session").setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(getString(R.string.app_name)).setContentText(text).setContentIntent(pi).setOngoing(true).build();}
@@ -100,6 +126,7 @@ public final class DetoxService extends Service {
   PendingIntent skip=PendingIntent.getService(this,4,new Intent(this,DetoxService.class).setAction(SKIP_SET_TIME),PendingIntent.FLAG_IMMUTABLE);
   PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
   getSystemService(NotificationManager.class).notify(3,new Notification.Builder(this,"daily").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+   .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC)
    .setContentTitle(getString(R.string.notif_schedule_title,PomodoroSettings.timeText(due.at().getHour()*60+due.at().getMinute())))
    .setContentText(getString(R.string.notif_schedule_body,(until+999)/1000,due.minutes())).setContentIntent(open)
    .setOnlyAlertOnce(true).setOngoing(true).addAction(new Notification.Action.Builder(null,getString(R.string.action_start_now),start).build())
@@ -165,6 +192,7 @@ public final class DetoxService extends Service {
   PendingIntent skip=PendingIntent.getService(this,2,new Intent(this,DetoxService.class).setAction(NOT_TODAY),PendingIntent.FLAG_IMMUTABLE);
   PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
   getSystemService(NotificationManager.class).notify(2,new Notification.Builder(this,"daily").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+   .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC)
    .setContentTitle(getString(R.string.notif_daily_title)).setContentText(getString(R.string.notif_daily_body,(left+999)/1000)).setContentIntent(open)
    .setOnlyAlertOnce(true).setOngoing(true).addAction(new Notification.Action.Builder(null,getString(R.string.action_start_now),start).build())
    .addAction(new Notification.Action.Builder(null,getString(R.string.action_not_today),skip).build()).build());
@@ -179,5 +207,5 @@ public final class DetoxService extends Service {
   publishLocal(obj("kind","pomodoro","start",Session.now(),"plan",PomodoroSettings.plan(this)));
  }
  @Override public IBinder onBind(Intent i){return null;}
- @Override public void onDestroy(){handler.removeCallbacks(tick);rpc(obj("op","close"));if(multicast!=null&&multicast.isHeld())multicast.release();instance=null;if(BlockService.instance!=null)BlockService.instance.refresh();super.onDestroy();}
+ @Override public void onDestroy(){handler.removeCallbacks(tick);if(networkCallback!=null){try{getSystemService(ConnectivityManager.class).unregisterNetworkCallback(networkCallback);}catch(Exception ignored){}networkCallback=null;}rpc(obj("op","close"));if(multicast!=null&&multicast.isHeld())multicast.release();instance=null;if(BlockService.instance!=null)BlockService.instance.refresh();super.onDestroy();}
 }

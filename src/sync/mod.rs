@@ -59,6 +59,9 @@ enum Command {
     Invite(String),
     Join(String),
     CancelPairing,
+    // Android calls this when Wi-Fi changes so the new broadcast addresses take effect at once
+    #[allow(dead_code)]
+    RefreshNetwork,
 }
 
 /// Handle to the network thread; it stops when this is dropped
@@ -123,6 +126,11 @@ impl Sync {
 
     pub fn cancel_pairing(&self) {
         let _ = self.commands.send(Command::CancelPairing);
+    }
+
+    #[allow(dead_code)]
+    pub fn refresh_network(&self) {
+        let _ = self.commands.send(Command::RefreshNetwork);
     }
 }
 
@@ -226,6 +234,10 @@ impl Worker {
                 self.pairing = Pairing::Joining { id, state, hello, until: now + JOIN_TIMEOUT, last_sent: now };
             }
             Command::CancelPairing => self.pairing = Pairing::None,
+            Command::RefreshNetwork => {
+                self.broadcast_refreshed = None;
+                self.announce();
+            }
         }
     }
 
