@@ -42,7 +42,9 @@ public final class MainActivity extends Activity {
     private final List<LinearLayout> pages = new ArrayList<>();
     private final List<Button> tabs = new ArrayList<>();
     private final List<Button> presets = new ArrayList<>();
+    private final List<Button> pomodoroPresets = new ArrayList<>();
     private static final int[] PRESET_MINUTES = {5, 15, 25, 45, 60};
+    private static final int[][] POMODORO_PRESETS = {{15, 3, 9}, {25, 5, 15}, {50, 10, 30}};
     private ScrollView scroll;
     private TextView access, unlock, countdown, phase, rounds, peers, pairingCode, syncStatus;
     private Button pause, stop, startPomodoro, sync, changeTimes, fromButton;
@@ -71,17 +73,18 @@ public final class MainActivity extends Activity {
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.logo);
         header.addView(logo, dp(32), dp(32));
-        TextView brand = label("Digital Detox", 23, WHITE);
+        TextView brand = label(getString(R.string.app_name), 23, WHITE);
         brand.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         brand.setPadding(dp(10), 0, 0, 0);
         header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        header.addView(button("Settings", PANEL, this::settings));
+        header.addView(button(getString(R.string.settings), PANEL, this::settings));
         root.addView(header);
 
         LinearLayout nav = row();
         nav.setPadding(dp(4), dp(4), dp(4), dp(4));
         nav.setBackground(shape(PANEL, 17, EDGE));
-        String[] names = {"Detox", "Pomodoro", "Schedule", "Sync"};
+        String[] names = {getString(R.string.tab_detox), getString(R.string.tab_pomodoro),
+            getString(R.string.tab_schedule), getString(R.string.tab_sync)};
         for (int i = 0; i < names.length; i++) {
             int index = i;
             Button tab = button(names[i], PANEL, () -> select(index));
@@ -105,9 +108,9 @@ public final class MainActivity extends Activity {
     }
 
     private LinearLayout detoxPage() {
-        LinearLayout page = page("Take a break", "Disconnect for a while and come back refreshed.");
+        LinearLayout page = page(getString(R.string.detox_title), getString(R.string.detox_subtitle));
         LinearLayout card = card(page);
-        add(card, label("Duration · minutes", 15, MUTED), 0);
+        add(card, label(getString(R.string.duration_minutes), 15, MUTED), 0);
         minutes = numberField("25", "1–999", 3);
         minutes.setTextSize(46);
         minutes.setSelectAllOnFocus(true);
@@ -132,10 +135,10 @@ public final class MainActivity extends Activity {
             }
             @Override public void afterTextChanged(Editable text) {}
         });
-        add(page, button("Start detox", BLUE, this::startDetox), 14);
+        add(page, button(getString(R.string.start_detox), BLUE, this::startDetox), 14);
         access = label("", 14, MUTED);
         add(page, access, 12);
-        Button setup = button("Set up blocking", PANEL, this::blockingPermission);
+        Button setup = button(getString(R.string.set_up_blocking), PANEL, this::blockingPermission);
         add(page, setup, 8);
         access.setTag(setup);
         updateUnlock();
@@ -148,7 +151,7 @@ public final class MainActivity extends Activity {
     private void morningCard(LinearLayout page) {
         LinearLayout card = card(page);
         LinearLayout switchRow = row();
-        switchRow.addView(label("Wait in the morning", 16, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+        switchRow.addView(label(getString(R.string.morning_title), 16, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
         android.widget.Switch on = new android.widget.Switch(this);
         on.setChecked(MorningLock.on(this));
         switchRow.addView(on);
@@ -166,7 +169,7 @@ public final class MainActivity extends Activity {
             }
         };
         for (int value : MorningLock.CHOICES) {
-            Button choice = button(value + " min", BG, () -> {
+            Button choice = button(getString(R.string.minutes_short, value), BG, () -> {
                 MorningLock.setMinutes(this, value);
                 style.run();
             });
@@ -176,38 +179,37 @@ public final class MainActivity extends Activity {
             buttons.add(choice);
         }
         add(card, choices, 12);
-        add(card, label("The first time you unlock the phone each day, it locks right away for these minutes,"
-            + " on this phone only. Get up first: the phone can wait. The day starts at 05:00.", 14, MUTED), 12);
+        add(card, label(getString(R.string.morning_desc), 14, MUTED), 12);
         on.setOnCheckedChangeListener((v, checked) -> {
             MorningLock.setOn(this, checked);
             style.run();
-            if (checked) toast("From tomorrow morning");
+            if (checked) toast(getString(R.string.from_tomorrow_morning));
         });
         style.run();
     }
 
     private LinearLayout pomodoroPage() {
-        LinearLayout page = page("Focus in rounds", "25 min focus  ·  5 min break  ·  15 min long break");
+        LinearLayout page = page(getString(R.string.pomodoro_title), getString(R.string.pomodoro_summary, 25, 5, 15));
         LinearLayout card = card(page);
         countdown = label("25:00", 54, WHITE);
         countdown.setTypeface(Typeface.MONOSPACE);
         countdown.setGravity(Gravity.CENTER);
         add(card, countdown, 0);
-        phase = label("Until your 5-minute break", 16, MUTED);
+        phase = label(getString(R.string.until_break, 5), 16, MUTED);
         phase.setGravity(Gravity.CENTER);
         add(card, phase, 4);
-        rounds = label("Round 1 of 4", 14, 0xffffa3a7);
+        rounds = label(getString(R.string.round_of, 1, 4), 14, 0xffffa3a7);
         rounds.setGravity(Gravity.CENTER);
         add(card, rounds, 16);
-        startPomodoro = button("Start Pomodoro", RED, () -> {
-            if (ready()) confirm("Start Pomodoro? This phone will block during breaks.", "Start",
+        startPomodoro = button(getString(R.string.start_pomodoro), RED, () -> {
+            if (ready()) confirm(getString(R.string.confirm_start_pomodoro), getString(R.string.start),
                 () -> publish(DetoxService.obj("kind", "pomodoro", "start", Session.now(), "plan", PomodoroSettings.plan(this))));
         });
         add(page, startPomodoro, 14);
         planSummary = (TextView) page.getChildAt(1);
         LinearLayout actions = row();
-        pause = button("Pause", PANEL, this::togglePause);
-        stop = button("Stop", PANEL, () -> {
+        pause = button(getString(R.string.pause), PANEL, this::togglePause);
+        stop = button(getString(R.string.stop), PANEL, () -> {
             DetoxService s = service();
             if (s != null && !s.locked() && "pomodoro".equals(s.shared.optString("kind"))) {
                 s.update(DetoxService.obj("kind", "idle"));
@@ -218,14 +220,14 @@ public final class MainActivity extends Activity {
         right.leftMargin = dp(8);
         actions.addView(stop, right);
         add(page, actions, 12);
-        changeTimes = button("Change times", PANEL, this::editPlan);
+        changeTimes = button(getString(R.string.change_times), PANEL, this::editPlan);
         add(page, changeTimes, 8);
         planEditor = planEditor(page);
 
         // "Start on its own each day", see PomodoroSettings and DetoxService.checkDaily
         LinearLayout card2 = card(page);
         LinearLayout switchRow = row();
-        switchRow.addView(label("Start on its own each day", 16, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+        switchRow.addView(label(getString(R.string.daily_pomodoro_title), 16, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
         daily = new android.widget.Switch(this);
         daily.setChecked(PomodoroSettings.auto(this));
         daily.setOnCheckedChangeListener((v, on) -> {
@@ -235,7 +237,7 @@ public final class MainActivity extends Activity {
         switchRow.addView(daily);
         add(card2, switchRow, 0);
         LinearLayout fromRow = row();
-        fromRow.addView(label("From", 16, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+        fromRow.addView(label(getString(R.string.daily_from), 16, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
         fromButton = button("", BG, this::chooseFrom);
         fromRow.addView(fromButton, new LinearLayout.LayoutParams(dp(110), -2));
         add(card2, fromRow, 10);
@@ -255,9 +257,8 @@ public final class MainActivity extends Activity {
         fromButton.setText(PomodoroSettings.timeText(from));
         fromButton.setEnabled(daily.isChecked());
         fromButton.setAlpha(daily.isChecked() ? 1f : 0.5f);
-        dailyHint.setText(Schedule.daysText(PomodoroSettings.days(this)) + ", the first time you unlock the phone after "
-            + PomodoroSettings.timeText(from) + ", a notification counts down 30 seconds, then a Pomodoro starts"
-            + " on this phone only. Using the phone earlier doesn't count.");
+        dailyHint.setText(getString(R.string.daily_hint, Schedule.daysText(this, PomodoroSettings.days(this)),
+            PomodoroSettings.timeText(from)));
     }
 
     private void chooseFrom() {
@@ -265,12 +266,12 @@ public final class MainActivity extends Activity {
         LinearLayout box = column();
         box.setPadding(dp(22), dp(8), dp(22), 0);
         add(box, timeWheel(clock), 0);
-        new AlertDialog.Builder(this).setTitle("Start from").setView(box)
-            .setPositiveButton("Save", (d, w) -> {
+        new AlertDialog.Builder(this).setTitle(R.string.daily_start_from_title).setView(box)
+            .setPositiveButton(R.string.save, (d, w) -> {
                 PomodoroSettings.setFrom(this, clock[0]);
                 updateDaily();
             })
-            .setNegativeButton("Cancel", null).show();
+            .setNegativeButton(R.string.cancel, null).show();
     }
 
     /** Two vertical wheels, hours and minutes, that change `clock` (minutes after midnight) in place */
@@ -312,9 +313,10 @@ public final class MainActivity extends Activity {
     /** A row of day buttons, Monday first; `days` holds the bits (see Schedule) and is changed in place */
     private LinearLayout dayChips(int[] days, Runnable changed) {
         LinearLayout chips = row();
+        String[] dayNames = getResources().getStringArray(R.array.day_short);
         for (int i = 0; i < 7; i++) {
             int bit = 1 << i;
-            Button chip = button(Schedule.DAY_NAMES[i], BG, () -> {});
+            Button chip = button(dayNames[i], BG, () -> {});
             chip.setTextSize(13);
             chip.setPadding(0, dp(6), 0, dp(6));
             Runnable style = () -> {
@@ -337,13 +339,12 @@ public final class MainActivity extends Activity {
 
     // The Schedule tab: detoxes at set times (see Schedule and DetoxService.checkSchedule)
     private LinearLayout schedulePage() {
-        LinearLayout page = page("Detox at set times", "This phone locks at these times, on the days you choose.");
+        LinearLayout page = page(getString(R.string.schedule_title), getString(R.string.schedule_subtitle));
         scheduleList = column();
         add(page, scheduleList, 0);
-        addTime = button("Add a time", BLUE, () -> editTime(-1));
+        addTime = button(getString(R.string.add_a_time), BLUE, () -> editTime(-1));
         add(page, addTime, 18);
-        add(page, label("A notification warns you a minute before, with Start now and Skip. Set times lock"
-            + " this phone only, and are skipped during a Pomodoro, which has breaks of its own.", 14, MUTED), 14);
+        add(page, label(getString(R.string.schedule_hint), 14, MUTED), 14);
         updateSchedule();
         return page;
     }
@@ -351,7 +352,7 @@ public final class MainActivity extends Activity {
     private void updateSchedule() {
         scheduleList.removeAllViews();
         List<Schedule.Time> times = Schedule.load(this);
-        if (times.isEmpty()) add(scheduleList, label("No set times yet.", 16, MUTED), 18);
+        if (times.isEmpty()) add(scheduleList, label(getString(R.string.no_set_times), 16, MUTED), 18);
         for (int i = 0; i < times.size(); i++) {
             Schedule.Time time = times.get(i);
             int index = i;
@@ -359,12 +360,12 @@ public final class MainActivity extends Activity {
             LinearLayout line = row();
             LinearLayout text = column();
             text.addView(label(PomodoroSettings.timeText(time.hour() * 60 + time.minute()), 26, WHITE));
-            text.addView(label(Schedule.daysText(time.days()) + "  ·  for " + time.minutes() + " min", 14, MUTED));
+            text.addView(label(getString(R.string.schedule_item_meta, Schedule.daysText(this, time.days()), time.minutes()), 14, MUTED));
             line.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
-            line.addView(button("Edit", PANEL, () -> editTime(index)), new LinearLayout.LayoutParams(dp(72), -2));
+            line.addView(button(getString(R.string.edit), PANEL, () -> editTime(index)), new LinearLayout.LayoutParams(dp(76), -2));
             LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(dp(88), -2);
             right.leftMargin = dp(6);
-            line.addView(button("Remove", PANEL, () -> {
+            line.addView(button(getString(R.string.remove), PANEL, () -> {
                 List<Schedule.Time> list = Schedule.load(this);
                 if (index < list.size()) list.remove(index);
                 Schedule.save(this, list);
@@ -383,27 +384,27 @@ public final class MainActivity extends Activity {
         int[] days = {old.days()};
         LinearLayout box = column();
         box.setPadding(dp(22), dp(8), dp(22), 0);
-        add(box, label("Time", 14, MUTED), 0);
+        add(box, label(getString(R.string.field_time), 14, MUTED), 0);
         add(box, timeWheel(clock), 4);
-        add(box, label("Minutes", 14, MUTED), 12);
+        add(box, label(getString(R.string.field_minutes), 14, MUTED), 12);
         EditText length = numberField(Integer.toString(old.minutes()), "1–999", 3);
         add(box, length, 4);
-        add(box, label("Days", 14, MUTED), 12);
+        add(box, label(getString(R.string.field_days), 14, MUTED), 12);
         TextView daysError = label("", 13, RED);
         add(box, dayChips(days, () -> daysError.setText("")), 4);
         add(box, daysError, 4);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(index >= 0 ? "Change the time" : "Add a time")
-            .setView(box).setPositiveButton("Save", null).setNegativeButton("Cancel", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(index >= 0 ? R.string.change_the_time : R.string.add_a_time)
+            .setView(box).setPositiveButton(R.string.save, null).setNegativeButton(R.string.cancel, null).create();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             int minutes;
             try { minutes = Integer.parseInt(length.getText().toString().trim()); }
             catch (NumberFormatException e) { minutes = 0; }
             if (minutes < 1 || minutes > 999) {
-                length.setError("A number from 1 to 999");
+                length.setError(getString(R.string.number_range_error, 1, 999));
                 return;
             }
             if (days[0] == 0) {
-                daysError.setText("Pick at least one day");
+                daysError.setText(R.string.pick_one_day_error);
                 return;
             }
             Schedule.Time time = new Schedule.Time(clock[0] / 60, clock[0] % 60, minutes, days[0]);
@@ -422,31 +423,46 @@ public final class MainActivity extends Activity {
      * limits. Hidden until the button is pressed, and while a Pomodoro runs.
      */
     private LinearLayout planEditor(LinearLayout page) {
-        String[] names = {"Focus · minutes", "Short break · minutes", "Long break · minutes",
-            "Rounds before the long break", "Total rounds, then stop"};
+        String[] names = {getString(R.string.plan_focus), getString(R.string.plan_short_break),
+            getString(R.string.plan_long_break), getString(R.string.plan_rounds), getString(R.string.plan_total)};
         String[] keys = {"work", "short_break", "long_break", "rounds", "total"};
         int[] min = {1, 1, 1, 1, 0}, max = {180, 120, 120, 8, 50};
-        int[] usual = {25, 5, 15, 4, 0};
         LinearLayout editor = card(page);
         ((LinearLayout.LayoutParams) editor.getLayoutParams()).topMargin = dp(8);
+        LinearLayout presetRow = row();
+        for (int[] preset : POMODORO_PRESETS) {
+            Button chip = button(preset[0] + " / " + preset[1], BG, () -> {
+                int[] values = {preset[0], preset[1], preset[2], 4, 0};
+                for (int i = 0; i < 5; i++) {
+                    planFields[i].setError(null);
+                    planFields[i].setText(i == 4 ? "" : Integer.toString(values[i]));
+                }
+                updatePlanPresetHighlights();
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(42), 1);
+            params.setMargins(dp(3), 0, dp(3), 0);
+            presetRow.addView(chip, params);
+            pomodoroPresets.add(chip);
+        }
+        add(editor, presetRow, 0);
+        TextWatcher presetWatcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { updatePlanPresetHighlights(); }
+            @Override public void afterTextChanged(Editable s) {}
+        };
         for (int i = 0; i < 5; i++) {
             LinearLayout line = row();
             line.addView(label(names[i], 15, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
-            planFields[i] = numberField("", i == 4 ? "no limit" : "", 3);
+            planFields[i] = numberField("", i == 4 ? getString(R.string.no_limit) : "", 3);
+            planFields[i].addTextChangedListener(presetWatcher);
             line.addView(planFields[i], new LinearLayout.LayoutParams(dp(104), -2));
-            add(editor, line, i == 0 ? 0 : 10);
+            add(editor, line, i == 0 ? 12 : 10);
         }
         LinearLayout buttons = row();
-        // "Usual" fills in 25 / 5 / 15, 4 rounds, without saving yet
-        buttons.addView(button("Usual", BG, () -> {
-            for (int i = 0; i < 5; i++) planFields[i].setText(i == 4 ? "" : Integer.toString(usual[i]));
-        }), new LinearLayout.LayoutParams(0, -2, 1));
-        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(0, -2, 1);
-        middle.leftMargin = dp(8);
-        buttons.addView(button("Cancel", BG, this::closePlan), middle);
+        buttons.addView(button(getString(R.string.cancel), BG, this::closePlan), new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(0, -2, 1);
         right.leftMargin = dp(8);
-        buttons.addView(button("Save", BLUE, () -> {
+        buttons.addView(button(getString(R.string.save), BLUE, () -> {
             JSONObject saved = new JSONObject();
             for (int i = 0; i < 5; i++) {
                 String text = planFields[i].getText().toString().trim();
@@ -454,7 +470,7 @@ public final class MainActivity extends Activity {
                 try { value = text.isEmpty() && i == 4 ? 0 : Integer.parseInt(text); }
                 catch (NumberFormatException e) { value = -1; }
                 if (value < min[i] || value > max[i]) {
-                    planFields[i].setError("A number from " + min[i] + " to " + max[i]);
+                    planFields[i].setError(getString(R.string.number_range_error, min[i], max[i]));
                     planFields[i].requestFocus();
                     return;
                 }
@@ -476,6 +492,7 @@ public final class MainActivity extends Activity {
             planFields[i].setError(null);
             planFields[i].setText(i == 4 && values[i] == 0 ? "" : Long.toString(values[i]));
         }
+        updatePlanPresetHighlights();
         planEditor.setVisibility(View.VISIBLE);
         changeTimes.setVisibility(View.GONE);
     }
@@ -496,12 +513,12 @@ public final class MainActivity extends Activity {
     }
 
     private LinearLayout syncPage() {
-        LinearLayout page = page("Lock your devices together", "Pair devices on the same local network.");
+        LinearLayout page = page(getString(R.string.sync_title), getString(R.string.sync_subtitle));
         LinearLayout card = card(page);
-        add(card, label("Paired devices", 16, WHITE), 0);
-        peers = label("No paired devices online yet", 17, MUTED);
+        add(card, label(getString(R.string.paired_devices), 16, WHITE), 0);
+        peers = label(getString(R.string.no_paired_online), 17, MUTED);
         add(card, peers, 12);
-        sync = button("Enable Sync", PANEL, this::toggleSync);
+        sync = button(getString(R.string.enable_sync), PANEL, this::toggleSync);
         add(card, sync, 14);
         pairingCode = label("", 34, BLUE);
         pairingCode.setTypeface(Typeface.MONOSPACE);
@@ -509,28 +526,28 @@ public final class MainActivity extends Activity {
         add(card, pairingCode, 12);
         syncStatus = label("", 14, MUTED);
         add(card, syncStatus, 8);
-        add(page, button("Pair a device", BLUE, () -> {
-            if (ready()) confirm("Pair this phone and allow shared sessions?", "Continue", () -> {
+        add(page, button(getString(R.string.pair_a_device), BLUE, () -> {
+            if (ready()) confirm(getString(R.string.confirm_pair_phone), getString(R.string.continue_action), () -> {
                 if (ready()) service().invite();
             });
         }), 14);
-        add(page, button("Enter a code", PANEL, this::enterCode), 8);
+        add(page, button(getString(R.string.enter_a_code), PANEL, this::enterCode), 8);
         return page;
     }
 
     private void enterCode() {
         if (!ready()) return;
-        EditText code = numberField("", "Six-digit code", 6);
+        EditText code = numberField("", getString(R.string.six_digit_code_hint), 6);
         LinearLayout box = column();
         box.setPadding(dp(22), dp(8), dp(22), 0);
         box.addView(code);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Enter a code")
-            .setMessage("Use the code shown on your other device. Pairing allows shared sessions.")
-            .setView(box).setPositiveButton("Pair", null).setNegativeButton("Cancel", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.enter_a_code)
+            .setMessage(R.string.enter_code_message)
+            .setView(box).setPositiveButton(R.string.pair, null).setNegativeButton(R.string.cancel, null).create();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String value = code.getText().toString();
             if (!value.matches("[0-9]{6}")) {
-                code.setError("Enter all six digits");
+                code.setError(getString(R.string.enter_six_digits_error));
             } else if (ready()) {
                 service().join(value);
                 dialog.dismiss();
@@ -543,10 +560,10 @@ public final class MainActivity extends Activity {
         if (!ready()) return;
         int value = duration();
         if (value < 1) {
-            minutes.setError("Enter 1–999 minutes");
+            minutes.setError(getString(R.string.enter_minutes_error));
             return;
         }
-        confirm("Block this phone for " + value + " minutes?", "Start",
+        confirm(getString(R.string.confirm_block_phone, value), getString(R.string.start),
             () -> publish(DetoxService.obj("kind", "detox", "ends_at", Session.now() + value * 60000L)));
     }
 
@@ -558,12 +575,12 @@ public final class MainActivity extends Activity {
     private void updateUnlock() {
         int value = duration();
         if (value < 1) {
-            unlock.setText("Choose a duration from 1 to 999 minutes");
+            unlock.setText(R.string.choose_duration_hint);
             return;
         }
         String time = android.text.format.DateFormat.getTimeFormat(this)
             .format(new java.util.Date(Session.now() + value * 60000L));
-        unlock.setText("Unlocks at " + time);
+        unlock.setText(getString(R.string.unlocks_at, time));
     }
 
     private void updatePresets() {
@@ -573,6 +590,26 @@ public final class MainActivity extends Activity {
             Button preset = presets.get(i);
             preset.setSelected(active);
             preset.setBackground(ripple(active ? 0xff253951 : BG, 13, active ? BLUE : EDGE));
+        }
+    }
+
+    private void updatePlanPresetHighlights() {
+        if (planFields[4] == null) return;
+        String work = planFields[0].getText().toString().trim();
+        String shortBreak = planFields[1].getText().toString().trim();
+        String longBreak = planFields[2].getText().toString().trim();
+        String rounds = planFields[3].getText().toString().trim();
+        String total = planFields[4].getText().toString().trim();
+        for (int i = 0; i < pomodoroPresets.size(); i++) {
+            int[] p = POMODORO_PRESETS[i];
+            boolean active = work.equals(Integer.toString(p[0]))
+                && shortBreak.equals(Integer.toString(p[1]))
+                && longBreak.equals(Integer.toString(p[2]))
+                && rounds.equals("4")
+                && (total.isEmpty() || total.equals("0"));
+            Button chip = pomodoroPresets.get(i);
+            chip.setSelected(active);
+            chip.setBackground(ripple(active ? 0xff471c25 : BG, 13, active ? RED : EDGE));
         }
     }
 
@@ -602,15 +639,16 @@ public final class MainActivity extends Activity {
         if (s.syncEnabled) {
             s.setSync(false);
         } else if (ready()) {
-            confirm("Allow paired devices to start sessions on this phone?", "Enable",
+            confirm(getString(R.string.confirm_enable_sync), getString(R.string.enable),
                 () -> { if (ready()) service().setSync(true); });
         }
     }
 
     private void settings() {
-        String[] options = {"Blocking permission", "Notifications", "Background battery settings",
-            "Optional uninstall protection", "Forget paired devices", "Stop background service"};
-        new AlertDialog.Builder(this).setTitle("Settings").setItems(options, (d, which) -> {
+        String[] options = {getString(R.string.setting_blocking), getString(R.string.setting_notifications),
+            getString(R.string.setting_battery), getString(R.string.setting_admin),
+            getString(R.string.setting_forget), getString(R.string.setting_stop_service)};
+        new AlertDialog.Builder(this).setTitle(R.string.settings).setItems(options, (d, which) -> {
             switch (which) {
                 case 0 -> blockingPermission();
                 case 1 -> {
@@ -621,20 +659,20 @@ public final class MainActivity extends Activity {
                             .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
                     }
                 }
-                case 2 -> new AlertDialog.Builder(this).setTitle("Run in background")
-                    .setMessage("On HONOR, open Settings → Apps → App launch. Turn off automatic management for Digital Detox, then allow Auto-launch, Secondary launch and Run in background.")
-                    .setPositiveButton("Battery settings", (a, b) ->
+                case 2 -> new AlertDialog.Builder(this).setTitle(R.string.battery_title)
+                    .setMessage(R.string.battery_message)
+                    .setPositiveButton(R.string.battery_button, (a, b) ->
                         startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)))
-                    .setNegativeButton("Close", null).show();
-                case 3 -> confirm("Android requires deactivating a device administrator before uninstalling it. Digital Detox requests no password, wipe or remote-lock policies.", "Continue",
+                    .setNegativeButton(R.string.close, null).show();
+                case 3 -> confirm(getString(R.string.admin_message), getString(R.string.continue_action),
                     () -> startActivity(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                         .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, new ComponentName(this, DetoxAdmin.class))));
-                case 4 -> confirm("Remove all paired devices from this phone?", "Forget", () -> {
+                case 4 -> confirm(getString(R.string.forget_confirm), getString(R.string.forget), () -> {
                     if (service() != null) service().unpair();
                 });
                 case 5 -> stopBackgroundService();
             }
-        }).setNegativeButton("Close", null).show();
+        }).setNegativeButton(R.string.close, null).show();
     }
 
     // The guide to turning blocking on. From Android 13, an app installed from a file (not from
@@ -647,9 +685,8 @@ public final class MainActivity extends Activity {
     private final Runnable guide = this::continueGuide;
 
     private void blockingPermission() {
-        confirm("The accessibility service shows a blocking screen during Detox and Pomodoro breaks. It observes which app is in front and does not read screen text or typed content. Phone calls and emergency exit remain available. You can revoke permission in Android settings."
-                + (installedFromFile() ? "\n\nNext: tap Digital Detox, then its switch. If the switch is grey, tap it anyway and come back here: you'll be shown how to unlock it." : "\n\nNext: tap Digital Detox, then turn its switch on."),
-            "Open accessibility settings", this::openAccessibility);
+        confirm(getString(installedFromFile() ? R.string.blocking_message_file : R.string.blocking_message_store),
+            getString(R.string.open_accessibility), this::openAccessibility);
     }
 
     private void openAccessibility() {
@@ -669,16 +706,16 @@ public final class MainActivity extends Activity {
         step = Step.NONE;
         if (from == Step.NONE || BlockService.instance != null) return;
         if (from == Step.ACCESSIBILITY && installedFromFile()) {
-            new AlertDialog.Builder(this).setTitle("Was the switch grey?")
-                .setMessage("Android locks this setting for apps installed from a file.\n\n1. Open App info.\n2. Tap ⋮ in the top right corner.\n3. Tap \"Allow restricted settings\" and confirm.\n4. Come back here.\n\nThe menu item only appears after you've tapped the grey switch once.")
-                .setPositiveButton("Open App info", (d, w) -> openAppInfo())
-                .setNeutralButton("Try again", (d, w) -> openAccessibility())
-                .setNegativeButton("Close", null).show();
+            new AlertDialog.Builder(this).setTitle(R.string.restricted_title)
+                .setMessage(R.string.restricted_message)
+                .setPositiveButton(R.string.open_app_info, (d, w) -> openAppInfo())
+                .setNeutralButton(R.string.try_again, (d, w) -> openAccessibility())
+                .setNegativeButton(R.string.close, null).show();
         } else {
-            new AlertDialog.Builder(this).setTitle("Turn blocking on")
-                .setMessage("Open accessibility settings, tap Digital Detox and turn its switch on.")
-                .setPositiveButton("Open accessibility settings", (d, w) -> openAccessibility())
-                .setNegativeButton("Close", null).show();
+            new AlertDialog.Builder(this).setTitle(R.string.turn_blocking_on_title)
+                .setMessage(R.string.turn_blocking_on_message)
+                .setPositiveButton(R.string.open_accessibility, (d, w) -> openAccessibility())
+                .setNegativeButton(R.string.close, null).show();
         }
     }
 
@@ -696,7 +733,7 @@ public final class MainActivity extends Activity {
     private void stopBackgroundService() {
         DetoxService s = service();
         if (s == null || s.locked() || "pomodoro".equals(s.shared.optString("kind"))) {
-            toast("Finish the current session first");
+            toast(getString(R.string.finish_session_first));
             return;
         }
         s.setSync(false);
@@ -711,16 +748,16 @@ public final class MainActivity extends Activity {
     }
 
     private boolean ready() {
-        if (service() == null) toast("Service is starting. Try again shortly.");
-        else if (BlockService.instance == null) toast("Enable the blocking permission first");
-        else if (service().locked()) toast("A session is already running");
+        if (service() == null) toast(getString(R.string.service_starting));
+        else if (BlockService.instance == null) toast(getString(R.string.enable_blocking_first));
+        else if (service().locked()) toast(getString(R.string.session_already_running));
         else return true;
         return false;
     }
 
     private void confirm(String message, String action, Runnable run) {
-        new AlertDialog.Builder(this).setTitle("Digital Detox").setMessage(message)
-            .setPositiveButton(action, (d, w) -> run.run()).setNegativeButton("Cancel", null).show();
+        new AlertDialog.Builder(this).setTitle(R.string.app_name).setMessage(message)
+            .setPositiveButton(action, (d, w) -> run.run()).setNegativeButton(R.string.cancel, null).show();
     }
 
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
@@ -741,7 +778,7 @@ public final class MainActivity extends Activity {
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
             boolean enabled = BlockService.instance != null;
-            access.setText(enabled ? "●  Blocking is enabled" : "Blocking permission is required");
+            access.setText(enabled ? R.string.blocking_enabled : R.string.blocking_required);
             access.setTextColor(enabled ? GREEN : MUTED);
             ((View) access.getTag()).setVisibility(enabled ? View.GONE : View.VISIBLE);
             updateUnlock();
@@ -756,21 +793,24 @@ public final class MainActivity extends Activity {
         boolean paused = running && s.shared.has("paused_at");
         Session.Phase current = Session.phase(s.shared, Session.now());
         Session.Plan plan = running ? Session.Plan.of(s.shared) : savedPlan();
-        planSummary.setText(plan.work() / 60000 + " min focus  ·  " + plan.shortBreak() / 60000 + " min break  ·  "
-            + plan.longBreak() / 60000 + " min long break" + (plan.total() > 0 ? "  ·  " + plan.total() + " rounds" : ""));
+        long workMin = plan.work() / 60000, shortMin = plan.shortBreak() / 60000, longMin = plan.longBreak() / 60000;
+        planSummary.setText(plan.total() > 0
+            ? getString(R.string.pomodoro_summary_total, workMin, shortMin, longMin, plan.total())
+            : getString(R.string.pomodoro_summary, workMin, shortMin, longMin));
         if (running && planEditor.getVisibility() == View.VISIBLE) closePlan();
         changeTimes.setVisibility(running || planEditor.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
         int round = running ? current.round() : 1;
         countdown.setText(running ? Session.time(current.remaining()) : Session.time(plan.work()));
-        phase.setText(paused ? "Paused" : current.locked() && running ? "Break in progress"
-            : "Until your " + plan.breakAfter(round) / 60000 + "-minute break");
-        rounds.setText("Round " + round + " of " + plan.rounds());
+        phase.setText(paused ? getString(R.string.paused)
+            : current.locked() && running ? getString(R.string.break_in_progress)
+            : getString(R.string.until_break, plan.breakAfter(round) / 60000));
+        rounds.setText(getString(R.string.round_of, round, plan.rounds()));
         startPomodoro.setVisibility(running ? View.GONE : View.VISIBLE);
         ((View) pause.getParent()).setVisibility(running ? View.VISIBLE : View.GONE);
-        pause.setText(paused ? "Resume" : "Pause");
+        pause.setText(paused ? R.string.resume : R.string.pause);
         pause.setEnabled(!s.locked());
         stop.setEnabled(!s.locked());
-        sync.setText(s.syncEnabled ? "Sync enabled  ·  Turn off" : "Enable Sync");
+        sync.setText(s.syncEnabled ? R.string.sync_enabled_turn_off : R.string.enable_sync);
         pairingCode.setText(s.code);
         pairingCode.setVisibility(s.code.isEmpty() ? View.GONE : View.VISIBLE);
         syncStatus.setText(s.status);
@@ -799,9 +839,9 @@ public final class MainActivity extends Activity {
                     at, list.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 list.append("  ");
             }
-            list.append(entry.getValue()).append(online ? "  ·  online" : "  ·  offline");
+            list.append(entry.getValue()).append(getString(online ? R.string.device_online : R.string.device_offline));
         }
-        peers.setText(list.length() == 0 ? "No devices discovered yet" : list);
+        peers.setText(list.length() == 0 ? getString(R.string.no_devices_discovered) : list);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {

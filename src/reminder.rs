@@ -15,8 +15,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WS_EX_TOOLWINDOW,
 };
 
-use crate::ReminderWindow;
 use crate::power::hwnd_of;
+use crate::{L, ReminderWindow, i18n};
 
 /// Same sizes as in reminder.slint, in logical pixels: width, and height without and with buttons
 const SIZE: (f32, f32) = (340.0, 88.0);
@@ -31,6 +31,7 @@ impl Reminder {
     /// The break reminder: clicking it closes it
     pub fn show(message: &str) -> Result<Self, slint::PlatformError> {
         let window = ReminderWindow::new()?;
+        window.global::<L>().set_it(i18n::is_italian());
         window.set_message(message.into());
         let weak = window.as_weak();
         window.on_dismissed(move || {
@@ -49,6 +50,7 @@ impl Reminder {
         (cancel, on_cancel): (&str, impl Fn() + 'static),
     ) -> Result<Self, slint::PlatformError> {
         let window = ReminderWindow::new()?;
+        window.global::<L>().set_it(i18n::is_italian());
         window.set_heading(heading.into());
         window.set_message(message.into());
         window.set_action_text(action.into());

@@ -73,15 +73,26 @@ final class Schedule {
         return best;
     }
 
-    /** E.g. "Every day", "Weekdays", "Mo We Fr" */
+    /** E.g. "Every day", "Weekdays", "Mo We Fr" (English, used by unit tests) */
     static String daysText(int days) {
-        if ((days & EVERY_DAY) == EVERY_DAY) return "Every day";
-        if (days == 0b001_1111) return "Weekdays";
-        if (days == 0b110_0000) return "Weekends";
+        return formatDays(days, "Every day", "Weekdays", "Weekends", "No days", DAY_NAMES);
+    }
+
+    /** Localized version for the UI */
+    static String daysText(Context c, int days) {
+        return formatDays(days, c.getString(R.string.every_day), c.getString(R.string.weekdays),
+            c.getString(R.string.weekends), c.getString(R.string.no_days),
+            c.getResources().getStringArray(R.array.day_short));
+    }
+
+    private static String formatDays(int days, String everyDay, String weekdays, String weekends, String noDays, String[] names) {
+        if ((days & EVERY_DAY) == EVERY_DAY) return everyDay;
+        if (days == 0b001_1111) return weekdays;
+        if (days == 0b110_0000) return weekends;
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < 7; i++) {
-            if ((days >> i & 1) == 1) text.append(text.length() == 0 ? "" : " ").append(DAY_NAMES[i]);
+            if ((days >> i & 1) == 1) text.append(text.length() == 0 ? "" : " ").append(names[i]);
         }
-        return text.length() == 0 ? "No days" : text.toString();
+        return text.length() == 0 ? noDays : text.toString();
     }
 }

@@ -271,4 +271,28 @@ mod tests {
         assert_eq!(tracker.phase(ms(WORK) * 3), Phase::Work { round: 1, number: 1, remaining: Duration::from_secs(300) });
         assert_eq!(tracker.tick(ms(WORK) * 3 + 300_000), Some(Event::BreakDue(SHORT_BREAK)));
     }
+
+    #[test]
+    fn waking_after_sleep_jumps_without_replaying_old_breaks() {
+        let mut tracker = Tracker::new(0, None, usual());
+        assert_eq!(tracker.tick(0), None);
+        // PC sleeps through round 1 and its break, wakes up halfway through round 2's work
+        let round2_mid = ms(WORK + SHORT_BREAK) + ms(WORK) / 2;
+        assert_eq!(tracker.tick(round2_mid), None);
+        assert_eq!(tracker.phase(round2_mid), Phase::Work { round: 2, number: 2, remaining: WORK / 2 });
+        // Still reminds and locks properly for round 2
+        assert_eq!(tracker.tick(ms(WORK * 2 + SHORT_BREAK - REMINDER)), Some(Event::Remind));
+        assert_eq!(tracker.tick(ms(WORK * 2 + SHORT_BREAK)), Some(Event::BreakDue(SHORT_BREAK)));
+    }
+
+    #[test]
+    fn pausing_after_reminder_does_not_remind_twice() {
+        let mut tracker = Tracker::new(0, None, usual());
+        assert_eq!(tracker.tick(ms(WORK - REMINDER)), Some(Event::Remind));
+        tracker.pause(ms(WORK - REMINDER) + 5_000);
+        tracker.resume(ms(WORK - REMINDER) + 605_000);
+        // Remaining is still 55 s: no second reminder, then break fires on time
+        assert_eq!(tracker.tick(ms(WORK - REMINDER) + 605_000), None);
+        assert_eq!(tracker.tick(ms(WORK) + 600_000), Some(Event::BreakDue(SHORT_BREAK)));
+    }
 }

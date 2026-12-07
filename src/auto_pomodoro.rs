@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use slint::{Timer, TimerMode};
 
 use crate::reminder::Reminder;
-use crate::{App, power, time_format};
+use crate::{App, i18n, power, time_format};
 
 /// How often to look whether the PC is being used
 const CHECK_EVERY: Duration = Duration::from_secs(10);
@@ -60,28 +60,67 @@ fn day_of(time: chrono::NaiveDateTime) -> String {
     (time - chrono::Duration::hours(DAY_STARTS_AT_HOUR)).format("%Y-%m-%d").to_string()
 }
 
-fn check(app: &Rc<App>) {
-    let today = today();
-    {
-        let settings = app.settings.borrow();
-        if !settings.auto_pomodoro || settings.auto_pomodoro_day == today {
-            return;
-        }
+#[derive(Debug, PartialEq, Eq)]
+enum Decision {
+    Wait,
+    MarkDone,
+    Offer,
+}
+
+/// Pure decision for `check`: whether to wait, mark today as already handled, or show the card.
+#[allow(clippy::too_many_arguments)]
+fn decide(
+    enabled: bool,
+    last_day: &str,
+    today: &str,
+    has_pomodoro: bool,
+    paused_day: Option<&str>,
+    session_active: bool,
+    card_shown: bool,
+    idle: Duration,
+    unlocked: bool,
+) -> Decision {
+    if !enabled || last_day == today {
+        return Decision::Wait;
     }
+    let stale_pause = paused_day.is_some_and(|day| day != today);
     // Already started today, by hand or by a paired device: nothing left to offer. One left
     // paused since an earlier day doesn't count: today's replaces it.
-    if app.pomodoro.borrow().is_some() && !left_paused(app, &today) {
-        return mark_done(app, today);
+    if has_pomodoro && !stale_pause {
+        return Decision::MarkDone;
     }
-    if app.session.borrow().is_some() || crate::card_shown(app) {
-        return;
+    if session_active || card_shown || idle > IN_USE || !unlocked {
+        return Decision::Wait;
     }
-    // Someone at the PC, past the Windows lock screen
-    if power::idle_time() > IN_USE || !power::desktop_unlocked() {
-        return;
+    Decision::Offer
+}
+
+fn check(app: &Rc<App>) {
+    let today = today();
+    let (enabled, last_day) = {
+        let settings = app.settings.borrow();
+        (settings.auto_pomodoro, settings.auto_pomodoro_day.clone())
+    };
+    let has_pomodoro = app.pomodoro.borrow().is_some();
+    let paused_day = app.pomodoro.borrow().as_ref().and_then(|run| run.tracker.paused_at()).and_then(day_of_ms);
+    match decide(
+        enabled,
+        &last_day,
+        &today,
+        has_pomodoro,
+        paused_day.as_deref(),
+        app.session.borrow().is_some(),
+        crate::card_shown(app),
+        power::idle_time(),
+        power::desktop_unlocked(),
+    ) {
+        Decision::Wait => {}
+        Decision::MarkDone => mark_done(app, today),
+        Decision::Offer => {
+            mark_done(app, today);
+            offer(app);
+        }
     }
-    mark_done(app, today);
-    offer(app);
 }
 
 /// A Pomodoro paused on an earlier day and never resumed
@@ -106,10 +145,10 @@ fn offer(app: &Rc<App>) {
     log!("[auto-pomodoro] first use of the day, offering a Pomodoro");
     // The buttons act on the next loop iteration: the card is closed from inside its own callback
     let card = Reminder::ask(
-        "Pomodoro starting",
+        i18n::pick("Pomodoro starting", "Pomodoro in avvio"),
         &countdown_text(COUNTDOWN),
-        ("Start now", || Timer::single_shot(Duration::ZERO, || crate::with_app(start))),
-        ("Not today", || Timer::single_shot(Duration::ZERO, || crate::with_app(cancel))),
+        (i18n::pick("Start now", "Avvia ora"), || Timer::single_shot(Duration::ZERO, || crate::with_app(start))),
+        (i18n::pick("Not today", "Non oggi"), || Timer::single_shot(Duration::ZERO, || crate::with_app(cancel))),
     );
     let card = match card {
         Ok(card) => card,
@@ -121,7 +160,12 @@ fn offer(app: &Rc<App>) {
 }
 
 fn countdown_text(left: Duration) -> String {
-    format!("Starts in {} s, on paired devices too.", left.as_secs_f32().ceil() as u64)
+    let secs = left.as_secs_f32().ceil() as u64;
+    if i18n::is_italian() {
+        format!("Parte tra {secs} s, anche sui dispositivi abbinati.")
+    } else {
+        format!("Starts in {secs} s, on paired devices too.")
+    }
 }
 
 fn tick(app: &Rc<App>) {
@@ -190,5 +234,31 @@ mod tests {
         let evening = chrono::Local.with_ymd_and_hms(2026, 11, 19, 22, 0, 0).unwrap();
         let ms = evening.timestamp_millis() as u64;
         assert_eq!(day_of_ms(ms).as_deref(), Some("2026-11-19"));
+    }
+
+    #[test]
+    fn offers_on_first_use_and_replaces_stale_pause() {
+        let active = Duration::from_secs(5);
+        // First use today -> Offer
+        assert_eq!(decide(true, "2026-11-19", "2026-11-20", false, None, false, false, active, true), Decision::Offer);
+        // Already offered today -> Wait
+        assert_eq!(decide(true, "2026-11-20", "2026-11-20", false, None, false, false, active, true), Decision::Wait);
+        // Running Pomodoro today -> MarkDone (don't offer)
+        assert_eq!(decide(true, "2026-11-19", "2026-11-20", true, None, false, false, active, true), Decision::MarkDone);
+        // Paused earlier today -> MarkDone (keep today's paused Pomodoro)
+        assert_eq!(
+            decide(true, "2026-11-19", "2026-11-20", true, Some("2026-11-20"), false, false, active, true),
+            Decision::MarkDone
+        );
+        // Left paused since an earlier day (e.g. 01:25 before 05:00) -> Offer (replaces it)
+        assert_eq!(
+            decide(true, "2026-11-19", "2026-11-20", true, Some("2026-11-19"), false, false, active, true),
+            Decision::Offer
+        );
+        // Locked, idle, in a detox, or another card shown -> Wait (don't burn today's offer)
+        assert_eq!(decide(true, "2026-11-19", "2026-11-20", false, None, false, false, active, false), Decision::Wait);
+        assert_eq!(decide(true, "2026-11-19", "2026-11-20", false, None, false, false, Duration::from_secs(90), true), Decision::Wait);
+        assert_eq!(decide(true, "2026-11-19", "2026-11-20", false, None, true, false, active, true), Decision::Wait);
+        assert_eq!(decide(true, "2026-11-19", "2026-11-20", false, None, false, true, active, true), Decision::Wait);
     }
 }

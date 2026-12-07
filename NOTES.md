@@ -2,13 +2,24 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-11-22_
+_Last updated: 2026-12-07_
 
 ## Current state
 
 - Latest release: **v2.10.0** (2026-11-23), published on GitHub with installer, zip and signed
   APK. It contains everything below. Not sent to winget (user's choice); winget has 2.9.0
   (PR microsoft/winget-pkgs#484485).
+- Italian UI on Windows and Android (after 2.10.0, not yet tested on real devices):
+  - Windows (`src/i18n.rs`, Slint `global L`): follows Windows' display language automatically via
+    `GetUserDefaultUILanguage()` (works both after the installer and in the portable zip). Italian
+    on Italian Windows, English otherwise. Covers main window, lock screen, secondary monitor cover,
+    corner reminder cards, calming messages and tray menu.
+  - Android (`res/values/strings.xml` and `res/values-it/strings.xml`): all UI, dialog, lock
+    screen and notification strings moved to Android string resources, so Android automatically
+    picks Italian or English based on the device's system language.
+- Pomodoro presets (`15 / 3`, `25 / 5`, `50 / 10` with 9 / 15 / 30 min long break, 4 rounds, no
+  total limit) inside "Change times" on both Windows and Android (fills the fields, saved with
+  Save). Not yet tested on real devices.
 - v2.8.1 and v2.8.2 fixed the lock screen when monitors wake up or are reconnected during a lock:
   the lock re-covers every monitor (checked 4 times a second, logged as `[session] monitors changed`)
   and taskbars are looked up again each time, so ones Windows recreates are hidden and restored too.

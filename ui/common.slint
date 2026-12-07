@@ -1,5 +1,10 @@
 // Building blocks shared by every window
 
+// Language flag set by Rust from Windows' display language (false = English, true = Italian)
+export global L {
+    in-out property <bool> it: false;
+}
+
 // The app's colors and font, in one place. Every window reads them from here, so the main
 // window and the lock screen always match, and a future theme option only has to change these.
 export global Theme {

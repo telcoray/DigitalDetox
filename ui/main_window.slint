@@ -2,12 +2,15 @@
 // a large thin number, quiet gray text and the blue accent.
 // Four tabs, Detox, Pomodoro, Schedule and Sync, each with an explanation section further down (scroll to see it).
 
-import { Label, ScrollArea, Theme } from "common.slint";
+import { L, Label, ScrollArea, Theme } from "common.slint";
 
 // Rounded preset button ("5", "15", …); lights up in the accent color when selected
 component PresetChip inherits Rectangle {
-    in property <int> minutes;
+    in property <string> label;
     in property <bool> selected;
+    in property <color> accent: Theme.accent;
+    in property <color> accent-soft: Theme.accent-soft;
+    in property <length> font-size: 18px;
     callback clicked();
 
     height: 46px;
@@ -15,12 +18,12 @@ component PresetChip inherits Rectangle {
     horizontal-stretch: 1;
     border-radius: 10px;
     border-width: 1px;
-    border-color: root.selected ? Theme.accent : touch.has-hover ? Theme.subtle : Theme.outline-hover;
-    background: root.selected ? Theme.accent-soft : touch.has-hover ? #FFFFFF1A : #FFFFFF0D;
+    border-color: root.selected ? root.accent : touch.has-hover ? Theme.subtle : Theme.outline-hover;
+    background: root.selected ? root.accent-soft : touch.has-hover ? #FFFFFF1A : #FFFFFF0D;
 
     Label {
-        text: "\{root.minutes}";
-        font-size: 18px;
+        text: root.label;
+        font-size: root.font-size;
         font-weight: 600;
         color: root.selected ? Theme.text : Theme.title;
         vertical-alignment: center;
@@ -401,7 +404,7 @@ export component MainWindow inherits Window {
             padding-bottom: 28px;
 
             TabBar {
-                tabs: ["Detox", "Pomodoro", "Schedule", "Sync"];
+                tabs: L.it ? ["Detox", "Pomodoro", "Orari", "Sync"] : ["Detox", "Pomodoro", "Schedule", "Sync"];
                 current <=> root.tab;
                 accent: root.tab == 1 ? Theme.tomato : Theme.accent;
                 accent-soft: root.tab == 1 ? Theme.tomato-soft : Theme.accent-soft;
@@ -414,7 +417,7 @@ export component MainWindow inherits Window {
                     padding-top: 20px;
 
                     Label {
-                        text: "How long do you want to disconnect?";
+                        text: L.it ? "Per quanto tempo vuoi staccare?" : "How long do you want to disconnect?";
                         font-size: 16px;
                         color: Theme.muted;
                     }
@@ -440,7 +443,7 @@ export component MainWindow inherits Window {
                     }
 
                     Label {
-                        text: "minutes";
+                        text: L.it ? "minuti" : "minutes";
                         font-size: 16px;
                         color: Theme.muted;
                     }
@@ -451,7 +454,7 @@ export component MainWindow inherits Window {
                     spacing: 8px;
 
                     for minutes in [5, 15, 25, 45, 60]: PresetChip {
-                        minutes: minutes;
+                        label: "\{minutes}";
                         selected: root.minutes-text == "\{minutes}";
                         clicked => {
                             root.minutes-text = "\{minutes}";
@@ -474,7 +477,7 @@ export component MainWindow inherits Window {
                 }
 
                 PrimaryButton {
-                    text: "Start detox";
+                    text: L.it ? "Avvia detox" : "Start detox";
                     clicked => { root.start-clicked(); }
                 }
             }
@@ -487,9 +490,10 @@ export component MainWindow inherits Window {
                     padding-top: 20px;
 
                     Label {
-                        text: root.pomodoro-editing ? "Choose your rounds"
-                            : root.pomodoro-paused ? "Take your time"
-                            : root.pomodoro-running ? "Stay focused" : "Work in focused rounds";
+                        text: root.pomodoro-editing ? (L.it ? "Scegli i tuoi cicli" : "Choose your rounds")
+                            : root.pomodoro-paused ? (L.it ? "Prenditi il tuo tempo" : "Take your time")
+                            : root.pomodoro-running ? (L.it ? "Resta concentrato" : "Stay focused")
+                            : (L.it ? "Lavora a cicli di concentrazione" : "Work in focused rounds");
                         font-size: 16px;
                         color: Theme.muted;
                     }
@@ -547,7 +551,7 @@ export component MainWindow inherits Window {
                     }
 
                     if !root.pomodoro-running: Label {
-                        text: "Change times";
+                        text: L.it ? "Cambia tempi" : "Change times";
                         font-size: 14px;
                         color: change-touch.has-hover ? Theme.tomato-hover : Theme.tomato;
 
@@ -564,46 +568,56 @@ export component MainWindow inherits Window {
                     alignment: center;
                     spacing: 4px;
 
-                    PlanField { label: "Focus"; unit: "min"; text <=> root.edit-work; }
-                    PlanField { label: "Short break"; unit: "min"; text <=> root.edit-short-break; }
-                    PlanField { label: "Long break"; unit: "min"; text <=> root.edit-long-break; }
-                    PlanField { label: "Long break after"; unit: "rounds"; text <=> root.edit-rounds; }
-                    PlanField { label: "Stop after"; unit: "rounds"; text <=> root.edit-total; }
+                    PlanField { label: L.it ? "Concentrazione" : "Focus"; unit: "min"; text <=> root.edit-work; }
+                    PlanField { label: L.it ? "Pausa breve" : "Short break"; unit: "min"; text <=> root.edit-short-break; }
+                    PlanField { label: L.it ? "Pausa lunga" : "Long break"; unit: "min"; text <=> root.edit-long-break; }
+                    PlanField { label: L.it ? "Pausa lunga dopo" : "Long break after"; unit: L.it ? "cicli" : "rounds"; text <=> root.edit-rounds; }
+                    PlanField { label: L.it ? "Ferma dopo" : "Stop after"; unit: L.it ? "cicli" : "rounds"; text <=> root.edit-total; }
 
                     Label {
-                        text: "Leave \"Stop after\" empty to go on until you stop it";
+                        text: L.it
+                            ? "Lascia vuoto \"Ferma dopo\" per continuare finché non lo fermi"
+                            : "Leave \"Stop after\" empty to go on until you stop it";
                         font-size: 13px;
                         color: Theme.faint;
                         horizontal-alignment: left;
                     }
 
-                    // Fills in the usual times; they're kept only with Save
+                    // Presets fill in the fields; kept only with Save
                     HorizontalLayout {
-                        alignment: start;
+                        padding-top: 4px;
+                        spacing: 8px;
 
-                        Label {
-                            text: "Back to the usual 25 / 5 / 15, 4 rounds";
-                            font-size: 13px;
-                            color: reset-touch.has-hover ? Theme.tomato-hover : Theme.tomato;
-
-                            reset-touch := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    root.edit-work = "25";
-                                    root.edit-short-break = "5";
-                                    root.edit-long-break = "15";
-                                    root.edit-rounds = "4";
-                                    root.edit-total = "";
-                                    root.plan-error = "";
-                                }
+                        for preset in [
+                            { label: "15 / 3", work: "15", short-break: "3", long-break: "9" },
+                            { label: "25 / 5", work: "25", short-break: "5", long-break: "15" },
+                            { label: "50 / 10", work: "50", short-break: "10", long-break: "30" },
+                        ]: PresetChip {
+                            height: 32px;
+                            font-size: 14px;
+                            label: preset.label;
+                            accent: Theme.tomato;
+                            accent-soft: Theme.tomato-soft;
+                            selected: root.edit-work == preset.work
+                                && root.edit-short-break == preset.short-break
+                                && root.edit-long-break == preset.long-break
+                                && root.edit-rounds == "4"
+                                && (root.edit-total == "" || root.edit-total == "0");
+                            clicked => {
+                                root.edit-work = preset.work;
+                                root.edit-short-break = preset.short-break;
+                                root.edit-long-break = preset.long-break;
+                                root.edit-rounds = "4";
+                                root.edit-total = "";
+                                root.plan-error = "";
                             }
                         }
                     }
                 }
 
                 if root.pomodoro-editing: VerticalLayout {
-                    padding-top: 8px;
-                    padding-bottom: 8px;
+                    padding-top: 4px;
+                    padding-bottom: 4px;
 
                     Label {
                         min-height: 20px;
@@ -623,7 +637,7 @@ export component MainWindow inherits Window {
                         spacing: 10px;
 
                         Label {
-                            text: "Start on its own each day";
+                            text: L.it ? "Avvia da solo ogni giorno" : "Start on its own each day";
                             font-size: 14px;
                             color: auto-touch.has-hover ? Theme.title : Theme.muted;
                             vertical-alignment: center;
@@ -652,7 +666,7 @@ export component MainWindow inherits Window {
 
                     PrimaryButton {
                         horizontal-stretch: 1;
-                        text: "Save";
+                        text: L.it ? "Salva" : "Save";
                         fill: Theme.tomato;
                         hover-color: Theme.tomato-hover;
                         pressed-color: Theme.tomato-pressed;
@@ -661,13 +675,13 @@ export component MainWindow inherits Window {
 
                     SecondaryButton {
                         horizontal-stretch: 1;
-                        text: "Cancel";
+                        text: L.it ? "Annulla" : "Cancel";
                         clicked => { root.pomodoro-editing = false; }
                     }
                 }
 
                 if !root.pomodoro-editing && !root.pomodoro-running: PrimaryButton {
-                    text: "Start Pomodoro";
+                    text: L.it ? "Avvia Pomodoro" : "Start Pomodoro";
                     fill: Theme.tomato;
                     hover-color: Theme.tomato-hover;
                     pressed-color: Theme.tomato-pressed;
@@ -679,13 +693,13 @@ export component MainWindow inherits Window {
 
                     if !root.pomodoro-paused: SecondaryButton {
                         horizontal-stretch: 1;
-                        text: "Pause";
+                        text: L.it ? "Pausa" : "Pause";
                         clicked => { root.pause-clicked(); }
                     }
 
                     if root.pomodoro-paused: PrimaryButton {
                         horizontal-stretch: 1;
-                        text: "Resume";
+                        text: L.it ? "Riprendi" : "Resume";
                         fill: Theme.tomato;
                         hover-color: Theme.tomato-hover;
                         pressed-color: Theme.tomato-pressed;
@@ -694,7 +708,7 @@ export component MainWindow inherits Window {
 
                     SecondaryButton {
                         horizontal-stretch: 1;
-                        text: "Stop";
+                        text: L.it ? "Ferma" : "Stop";
                         clicked => { root.pomodoro-clicked(); }
                     }
                 }
@@ -707,7 +721,7 @@ export component MainWindow inherits Window {
                     padding-top: 20px;
 
                     Label {
-                        text: "Lock the PC at set times";
+                        text: L.it ? "Blocca il PC a orari fissi" : "Lock the PC at set times";
                         font-size: 16px;
                         color: Theme.muted;
                     }
@@ -720,7 +734,7 @@ export component MainWindow inherits Window {
                     spacing: 4px;
 
                     if root.appointments.length == 0: Label {
-                        text: "No set times yet";
+                        text: L.it ? "Nessun orario impostato" : "No set times yet";
                         font-size: 16px;
                         color: Theme.faint;
                     }
@@ -751,7 +765,7 @@ export component MainWindow inherits Window {
                             }
 
                             Label {
-                                text: "for \{item.minutes} min";
+                                text: L.it ? "per \{item.minutes} min" : "for \{item.minutes} min";
                                 font-size: 13px;
                                 color: Theme.faint;
                                 horizontal-alignment: left;
@@ -759,7 +773,7 @@ export component MainWindow inherits Window {
                         }
 
                         Label {
-                            text: "Edit";
+                            text: L.it ? "Modifica" : "Edit";
                             font-size: 14px;
                             color: edit-touch.has-hover ? Theme.title : Theme.faint;
                             vertical-alignment: center;
@@ -771,7 +785,7 @@ export component MainWindow inherits Window {
                         }
 
                         Label {
-                            text: "Remove";
+                            text: L.it ? "Rimuovi" : "Remove";
                             font-size: 14px;
                             color: remove-touch.has-hover ? Theme.title : Theme.faint;
                             vertical-alignment: center;
@@ -819,7 +833,7 @@ export component MainWindow inherits Window {
                         spacing: 10px;
 
                         Label {
-                            text: "for";
+                            text: L.it ? "per" : "for";
                             font-size: 15px;
                             color: Theme.muted;
                             vertical-alignment: center;
@@ -848,7 +862,7 @@ export component MainWindow inherits Window {
                         }
 
                         Label {
-                            text: "minutes";
+                            text: L.it ? "minuti" : "minutes";
                             font-size: 15px;
                             color: Theme.muted;
                             vertical-alignment: center;
@@ -860,7 +874,7 @@ export component MainWindow inherits Window {
                         padding-top: 6px;
                         spacing: 6px;
 
-                        for name[index] in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]: Rectangle {
+                        for name[index] in (L.it ? ["Lu", "Ma", "Me", "Gi", "Ve", "Sa", "Do"] : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]): Rectangle {
                             height: 36px;
                             horizontal-stretch: 1;
                             border-radius: 8px;
@@ -899,7 +913,7 @@ export component MainWindow inherits Window {
                 }
 
                 if !root.adding-appointment: PrimaryButton {
-                    text: "Add a time";
+                    text: L.it ? "Aggiungi un orario" : "Add a time";
                     clicked => { root.add-appointment-clicked(); }
                 }
 
@@ -908,13 +922,13 @@ export component MainWindow inherits Window {
 
                     PrimaryButton {
                         horizontal-stretch: 1;
-                        text: "Save";
+                        text: L.it ? "Salva" : "Save";
                         clicked => { root.save-appointment(root.new-time, root.new-minutes); }
                     }
 
                     SecondaryButton {
                         horizontal-stretch: 1;
-                        text: "Cancel";
+                        text: L.it ? "Annulla" : "Cancel";
                         clicked => { root.cancel-appointment(); }
                     }
                 }
@@ -927,7 +941,7 @@ export component MainWindow inherits Window {
                     padding-top: 20px;
 
                     Label {
-                        text: "Lock your devices together";
+                        text: L.it ? "Blocca i tuoi dispositivi insieme" : "Lock your devices together";
                         font-size: 16px;
                         color: Theme.muted;
                     }
@@ -940,7 +954,7 @@ export component MainWindow inherits Window {
                     spacing: 12px;
 
                     if !root.sync-paired: Label {
-                        text: "No paired devices yet";
+                        text: L.it ? "Nessun dispositivo abbinato" : "No paired devices yet";
                         font-size: 16px;
                         color: Theme.faint;
                     }
@@ -1005,7 +1019,7 @@ export component MainWindow inherits Window {
                     }
 
                     Label {
-                        text: "Enter this code on the other device";
+                        text: L.it ? "Inserisci questo codice sull'altro dispositivo" : "Enter this code on the other device";
                         font-size: 15px;
                         color: Theme.muted;
                     }
@@ -1032,7 +1046,7 @@ export component MainWindow inherits Window {
                     }
 
                     Label {
-                        text: "Type the code shown on the other device";
+                        text: L.it ? "Scrivi il codice mostrato sull'altro dispositivo" : "Type the code shown on the other device";
                         font-size: 15px;
                         color: Theme.muted;
                     }
@@ -1058,7 +1072,7 @@ export component MainWindow inherits Window {
                         spacing: 12px;
 
                         Label {
-                            text: "Sync with paired devices";
+                            text: L.it ? "Sincronizza con i dispositivi abbinati" : "Sync with paired devices";
                             font-size: 16px;
                             color: Theme.title;
                             horizontal-alignment: left;
@@ -1084,13 +1098,13 @@ export component MainWindow inherits Window {
 
                     PrimaryButton {
                         horizontal-stretch: 1;
-                        text: "Pair a device";
+                        text: L.it ? "Abbina dispositivo" : "Pair a device";
                         clicked => { root.pair-clicked(); }
                     }
 
                     SecondaryButton {
                         horizontal-stretch: 1;
-                        text: "Enter a code";
+                        text: L.it ? "Inserisci codice" : "Enter a code";
                         clicked => { root.enter-code-clicked(); }
                     }
                 }
@@ -1100,33 +1114,38 @@ export component MainWindow inherits Window {
 
                     PrimaryButton {
                         horizontal-stretch: 1;
-                        text: "Pair";
+                        text: L.it ? "Abbina" : "Pair";
                         clicked => { root.join-code(root.code-text); }
                     }
 
                     SecondaryButton {
                         horizontal-stretch: 1;
-                        text: "Cancel";
+                        text: L.it ? "Annulla" : "Cancel";
                         clicked => { root.cancel-pairing(); }
                     }
                 }
 
                 if root.pairing-mode == 1 || root.pairing-mode == 3: SecondaryButton {
-                    text: "Cancel";
+                    text: L.it ? "Annulla" : "Cancel";
                     clicked => { root.cancel-pairing(); }
                 }
             }
         }
 
         if root.tab == 0: Section {
-            title: "What happens next?";
+            title: L.it ? "Cosa succede adesso?" : "What happens next?";
 
-            for line in [
+            for line in (L.it ? [
+                "• Apparirà una schermata a tutto schermo",
+                "• Non si può chiudere fino a fine timer",
+                "• Alt+Tab, tasto Win e Alt+F4 bloccati",
+                "• Si sblocca da solo allo scadere",
+            ] : [
                 "• Full-screen overlay will appear",
                 "• Cannot be closed until timer ends",
                 "• Alt+Tab, Win key, Alt+F4 blocked",
                 "• Screen auto-unlocks when time is up",
-            ]: Label {
+            ]): Label {
                 text: line;
                 font-size: 15px;
                 color: Theme.muted;
@@ -1135,16 +1154,23 @@ export component MainWindow inherits Window {
         }
 
         if root.tab == 2: Section {
-            title: "How does it work?";
+            title: L.it ? "Come funziona?" : "How does it work?";
 
-            for line in [
+            for line in (L.it ? [
+                "• Una scheda conta l'ultimo minuto,",
+                "  così puoi avviare ora o saltare",
+                "• Poi lo schermo si blocca, come un detox",
+                "• Solo su questo PC",
+                "• Saltato durante un Pomodoro, che ha",
+                "  già le sue pause",
+            ] : [
                 "• A card counts down the last minute,",
                 "  so you can start now or skip it",
                 "• Then the screen locks, as in a detox",
                 "• On this PC only",
                 "• Skipped during a Pomodoro, which has",
                 "  breaks of its own",
-            ]: Label {
+            ]): Label {
                 text: line;
                 font-size: 15px;
                 color: Theme.muted;
@@ -1159,7 +1185,7 @@ export component MainWindow inherits Window {
                     spacing: 12px;
 
                     Label {
-                        text: "Break after 90 minutes";
+                        text: L.it ? "Pausa dopo 90 minuti" : "Break after 90 minutes";
                         font-size: 16px;
                         color: Theme.title;
                         horizontal-alignment: left;
@@ -1180,10 +1206,13 @@ export component MainWindow inherits Window {
                 }
             }
 
-            for line in [
+            for line in (L.it ? [
+                "Dopo 90 minuti al PC senza pause,",
+                "una scheda propone 10 minuti di pausa",
+            ] : [
                 "After 90 minutes at the PC without a",
                 "pause, a card offers a 10-minute break",
-            ]: Label {
+            ]): Label {
                 text: line;
                 font-size: 14px;
                 color: Theme.faint;
@@ -1192,9 +1221,17 @@ export component MainWindow inherits Window {
         }
 
         if root.tab == 3: Section {
-            title: "How does it work?";
+            title: L.it ? "Come funziona?" : "How does it work?";
 
-            for line in [
+            for line in (L.it ? [
+                "• Abbina una volta: mostra il codice qui",
+                "  e scrivilo sull'altro dispositivo",
+                "• Un detox o Pomodoro avviato su uno",
+                "  parte su tutti i dispositivi",
+                "• Solo sulla stessa rete",
+                "• L'uscita di emergenza sblocca solo",
+                "  il dispositivo su cui viene usata",
+            ] : [
                 "• Pair once: show a code here, type it",
                 "  on the other device",
                 "• A detox or Pomodoro started on one",
@@ -1202,7 +1239,7 @@ export component MainWindow inherits Window {
                 "• Same network only",
                 "• The emergency exit unlocks only the",
                 "  device it's used on",
-            ]: Label {
+            ]): Label {
                 text: line;
                 font-size: 15px;
                 color: Theme.muted;
@@ -1210,7 +1247,7 @@ export component MainWindow inherits Window {
             }
 
             if root.sync-has-group: Label {
-                text: "Unpair this device";
+                text: L.it ? "Disabbina questo dispositivo" : "Unpair this device";
                 font-size: 14px;
                 color: unpair-touch.has-hover ? Theme.title : Theme.faint;
                 horizontal-alignment: left;
@@ -1223,9 +1260,17 @@ export component MainWindow inherits Window {
         }
 
         if root.tab == 1: Section {
-            title: "How does it work?";
+            title: L.it ? "Come funziona?" : "How does it work?";
 
-            for line in [
+            for line in (L.it ? [
+                "• \{root.plan-work} minuti di concentrazione, PC libero",
+                "• Poi lo schermo si blocca per \{root.plan-short-break} min",
+                root.plan-rounds == 1 ? "• Ogni pausa dura \{root.plan-long-break} minuti"
+                    : "• Dopo \{root.plan-rounds} cicli, pausa di \{root.plan-long-break} min",
+                "• Un avviso appare 1 minuto prima",
+                root.plan-total == 0 ? "• Si ripete finché non lo fermi" : "• Si ferma da solo dopo \{root.plan-total} cicli",
+                "• \"Cambia tempi\" sopra imposta tutto",
+            ] : [
                 "• \{root.plan-work} minutes of focus, PC free",
                 "• Then the screen locks for a \{root.plan-short-break}-minute break",
                 root.plan-rounds == 1 ? "• Every break lasts \{root.plan-long-break} minutes"
@@ -1233,7 +1278,7 @@ export component MainWindow inherits Window {
                 "• A reminder appears 1 minute before",
                 root.plan-total == 0 ? "• Repeats until you stop it" : "• Stops by itself after \{root.plan-total} rounds",
                 "• \"Change times\" above sets all of these",
-            ]: Label {
+            ]): Label {
                 text: line;
                 font-size: 15px;
                 color: Theme.muted;
@@ -1241,11 +1286,15 @@ export component MainWindow inherits Window {
             }
 
             // About the switch on the first screen
-            for line in [
+            for line in (L.it ? [
+                "Avvia da solo ogni giorno: al primo uso",
+                "del PC ogni giorno il Pomodoro parte",
+                "dopo 30 s, anche sui dispositivi abbinati",
+            ] : [
                 "Start on its own each day: when you first",
                 "use the PC each day, the Pomodoro starts",
                 "after 30 seconds, on paired devices too",
-            ]: Label {
+            ]): Label {
                 text: line;
                 font-size: 14px;
                 color: Theme.faint;

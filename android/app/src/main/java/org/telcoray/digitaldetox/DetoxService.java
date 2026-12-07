@@ -25,11 +25,11 @@ public final class DetoxService extends Service {
  final Map<String,String> peers=new LinkedHashMap<>();final Map<String,String> forms=new HashMap<>();final Map<String,Long> seen=new HashMap<>();
  WifiManager.MulticastLock multicast;
  static JSONObject obj(Object... values){JSONObject o=new JSONObject();try{for(int i=0;i<values.length;i+=2)o.put((String)values[i],values[i+1]);}catch(JSONException e){throw new IllegalArgumentException(e);}return o;}
- JSONObject rpc(JSONObject o){try{JSONObject r=new JSONObject(NativeSync.call(o.toString()));if(r.has("error"))status=r.optString("error");return r;}catch(Exception|LinkageError e){status="Sync unavailable: "+e.getMessage();return obj("error",status);}}
+ JSONObject rpc(JSONObject o){try{JSONObject r=new JSONObject(NativeSync.call(o.toString()));if(r.has("error"))status=r.optString("error");return r;}catch(Exception|LinkageError e){status=getString(R.string.sync_unavailable,e.getMessage());return obj("error",status);}}
  @Override public void onCreate(){super.onCreate();instance=this;
-  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("session","Detox and Sync",NotificationManager.IMPORTANCE_LOW));
-  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("daily","Daily Pomodoro and set times",NotificationManager.IMPORTANCE_HIGH));
-  startForeground(1,notification("Digital Detox is ready"));
+  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("session",getString(R.string.channel_session),NotificationManager.IMPORTANCE_LOW));
+  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("daily",getString(R.string.channel_daily),NotificationManager.IMPORTANCE_HIGH));
+  startForeground(1,notification(getString(R.string.notif_ready_start)));
   var p=getSharedPreferences("session",0);device=p.getString("device",null);if(device==null){device=new BigInteger(64,new SecureRandom()).toString();p.edit().putString("device",device).commit();}
   syncEnabled=p.getBoolean("sync",false);version=p.getLong("version",0);author=p.getString("author","0");escaped=p.getString("escaped","");local=p.getBoolean("local",false);
   try{shared=new JSONObject(p.getString("shared","{\"kind\":\"idle\"}"));}catch(Exception e){shared=obj("kind","idle");}
@@ -39,8 +39,8 @@ public final class DetoxService extends Service {
  }
  void initSync(){try{JSONArray a=new JSONArray();a.put("255.255.255.255");for(NetworkInterface n:Collections.list(NetworkInterface.getNetworkInterfaces()))if(n.isUp()&&!n.isLoopback())for(InterfaceAddress i:n.getInterfaceAddresses())if(i.getBroadcast()!=null)a.put(i.getBroadcast().getHostAddress());String g=Vault.load(this);JSONObject r=rpc(obj("op","init","device",device,"name",Build.MANUFACTURER+" "+Build.MODEL,"form",getResources().getConfiguration().smallestScreenWidthDp>=600?"tablet":"phone","addresses",a,"group",g==null?JSONObject.NULL:new JSONObject(g),"enabled",syncEnabled));nativeReady=!r.has("error");
    if(nativeReady){sendState();WifiManager w=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);multicast=w.createMulticastLock("digital-detox-sync");multicast.setReferenceCounted(false);if(syncEnabled)multicast.acquire();}
-  }catch(Exception e){status="Pairing needs setup again: "+e.getMessage();syncEnabled=false;}}
- Notification notification(String text){PendingIntent pi=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);return new Notification.Builder(this,"session").setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("Digital Detox").setContentText(text).setContentIntent(pi).setOngoing(true).build();}
+  }catch(Exception e){status=getString(R.string.pairing_needs_setup,e.getMessage());syncEnabled=false;}}
+ Notification notification(String text){PendingIntent pi=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);return new Notification.Builder(this,"session").setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(getString(R.string.app_name)).setContentText(text).setContentIntent(pi).setOngoing(true).build();}
  final Runnable tick=new Runnable(){public void run(){try{
   if(nativeReady){JSONObject polled=rpc(obj("op","poll"));Session.clockOffset=polled.optLong("clock_offset",0);JSONArray events=polled.optJSONArray("events");if(events!=null)for(int i=0;i<events.length();i++)event(events.getJSONObject(i));}
   if(lockUntil==0&&pending!=null){shared=pending;pending=null;save();}long now=Session.now();
@@ -52,11 +52,20 @@ public final class DetoxService extends Service {
   if(!checkMorning()){checkDaily();checkSchedule();}
   if(lockUntil==0&&p.locked()&&!p.key().equals(escaped)&&p.remaining()>=5000&&BlockService.instance!=null){lockKey=p.key();wallEnd=now+Math.min(p.remaining(),999*60000L);lockUntil=SystemClock.elapsedRealtime()+(wallEnd-now);save();}
   if(BlockService.instance!=null)BlockService.instance.refresh();
-  getSystemService(NotificationManager.class).notify(1,notification(locked()?"Detox · "+Session.time(remaining()):shared.optString("kind").equals("pomodoro")?"Pomodoro · "+Session.time(p.remaining()):syncEnabled?"Sync enabled on your local network":"Ready"));
+  getSystemService(NotificationManager.class).notify(1,notification(locked()?getString(R.string.notif_detox,Session.time(remaining())):shared.optString("kind").equals("pomodoro")?getString(R.string.notif_pomodoro,Session.time(p.remaining())):syncEnabled?getString(R.string.notif_sync_enabled):getString(R.string.notif_ready)));
  }catch(Exception e){status=e.getMessage();}handler.postDelayed(this,1000);}};
  boolean locked(){return lockUntil>SystemClock.elapsedRealtime();}long remaining(){return Math.max(0,lockUntil-SystemClock.elapsedRealtime());}
- void event(JSONObject e)throws Exception {String type=e.optString("type");if(type.equals("error")){status=e.optString("message");code="";return;}String peer=e.optString("device");if(!peer.isEmpty()){peers.put(peer,e.optString("name"));if(!e.isNull("form")&&e.has("form"))forms.put(peer,e.optString("form"));seen.put(peer,SystemClock.elapsedRealtime());}
-  if(type.equals("paired")){if(!e.isNull("group"))Vault.save(this,e.getJSONObject("group").toString());syncEnabled=true;code="";status="Paired with "+e.optString("name");setSync(true);save();}
+ private String localizePairingError(String msg){
+  return switch(msg){
+   case "Wrong code. Check it and try again." -> getString(R.string.pairing_err_wrong_code);
+   case "The other device entered a different code." -> getString(R.string.pairing_err_different_code);
+   case "The code has expired." -> getString(R.string.pairing_err_expired);
+   case "No device answered. Is it showing the code, on the same network?" -> getString(R.string.pairing_err_no_answer);
+   default -> msg;
+  };
+ }
+ void event(JSONObject e)throws Exception {String type=e.optString("type");if(type.equals("error")){status=localizePairingError(e.optString("message"));code="";return;}String peer=e.optString("device");if(!peer.isEmpty()){peers.put(peer,e.optString("name"));if(!e.isNull("form")&&e.has("form"))forms.put(peer,e.optString("form"));seen.put(peer,SystemClock.elapsedRealtime());}
+  if(type.equals("paired")){if(!e.isNull("group"))Vault.save(this,e.getJSONObject("group").toString());syncEnabled=true;code="";status=getString(R.string.paired_with,e.optString("name"));setSync(true);save();}
   if(type.equals("remote")&&syncEnabled){long t=e.optLong("time");String d=e.optString("author","0");if(t>version||(t==version&&new BigInteger(d).compareTo(new BigInteger(author))>0)){JSONObject s=e.getJSONObject("shared");version=t;author=d;local=false;if(locked())pending=s;else shared=s;send(s);save();}}
  }
  void send(JSONObject s){if(nativeReady)rpc(obj("op","publish","time",version,"device",author,"shared",s));}
@@ -69,9 +78,9 @@ public final class DetoxService extends Service {
  void save(){getSharedPreferences("session",0).edit().putString("shared",shared.toString()).putString("pending",pending==null?null:pending.toString()).putLong("version",version).putString("author",author).putBoolean("sync",syncEnabled).putString("escaped",escaped).putLong("wallEnd",wallEnd).putString("lockKey",lockKey).putBoolean("local",local).commit();}
  void emergency(){escaped=lockKey;lockUntil=0;wallEnd=0;lockKey="";if(pending!=null){shared=pending;pending=null;}save();if(BlockService.instance!=null)BlockService.instance.refresh();}
  void setSync(boolean enabled){if(locked())return;syncEnabled=enabled;rpc(obj("op","enable","enabled",enabled));if(multicast!=null){if(enabled&&!multicast.isHeld())multicast.acquire();if(!enabled&&multicast.isHeld())multicast.release();}save();}
- void join(String c){rpc(obj("op","join","code",c));status="Looking for the device showing the code…";}
- void invite(){try{if(Vault.load(this)==null){byte[] k=new byte[32];new SecureRandom().nextBytes(k);JSONArray bytes=new JSONArray();for(byte b:k)bytes.put(b&255);JSONObject g=obj("id",new BigInteger(64,new SecureRandom()).toString(),"key",bytes);Vault.save(this,g.toString());rpc(obj("op","group","group",g));}code=rpc(obj("op","invite")).optString("code");status="Code valid for two minutes";}catch(Exception e){status=e.getMessage();}}
- void unpair(){if(locked())return;setSync(false);rpc(obj("op","cancel"));rpc(obj("op","group","group",JSONObject.NULL));Vault.clear(this);peers.clear();forms.clear();code="";status="Unpaired";}
+ void join(String c){rpc(obj("op","join","code",c));status=getString(R.string.looking_for_device);}
+ void invite(){try{if(Vault.load(this)==null){byte[] k=new byte[32];new SecureRandom().nextBytes(k);JSONArray bytes=new JSONArray();for(byte b:k)bytes.put(b&255);JSONObject g=obj("id",new BigInteger(64,new SecureRandom()).toString(),"key",bytes);Vault.save(this,g.toString());rpc(obj("op","group","group",g));}code=rpc(obj("op","invite")).optString("code");status=getString(R.string.code_valid_two_min);}catch(Exception e){status=e.getMessage();}}
+ void unpair(){if(locked())return;setSync(false);rpc(obj("op","cancel"));rpc(obj("op","group","group",JSONObject.NULL));Vault.clear(this);peers.clear();forms.clear();code="";status=getString(R.string.unpaired);}
  @Override public int onStartCommand(Intent i,int f,int id){String a=i==null?null:i.getAction();if(START_DAILY.equals(a)){if(offerUntil>0)startDaily();}else if(NOT_TODAY.equals(a))cancelOffer();
   else if(START_SET_TIME.equals(a)){if(setTime!=null)startSetTime(setTime);}else if(SKIP_SET_TIME.equals(a)){if(setTime!=null)handled(setTime);}
   return START_STICKY;}
@@ -91,10 +100,10 @@ public final class DetoxService extends Service {
   PendingIntent skip=PendingIntent.getService(this,4,new Intent(this,DetoxService.class).setAction(SKIP_SET_TIME),PendingIntent.FLAG_IMMUTABLE);
   PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
   getSystemService(NotificationManager.class).notify(3,new Notification.Builder(this,"daily").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-   .setContentTitle("Detox at "+PomodoroSettings.timeText(due.at().getHour()*60+due.at().getMinute()))
-   .setContentText("Locks in "+(until+999)/1000+" s, for "+due.minutes()+" minutes.").setContentIntent(open)
-   .setOnlyAlertOnce(true).setOngoing(true).addAction(new Notification.Action.Builder(null,"Start now",start).build())
-   .addAction(new Notification.Action.Builder(null,"Skip",skip).build()).build());
+   .setContentTitle(getString(R.string.notif_schedule_title,PomodoroSettings.timeText(due.at().getHour()*60+due.at().getMinute())))
+   .setContentText(getString(R.string.notif_schedule_body,(until+999)/1000,due.minutes())).setContentIntent(open)
+   .setOnlyAlertOnce(true).setOngoing(true).addAction(new Notification.Action.Builder(null,getString(R.string.action_start_now),start).build())
+   .addAction(new Notification.Action.Builder(null,getString(R.string.action_skip),skip).build()).build());
  }
  /** Done with this set time: started, skipped, or let go */
  void handled(Schedule.Due due){
@@ -156,9 +165,9 @@ public final class DetoxService extends Service {
   PendingIntent skip=PendingIntent.getService(this,2,new Intent(this,DetoxService.class).setAction(NOT_TODAY),PendingIntent.FLAG_IMMUTABLE);
   PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
   getSystemService(NotificationManager.class).notify(2,new Notification.Builder(this,"daily").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-   .setContentTitle("Pomodoro starting").setContentText("Starts in "+(left+999)/1000+" s, on this phone only.").setContentIntent(open)
-   .setOnlyAlertOnce(true).setOngoing(true).addAction(new Notification.Action.Builder(null,"Start now",start).build())
-   .addAction(new Notification.Action.Builder(null,"Not today",skip).build()).build());
+   .setContentTitle(getString(R.string.notif_daily_title)).setContentText(getString(R.string.notif_daily_body,(left+999)/1000)).setContentIntent(open)
+   .setOnlyAlertOnce(true).setOngoing(true).addAction(new Notification.Action.Builder(null,getString(R.string.action_start_now),start).build())
+   .addAction(new Notification.Action.Builder(null,getString(R.string.action_not_today),skip).build()).build());
  }
  void cancelOffer(){offerUntil=0;getSystemService(NotificationManager.class).cancel(2);}
  void startDaily(){

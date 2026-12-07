@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Digital Detox mostra una schermata di blocco durante le sessioni che avvii o consenti tramite Sync con i dispositivi abbinati. Osserva solo il nome dell\'app in primo piano, non il testo sullo schermo né ciò che scrivi. Le chiamate restano disponibili. È sempre presente un\'uscita di emergenza. Puoi revocare questo permesso nelle impostazioni di Android.</string>
+
+    <!-- Common -->
+    <string name="app_name">Digital Detox</string>
+    <string name="settings">Impostazioni</string>
+    <string name="save">Salva</string>
+    <string name="cancel">Annulla</string>
+    <string name="close">Chiudi</string>
+    <string name="start">Avvia</string>
+    <string name="continue_action">Continua</string>
+    <string name="edit">Modifica</string>
+    <string name="remove">Rimuovi</string>
+    <string name="minutes_short">%1$d min</string>
+
+    <!-- Tabs -->
+    <string name="tab_detox">Detox</string>
+    <string name="tab_pomodoro">Pomodoro</string>
+    <string name="tab_schedule">Orari</string>
+    <string name="tab_sync">Sync</string>
+
+    <!-- Days -->
+    <string name="every_day">Ogni giorno</string>
+    <string name="weekdays">Giorni feriali</string>
+    <string name="weekends">Fine settimana</string>
+    <string name="no_days">Nessun giorno</string>
+    <string-array name="day_short">
+        <item>Lu</item>
+        <item>Ma</item>
+        <item>Me</item>
+        <item>Gi</item>
+        <item>Ve</item>
+        <item>Sa</item>
+        <item>Do</item>
+    </string-array>
+
+    <!-- Detox tab -->
+    <string name="detox_title">Fai una pausa</string>
+    <string name="detox_subtitle">Stacca per un po\' e torna rigenerato.</string>
+    <string name="duration_minutes">Durata · minuti</string>
+    <string name="start_detox">Avvia detox</string>
+    <string name="set_up_blocking">Configura blocco</string>
+    <string name="blocking_enabled">●  Blocco attivo</string>
+    <string name="blocking_required">Serve il permesso di blocco</string>
+    <string name="choose_duration_hint">Scegli una durata da 1 a 999 minuti</string>
+    <string name="unlocks_at">Sblocco alle %1$s</string>
+    <string name="enter_minutes_error">Inserisci 1–999 minuti</string>
+    <string name="confirm_block_phone">Bloccare questo telefono per %1$d minuti?</string>
+
+    <!-- Wait in the morning -->
+    <string name="morning_title">Aspetta al mattino</string>
+    <string name="morning_desc">La prima volta che sblocchi il telefono ogni giorno si blocca subito per questi minuti, solo su questo telefono. Alzati prima: il telefono può aspettare. La giornata inizia alle 05:00.</string>
+    <string name="from_tomorrow_morning">Da domani mattina</string>
+
+    <!-- Pomodoro tab -->
+    <string name="pomodoro_title">Lavora a cicli</string>
+    <string name="pomodoro_summary">%1$d min focus  ·  %2$d min pausa  ·  %3$d min pausa lunga</string>
+    <string name="pomodoro_summary_total">%1$d min focus  ·  %2$d min pausa  ·  %3$d min pausa lunga  ·  %4$d cicli</string>
+    <string name="until_break">Alla pausa di %1$d minuti</string>
+    <string name="paused">In pausa</string>
+    <string name="break_in_progress">Pausa in corso</string>
+    <string name="round_of">Ciclo %1$d di %2$d</string>
+    <string name="start_pomodoro">Avvia Pomodoro</string>
+    <string name="confirm_start_pomodoro">Avviare il Pomodoro? Questo telefono si bloccherà durante le pause.</string>
+    <string name="pause">Pausa</string>
+    <string name="resume">Riprendi</string>
+    <string name="stop">Ferma</string>
+    <string name="change_times">Cambia tempi</string>
+    <string name="plan_focus">Concentrazione · minuti</string>
+    <string name="plan_short_break">Pausa breve · minuti</string>
+    <string name="plan_long_break">Pausa lunga · minuti</string>
+    <string name="plan_rounds">Cicli prima della pausa lunga</string>
+    <string name="plan_total">Cicli totali, poi ferma</string>
+    <string name="no_limit">senza limite</string>
+    <string name="number_range_error">Un numero da %1$d a %2$d</string>
+    <string name="daily_pomodoro_title">Avvia da solo ogni giorno</string>
+    <string name="daily_from">Dalle</string>
+    <string name="daily_start_from_title">Avvia dalle</string>
+    <string name="daily_hint">%1$s, la prima volta che sblocchi il telefono dopo le %2$s, una notifica conta 30 secondi e poi avvia un Pomodoro solo su questo telefono. Usare il telefono prima non conta.</string>
+
+    <!-- Schedule tab -->
+    <string name="schedule_title">Detox a orari fissi</string>
+    <string name="schedule_subtitle">Questo telefono si blocca a questi orari, nei giorni scelti.</string>
+    <string name="add_a_time">Aggiungi un orario</string>
+    <string name="change_the_time">Modifica orario</string>
+    <string name="schedule_hint">Una notifica ti avvisa un minuto prima, con Avvia ora e Salta. Gli orari fissi bloccano solo questo telefono e vengono saltati durante un Pomodoro, che ha già le sue pause.</string>
+    <string name="no_set_times">Nessun orario impostato.</string>
+    <string name="schedule_item_meta">%1$s  ·  per %2$d min</string>
+    <string name="field_time">Orario</string>
+    <string name="field_minutes">Minuti</string>
+    <string name="field_days">Giorni</string>
+    <string name="pick_one_day_error">Scegli almeno un giorno</string>
+
+    <!-- Sync tab -->
+    <string name="sync_title">Blocca i dispositivi insieme</string>
+    <string name="sync_subtitle">Abbina i dispositivi sulla stessa rete locale.</string>
+    <string name="paired_devices">Dispositivi abbinati</string>
+    <string name="no_paired_online">Nessun dispositivo abbinato online</string>
+    <string name="no_devices_discovered">Nessun dispositivo trovato</string>
+    <string name="enable_sync">Attiva Sync</string>
+    <string name="sync_enabled_turn_off">Sync attivo  ·  Disattiva</string>
+    <string name="pair_a_device">Abbina dispositivo</string>
+    <string name="confirm_pair_phone">Abbinare questo telefono e consentire sessioni condivise?</string>
+    <string name="enter_a_code">Inserisci codice</string>
+    <string name="six_digit_code_hint">Codice a 6 cifre</string>
+    <string name="enter_code_message">Usa il codice mostrato sull\'altro dispositivo. L\'abbinamento consente sessioni condivise.</string>
+    <string name="pair">Abbina</string>
+    <string name="enter_six_digits_error">Inserisci tutte e 6 le cifre</string>
+    <string name="confirm_enable_sync">Consentire ai dispositivi abbinati di avviare sessioni su questo telefono?</string>
+    <string name="enable">Attiva</string>
+    <string name="device_online">  ·  online</string>
+    <string name="device_offline">  ·  offline</string>
+
+    <!-- Settings & Permissions -->
+    <string name="setting_blocking">Permesso di blocco</string>
+    <string name="setting_notifications">Notifiche</string>
+    <string name="setting_battery">Batteria in background</string>
+    <string name="setting_admin">Protezione disinstallazione (opzionale)</string>
+    <string name="setting_forget">Dimentica dispositivi abbinati</string>
+    <string name="setting_stop_service">Ferma servizio in background</string>
+    <string name="battery_title">Esegui in background</string>
+    <string name="battery_message">Su HONOR, apri Impostazioni → App → Avvio app. Disattiva la gestione automatica per Digital Detox, poi consenti Avvio automatico, Avvio secondario ed Esecuzione in background.</string>
+    <string name="battery_button">Impostazioni batteria</string>
+    <string name="admin_message">Android richiede di disattivare un amministratore dispositivo prima di disinstallare l\'app. Digital Detox non richiede permessi di password, cancellazione o blocco remoto.</string>
+    <string name="forget_confirm">Rimuovere tutti i dispositivi abbinati da questo telefono?</string>
+    <string name="forget">Dimentica</string>
+    <string name="blocking_message_store">Il servizio di accessibilità mostra una schermata di blocco durante i Detox e le pause Pomodoro. Osserva solo l\'app in primo piano e non legge il testo sullo schermo né ciò che scrivi. Chiamate e uscita di emergenza restano disponibili. Puoi revocare il permesso nelle impostazioni di Android.\n\nOra tocca Digital Detox e attiva il suo interruttore.</string>
+    <string name="blocking_message_file">Il servizio di accessibilità mostra una schermata di blocco durante i Detox e le pause Pomodoro. Osserva solo l\'app in primo piano e non legge il testo sullo schermo né ciò che scrivi. Chiamate e uscita di emergenza restano disponibili. Puoi revocare il permesso nelle impostazioni di Android.\n\nOra tocca Digital Detox e il suo interruttore. Se è grigio, toccalo comunque e torna qui: ti mostrerò come sbloccarlo.</string>
+    <string name="open_accessibility">Apri impostazioni accessibilità</string>
+    <string name="restricted_title">L\'interruttore era grigio?</string>
+    <string name="restricted_message">Android blocca questa opzione per le app installate da file.\n\n1. Apri Info app.\n2. Tocca ⋮ in alto a destra.\n3. Tocca \"Consenti impostazioni con restrizioni\" e conferma.\n4. Torna qui.\n\nLa voce di menu appare solo dopo aver toccato una volta l\'interruttore grigio.</string>
+    <string name="open_app_info">Apri Info app</string>
+    <string name="try_again">Riprova</string>
+    <string name="turn_blocking_on_title">Attiva il blocco</string>
+    <string name="turn_blocking_on_message">Apri le impostazioni di accessibilità, tocca Digital Detox e attiva il suo interruttore.</string>
+
+    <!-- Toasts -->
+    <string name="finish_session_first">Termina prima la sessione in corso</string>
+    <string name="service_starting">Avvio del servizio in corso. Riprova tra poco.</string>
+    <string name="enable_blocking_first">Attiva prima il permesso di blocco</string>
+    <string name="session_already_running">C\'è già una sessione in corso</string>
+
+    <!-- Lock screen (BlockService) -->
+    <string name="lock_title_detox">Tempo di staccare</string>
+    <string name="lock_title_pomodoro">Pausa Pomodoro</string>
+    <string name="phone_emergency_calls">Telefono / chiamate d\'emergenza</string>
+    <string name="emergency_exit">Uscita di emergenza</string>
+    <string name="emergency_wait">Attendi 10 secondi, poi tocca per confermare</string>
+    <string name="emergency_confirm">Conferma uscita di emergenza (solo questo telefono)</string>
+    <string name="cannot_show_block">Impossibile mostrare la schermata di blocco: %1$s</string>
+    <string-array name="calm_messages">
+        <item>Fai un respiro profondo. Rilassa le spalle.</item>
+        <item>La tua mente merita questa pausa.</item>
+        <item>Stacca per riconnetterti con te stesso.</item>
+        <item>Inspira. Espira. Resta presente.</item>
+        <item>Niente notifiche. Niente fretta. Solo calma.</item>
+        <item>Questo tempo è solo tuo.</item>
+        <item>Riposa gli occhi. Lascia vagare i pensieri.</item>
+        <item>Stai andando alla grande. Continua così.</item>
+        <item>Il mondo può aspettare. Tu conti.</item>
+        <item>Trova la calma nel silenzio.</item>
+    </string-array>
+
+    <!-- Service & notifications -->
+    <string name="channel_session">Detox e Sync</string>
+    <string name="channel_daily">Pomodoro giornaliero e orari fissi</string>
+    <string name="notif_ready_start">Digital Detox è pronto</string>
+    <string name="notif_ready">Pronto</string>
+    <string name="notif_sync_enabled">Sync attivo sulla tua rete locale</string>
+    <string name="notif_detox">Detox · %1$s</string>
+    <string name="notif_pomodoro">Pomodoro · %1$s</string>
+    <string name="notif_schedule_title">Detox alle %1$s</string>
+    <string name="notif_schedule_body">Blocco tra %1$d s, per %2$d minuti.</string>
+    <string name="notif_daily_title">Pomodoro in avvio</string>
+    <string name="notif_daily_body">Parte tra %1$d s, solo su questo telefono.</string>
+    <string name="action_start_now">Avvia ora</string>
+    <string name="action_skip">Salta</string>
+    <string name="action_not_today">Non oggi</string>
+    <string name="sync_unavailable">Sync non disponibile: %1$s</string>
+    <string name="pairing_needs_setup">Abbinamento da riconfigurare: %1$s</string>
+    <string name="paired_with">Abbinato a %1$s</string>
+    <string name="looking_for_device">Cerco il dispositivo che mostra il codice…</string>
+    <string name="code_valid_two_min">Codice valido per due minuti</string>
+    <string name="unpaired">Disabbinato</string>
+    <string name="pairing_err_wrong_code">Codice errato. Controllalo e riprova.</string>
+    <string name="pairing_err_different_code">L\'altro dispositivo ha inserito un codice diverso.</string>
+    <string name="pairing_err_expired">Il codice è scaduto.</string>
+    <string name="pairing_err_no_answer">Nessun dispositivo ha risposto. Mostra il codice sulla stessa rete?</string>
+</resources>

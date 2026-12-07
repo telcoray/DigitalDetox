@@ -1,1 +1,190 @@
-<resources><string name="accessibility_description">Digital Detox shows a blocking screen during sessions you start or explicitly enable through paired-device Sync. It observes the name of the foreground app, not screen text or typed content. Phone calls remain available. An emergency exit is always available. You can revoke this permission in Android settings.</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Digital Detox shows a blocking screen during sessions you start or explicitly enable through paired-device Sync. It observes the name of the foreground app, not screen text or typed content. Phone calls remain available. An emergency exit is always available. You can revoke this permission in Android settings.</string>
+
+    <!-- Common -->
+    <string name="app_name">Digital Detox</string>
+    <string name="settings">Settings</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="start">Start</string>
+    <string name="continue_action">Continue</string>
+    <string name="edit">Edit</string>
+    <string name="remove">Remove</string>
+    <string name="minutes_short">%1$d min</string>
+
+    <!-- Tabs -->
+    <string name="tab_detox">Detox</string>
+    <string name="tab_pomodoro">Pomodoro</string>
+    <string name="tab_schedule">Schedule</string>
+    <string name="tab_sync">Sync</string>
+
+    <!-- Days -->
+    <string name="every_day">Every day</string>
+    <string name="weekdays">Weekdays</string>
+    <string name="weekends">Weekends</string>
+    <string name="no_days">No days</string>
+    <string-array name="day_short">
+        <item>Mo</item>
+        <item>Tu</item>
+        <item>We</item>
+        <item>Th</item>
+        <item>Fr</item>
+        <item>Sa</item>
+        <item>Su</item>
+    </string-array>
+
+    <!-- Detox tab -->
+    <string name="detox_title">Take a break</string>
+    <string name="detox_subtitle">Disconnect for a while and come back refreshed.</string>
+    <string name="duration_minutes">Duration · minutes</string>
+    <string name="start_detox">Start detox</string>
+    <string name="set_up_blocking">Set up blocking</string>
+    <string name="blocking_enabled">●  Blocking is enabled</string>
+    <string name="blocking_required">Blocking permission is required</string>
+    <string name="choose_duration_hint">Choose a duration from 1 to 999 minutes</string>
+    <string name="unlocks_at">Unlocks at %1$s</string>
+    <string name="enter_minutes_error">Enter 1–999 minutes</string>
+    <string name="confirm_block_phone">Block this phone for %1$d minutes?</string>
+
+    <!-- Wait in the morning -->
+    <string name="morning_title">Wait in the morning</string>
+    <string name="morning_desc">The first time you unlock the phone each day, it locks right away for these minutes, on this phone only. Get up first: the phone can wait. The day starts at 05:00.</string>
+    <string name="from_tomorrow_morning">From tomorrow morning</string>
+
+    <!-- Pomodoro tab -->
+    <string name="pomodoro_title">Focus in rounds</string>
+    <string name="pomodoro_summary">%1$d min focus  ·  %2$d min break  ·  %3$d min long break</string>
+    <string name="pomodoro_summary_total">%1$d min focus  ·  %2$d min break  ·  %3$d min long break  ·  %4$d rounds</string>
+    <string name="until_break">Until your %1$d-minute break</string>
+    <string name="paused">Paused</string>
+    <string name="break_in_progress">Break in progress</string>
+    <string name="round_of">Round %1$d of %2$d</string>
+    <string name="start_pomodoro">Start Pomodoro</string>
+    <string name="confirm_start_pomodoro">Start Pomodoro? This phone will block during breaks.</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop">Stop</string>
+    <string name="change_times">Change times</string>
+    <string name="plan_focus">Focus · minutes</string>
+    <string name="plan_short_break">Short break · minutes</string>
+    <string name="plan_long_break">Long break · minutes</string>
+    <string name="plan_rounds">Rounds before the long break</string>
+    <string name="plan_total">Total rounds, then stop</string>
+    <string name="no_limit">no limit</string>
+    <string name="number_range_error">A number from %1$d to %2$d</string>
+    <string name="daily_pomodoro_title">Start on its own each day</string>
+    <string name="daily_from">From</string>
+    <string name="daily_start_from_title">Start from</string>
+    <string name="daily_hint">%1$s, the first time you unlock the phone after %2$s, a notification counts down 30 seconds, then a Pomodoro starts on this phone only. Using the phone earlier doesn\'t count.</string>
+
+    <!-- Schedule tab -->
+    <string name="schedule_title">Detox at set times</string>
+    <string name="schedule_subtitle">This phone locks at these times, on the days you choose.</string>
+    <string name="add_a_time">Add a time</string>
+    <string name="change_the_time">Change the time</string>
+    <string name="schedule_hint">A notification warns you a minute before, with Start now and Skip. Set times lock this phone only, and are skipped during a Pomodoro, which has breaks of its own.</string>
+    <string name="no_set_times">No set times yet.</string>
+    <string name="schedule_item_meta">%1$s  ·  for %2$d min</string>
+    <string name="field_time">Time</string>
+    <string name="field_minutes">Minutes</string>
+    <string name="field_days">Days</string>
+    <string name="pick_one_day_error">Pick at least one day</string>
+
+    <!-- Sync tab -->
+    <string name="sync_title">Lock your devices together</string>
+    <string name="sync_subtitle">Pair devices on the same local network.</string>
+    <string name="paired_devices">Paired devices</string>
+    <string name="no_paired_online">No paired devices online yet</string>
+    <string name="no_devices_discovered">No devices discovered yet</string>
+    <string name="enable_sync">Enable Sync</string>
+    <string name="sync_enabled_turn_off">Sync enabled  ·  Turn off</string>
+    <string name="pair_a_device">Pair a device</string>
+    <string name="confirm_pair_phone">Pair this phone and allow shared sessions?</string>
+    <string name="enter_a_code">Enter a code</string>
+    <string name="six_digit_code_hint">Six-digit code</string>
+    <string name="enter_code_message">Use the code shown on your other device. Pairing allows shared sessions.</string>
+    <string name="pair">Pair</string>
+    <string name="enter_six_digits_error">Enter all six digits</string>
+    <string name="confirm_enable_sync">Allow paired devices to start sessions on this phone?</string>
+    <string name="enable">Enable</string>
+    <string name="device_online">  ·  online</string>
+    <string name="device_offline">  ·  offline</string>
+
+    <!-- Settings & Permissions -->
+    <string name="setting_blocking">Blocking permission</string>
+    <string name="setting_notifications">Notifications</string>
+    <string name="setting_battery">Background battery settings</string>
+    <string name="setting_admin">Optional uninstall protection</string>
+    <string name="setting_forget">Forget paired devices</string>
+    <string name="setting_stop_service">Stop background service</string>
+    <string name="battery_title">Run in background</string>
+    <string name="battery_message">On HONOR, open Settings → Apps → App launch. Turn off automatic management for Digital Detox, then allow Auto-launch, Secondary launch and Run in background.</string>
+    <string name="battery_button">Battery settings</string>
+    <string name="admin_message">Android requires deactivating a device administrator before uninstalling it. Digital Detox requests no password, wipe or remote-lock policies.</string>
+    <string name="forget_confirm">Remove all paired devices from this phone?</string>
+    <string name="forget">Forget</string>
+    <string name="blocking_message_store">The accessibility service shows a blocking screen during Detox and Pomodoro breaks. It observes which app is in front and does not read screen text or typed content. Phone calls and emergency exit remain available. You can revoke permission in Android settings.\n\nNext: tap Digital Detox, then turn its switch on.</string>
+    <string name="blocking_message_file">The accessibility service shows a blocking screen during Detox and Pomodoro breaks. It observes which app is in front and does not read screen text or typed content. Phone calls and emergency exit remain available. You can revoke permission in Android settings.\n\nNext: tap Digital Detox, then its switch. If the switch is grey, tap it anyway and come back here: you\'ll be shown how to unlock it.</string>
+    <string name="open_accessibility">Open accessibility settings</string>
+    <string name="restricted_title">Was the switch grey?</string>
+    <string name="restricted_message">Android locks this setting for apps installed from a file.\n\n1. Open App info.\n2. Tap ⋮ in the top right corner.\n3. Tap \"Allow restricted settings\" and confirm.\n4. Come back here.\n\nThe menu item only appears after you\'ve tapped the grey switch once.</string>
+    <string name="open_app_info">Open App info</string>
+    <string name="try_again">Try again</string>
+    <string name="turn_blocking_on_title">Turn blocking on</string>
+    <string name="turn_blocking_on_message">Open accessibility settings, tap Digital Detox and turn its switch on.</string>
+
+    <!-- Toasts -->
+    <string name="finish_session_first">Finish the current session first</string>
+    <string name="service_starting">Service is starting. Try again shortly.</string>
+    <string name="enable_blocking_first">Enable the blocking permission first</string>
+    <string name="session_already_running">A session is already running</string>
+
+    <!-- Lock screen (BlockService) -->
+    <string name="lock_title_detox">Time to disconnect</string>
+    <string name="lock_title_pomodoro">Pomodoro break</string>
+    <string name="phone_emergency_calls">Phone / emergency calls</string>
+    <string name="emergency_exit">Emergency exit</string>
+    <string name="emergency_wait">Wait 10 seconds, then tap to confirm</string>
+    <string name="emergency_confirm">Confirm emergency exit (this phone only)</string>
+    <string name="cannot_show_block">Cannot show block screen: %1$s</string>
+    <string-array name="calm_messages">
+        <item>Take a deep breath. Relax your shoulders.</item>
+        <item>Your mind deserves this break.</item>
+        <item>Disconnect to reconnect with yourself.</item>
+        <item>Breathe in. Breathe out. Just be.</item>
+        <item>No notifications. No pressure. Just peace.</item>
+        <item>This time is yours alone.</item>
+        <item>Let your eyes rest. Let your mind wander.</item>
+        <item>You\'re doing great. Keep going.</item>
+        <item>The world can wait. You matter.</item>
+        <item>Find calm in the stillness.</item>
+    </string-array>
+
+    <!-- Service & notifications -->
+    <string name="channel_session">Detox and Sync</string>
+    <string name="channel_daily">Daily Pomodoro and set times</string>
+    <string name="notif_ready_start">Digital Detox is ready</string>
+    <string name="notif_ready">Ready</string>
+    <string name="notif_sync_enabled">Sync enabled on your local network</string>
+    <string name="notif_detox">Detox · %1$s</string>
+    <string name="notif_pomodoro">Pomodoro · %1$s</string>
+    <string name="notif_schedule_title">Detox at %1$s</string>
+    <string name="notif_schedule_body">Locks in %1$d s, for %2$d minutes.</string>
+    <string name="notif_daily_title">Pomodoro starting</string>
+    <string name="notif_daily_body">Starts in %1$d s, on this phone only.</string>
+    <string name="action_start_now">Start now</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_not_today">Not today</string>
+    <string name="sync_unavailable">Sync unavailable: %1$s</string>
+    <string name="pairing_needs_setup">Pairing needs setup again: %1$s</string>
+    <string name="paired_with">Paired with %1$s</string>
+    <string name="looking_for_device">Looking for the device showing the code…</string>
+    <string name="code_valid_two_min">Code valid for two minutes</string>
+    <string name="unpaired">Unpaired</string>
+    <string name="pairing_err_wrong_code">Wrong code. Check it and try again.</string>
+    <string name="pairing_err_different_code">The other device entered a different code.</string>
+    <string name="pairing_err_expired">The code has expired.</string>
+    <string name="pairing_err_no_answer">No device answered. Is it showing the code, on the same network?</string>
+</resources>

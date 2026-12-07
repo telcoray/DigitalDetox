@@ -15,7 +15,7 @@ use slint::{Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use crate::reminder::Reminder;
 use crate::session::SessionKind;
 use crate::settings::{Appointment, EVERY_DAY};
-use crate::{App, ScheduledDetox, power};
+use crate::{App, ScheduledDetox, i18n, power};
 
 const CHECK_EVERY: Duration = Duration::from_secs(5);
 /// The card shows up this long before the set time
@@ -27,7 +27,10 @@ const MAX_APPOINTMENTS: usize = 4;
 /// Same limit as a detox typed in the Detox tab
 const MAX_MINUTES: u32 = 999;
 /// Monday first, as the days are stored
-const DAY_NAMES: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const DAY_NAMES_EN: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const DAY_NAMES_IT: [&str; 7] = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"];
+const DAY_SHORT_EN: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAY_SHORT_IT: [&str; 7] = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 const WEEKDAYS: u8 = 0b001_1111;
 const WEEKEND: u8 = 0b110_0000;
 
@@ -89,7 +92,12 @@ pub fn setup(app: &Rc<App>) -> Timer {
 
 fn start_adding(app: &Rc<App>) {
     if app.settings.borrow().schedule.len() >= MAX_APPOINTMENTS {
-        return app.window.set_schedule_status(format!("Up to {MAX_APPOINTMENTS} set times").into());
+        let msg = if i18n::is_italian() {
+            format!("Al massimo {MAX_APPOINTMENTS} orari")
+        } else {
+            format!("Up to {MAX_APPOINTMENTS} set times")
+        };
+        return app.window.set_schedule_status(msg.into());
     }
     app.schedule.editing.set(None);
     let window = &app.window;
@@ -120,14 +128,16 @@ fn set_new_days(app: &App, days: u8) {
 fn save(app: &Rc<App>, time: &str, minutes: &str) {
     let window = &app.window;
     let Some((hour, minute)) = parse_time(time) else {
-        return window.set_schedule_status("Enter a time like 13:00".into());
+        return window.set_schedule_status(i18n::pick("Enter a time like 13:00", "Inserisci un orario come 13:00").into());
     };
     let Some(minutes) = minutes.trim().parse::<u32>().ok().filter(|m| (1..=MAX_MINUTES).contains(m)) else {
-        return window.set_schedule_status("Enter a number of minutes (1 or more)".into());
+        return window.set_schedule_status(
+            i18n::pick("Enter a number of minutes (1 or more)", "Inserisci un numero di minuti (almeno 1)").into(),
+        );
     };
     let days = (0..7).filter(|&day| app.schedule.new_days.row_data(day) == Some(true)).fold(0u8, |days, day| days | 1 << day);
     if days == 0 {
-        return window.set_schedule_status("Pick at least one day".into());
+        return window.set_schedule_status(i18n::pick("Pick at least one day", "Scegli almeno un giorno").into());
     }
     let appointment = Appointment { hour, minute, minutes, days };
     let editing = app.schedule.editing.get();
@@ -135,7 +145,13 @@ fn save(app: &Rc<App>, time: &str, minutes: &str) {
     // The one being edited may keep its time
     let taken = settings.schedule.iter().enumerate().any(|(i, a)| Some(i) != editing && (a.hour, a.minute) == (hour, minute));
     if taken {
-        return window.set_schedule_status(format!("There's already one at {}", time_text(hour, minute)).into());
+        let at = time_text(hour, minute);
+        let msg = if i18n::is_italian() {
+            format!("C'è già un orario alle {at}")
+        } else {
+            format!("There's already one at {at}")
+        };
+        return window.set_schedule_status(msg.into());
     }
     match editing.filter(|&i| i < settings.schedule.len()) {
         Some(index) => {
@@ -184,11 +200,13 @@ fn time_text(hour: u32, minute: u32) -> String {
 
 /// "Every day", "Weekdays", "Weekends", or the days themselves: "Mon Wed Fri"
 fn days_text(days: u8) -> String {
+    let it = i18n::is_italian();
+    let short = if it { &DAY_SHORT_IT } else { &DAY_SHORT_EN };
     match days {
-        EVERY_DAY => "Every day".into(),
-        WEEKDAYS => "Weekdays".into(),
-        WEEKEND => "Weekends".into(),
-        _ => (0..7).filter(|day| days & (1 << day) != 0).map(|day| &DAY_NAMES[day][..3]).collect::<Vec<_>>().join(" "),
+        EVERY_DAY => i18n::pick("Every day", "Ogni giorno").into(),
+        WEEKDAYS => i18n::pick("Weekdays", "Giorni feriali").into(),
+        WEEKEND => i18n::pick("Weekends", "Fine settimana").into(),
+        _ => (0..7).filter(|day| days & (1 << day) != 0).map(|day| short[day]).collect::<Vec<_>>().join(" "),
     }
 }
 
@@ -215,14 +233,25 @@ pub fn update_view(app: &App) {
         return;
     }
     let now = chrono::Local::now().naive_local();
+    let it = i18n::is_italian();
     let status = match next(&settings.schedule, now) {
         Some(at) => {
-            let day = match (at.date() - now.date()).num_days() {
-                0 => "today".to_string(),
-                1 => "tomorrow".to_string(),
-                _ => format!("on {}", DAY_NAMES[at.weekday().num_days_from_monday() as usize]),
-            };
-            format!("Next one {day} at {}", time_text(at.hour(), at.minute()))
+            let t = time_text(at.hour(), at.minute());
+            let idx = at.weekday().num_days_from_monday() as usize;
+            if it {
+                match (at.date() - now.date()).num_days() {
+                    0 => format!("Prossimo oggi alle {t}"),
+                    1 => format!("Prossimo domani alle {t}"),
+                    _ => format!("Prossimo {} alle {t}", DAY_NAMES_IT[idx]),
+                }
+            } else {
+                let day = match (at.date() - now.date()).num_days() {
+                    0 => "today".to_string(),
+                    1 => "tomorrow".to_string(),
+                    _ => format!("on {}", DAY_NAMES_EN[idx]),
+                };
+                format!("Next one {day} at {t}")
+            }
         }
         None => String::new(),
     };
@@ -287,11 +316,12 @@ fn offer(app: &Rc<App>, appointment: Appointment) {
     app.break_reminder.hide_card();
     crate::auto_pomodoro::cancel(app);
     // The buttons act on the next loop iteration: the card is closed from inside its own callback
+    let heading = if i18n::is_italian() { format!("Detox alle {at}") } else { format!("Detox at {at}") };
     let card = Reminder::ask(
-        &format!("Detox at {at}"),
+        &heading,
         &countdown_text(WARNING, appointment.minutes),
-        ("Start now", || Timer::single_shot(Duration::ZERO, || crate::with_app(start))),
-        ("Skip", || Timer::single_shot(Duration::ZERO, || crate::with_app(skip))),
+        (i18n::pick("Start now", "Avvia ora"), || Timer::single_shot(Duration::ZERO, || crate::with_app(start))),
+        (i18n::pick("Skip", "Salta"), || Timer::single_shot(Duration::ZERO, || crate::with_app(skip))),
     );
     let card = match card {
         Ok(card) => card,
@@ -304,7 +334,12 @@ fn offer(app: &Rc<App>, appointment: Appointment) {
 }
 
 fn countdown_text(left: Duration, minutes: u32) -> String {
-    format!("Locks in {} s, for {minutes} minutes.", left.as_secs_f32().ceil() as u64)
+    let secs = left.as_secs_f32().ceil() as u64;
+    if i18n::is_italian() {
+        format!("Blocco tra {secs} s, per {minutes} minuti.")
+    } else {
+        format!("Locks in {secs} s, for {minutes} minutes.")
+    }
 }
 
 fn tick(app: &Rc<App>) {
@@ -420,5 +455,17 @@ mod tests {
         assert_eq!(days_text(WEEKDAYS), "Weekdays");
         assert_eq!(days_text(WEEKEND), "Weekends");
         assert_eq!(days_text(0b001_0101), "Mon Wed Fri");
+    }
+
+    #[test]
+    fn late_boundary_and_week_wrap() {
+        let schedule = [appointment(13, 0)];
+        // Warning is at 12:59:00; LATE_BY_AT_MOST is 2 min (13:01:00 inclusive)
+        assert_eq!(due(&schedule, at("2026-11-19 12:00:00"), at("2026-11-19 13:01:00")), Some(schedule[0]));
+        assert_eq!(due(&schedule, at("2026-11-19 12:00:00"), at("2026-11-19 13:01:01")), None);
+        // Sunday-only appointment wraps to next Sunday (7 days later) once passed
+        let sunday = [Appointment { days: 1 << 6, ..appointment(10, 0) }];
+        // 2026-11-22 is a Sunday
+        assert_eq!(next(&sunday, at("2026-11-22 10:00:00")), Some(at("2026-11-29 10:00:00")));
     }
 }

@@ -12,13 +12,14 @@ use slint::{CloseRequestResponse, ComponentHandle, ModelRc, SharedString, Timer,
 use crate::brightness;
 use crate::dpi;
 use crate::foreground::ForegroundGuard;
+use crate::i18n;
 use crate::keyboard_hook::KeyboardHook;
 use crate::taskbar::{self, HiddenTaskbars};
 use crate::power::{self, KeepSystemAwake};
 use crate::screen::{self, ScreenControl, Shade};
-use crate::{CoverWindow, LockWindow};
+use crate::{CoverWindow, L, LockWindow};
 
-const MESSAGES: [&str; 10] = [
+const MESSAGES_EN: [&str; 10] = [
     "Take a deep breath. Relax your shoulders.",
     "Your mind deserves this break.",
     "Disconnect to reconnect with yourself.",
@@ -29,6 +30,19 @@ const MESSAGES: [&str; 10] = [
     "You're doing great. Keep going.",
     "The world can wait. You matter.",
     "Find calm in the stillness.",
+];
+
+const MESSAGES_IT: [&str; 10] = [
+    "Fai un respiro profondo. Rilassa le spalle.",
+    "La tua mente merita questa pausa.",
+    "Stacca per riconnetterti con te stesso.",
+    "Inspira. Espira. Resta presente.",
+    "Niente notifiche. Niente fretta. Solo calma.",
+    "Questo tempo è solo tuo.",
+    "Riposa gli occhi. Lascia vagare i pensieri.",
+    "Stai andando alla grande. Continua così.",
+    "Il mondo può aspettare. Tu conti.",
+    "Trova la calma nel silenzio.",
 ];
 
 /// A detox chosen by the user, or a break of the Pomodoro mode: same lock screen, other words
@@ -68,17 +82,30 @@ impl LockSession {
         let end = Instant::now() + duration;
 
         let window = LockWindow::new()?;
+        window.global::<L>().set_it(i18n::is_italian());
         let covers: Rc<RefCell<Vec<CoverWindow>>> = Rc::default();
 
         if kind == SessionKind::Break {
-            window.set_heading("Time for a Break".into());
-            window.set_in_progress_text("Pomodoro Break in Progress".into());
-            window.set_complete_text("Break Over!".into());
-            window.set_session_name("break".into());
+            window.set_heading(i18n::pick("Time for a Break", "Tempo di una pausa").into());
+            window.set_in_progress_text(i18n::pick("Pomodoro Break in Progress", "Pausa Pomodoro in corso").into());
+            window.set_complete_text(i18n::pick("Break Over!", "Pausa terminata!").into());
+            window.set_confirm_prompt(
+                i18n::pick(
+                    "Are you sure you want to end your break early?\nYour progress will be lost.",
+                    "Vuoi davvero terminare la pausa in anticipo?\nI progressi andranno persi.",
+                )
+                .into(),
+            );
+            window.set_confirm_yes(i18n::pick("Yes, end break", "Sì, termina pausa").into());
         }
         window.set_motivation(random_message().into());
-        let unlock_at = chrono::Local::now() + duration;
-        window.set_unlock_text(format!("Unlocks at: {}", crate::time_format::long_time(unlock_at)).into());
+        let unlock_at = crate::time_format::long_time(chrono::Local::now() + duration);
+        let unlock_text = if i18n::is_italian() {
+            format!("Sblocco alle: {unlock_at}")
+        } else {
+            format!("Unlocks at: {unlock_at}")
+        };
+        window.set_unlock_text(unlock_text.into());
         update_display(&window, &[], end, duration);
 
         // Ignore Alt+F4 and other close requests: the window closes only when the detox ends
@@ -300,6 +327,7 @@ fn cover_secondary_monitors(window: &LockWindow, covers: &mut Vec<CoverWindow>) 
 
 fn create_cover(monitor: &winit::monitor::MonitorHandle, lock: &LockWindow) -> Result<CoverWindow, slint::PlatformError> {
     let cover = CoverWindow::new()?;
+    cover.global::<L>().set_it(i18n::is_italian());
     cover.set_time_chars(lock.get_time_chars());
     // Start as dark as the lock screen currently is
     cover.set_shade_level(lock.get_shade_level());
@@ -360,7 +388,16 @@ fn setup_emergency_exit(window: &LockWindow) {
             presses.set((0, None));
         } else {
             let left = EMERGENCY_PRESSES - count;
-            window.set_status_message(format!("Emergency exit: Press Ctrl+Shift+X {left} more time(s)").into());
+            let msg = if i18n::is_italian() {
+                if left == 1 {
+                    "Uscita di emergenza: premi Ctrl+Shift+X ancora 1 volta".to_string()
+                } else {
+                    format!("Uscita di emergenza: premi Ctrl+Shift+X ancora {left} volte")
+                }
+            } else {
+                format!("Emergency exit: Press Ctrl+Shift+X {left} more time(s)")
+            };
+            window.set_status_message(msg.into());
             presses.set((count, Some(now)));
         }
     });
@@ -372,5 +409,6 @@ fn random_message() -> &'static str {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.subsec_nanos() as usize)
         .unwrap_or(0);
-    MESSAGES[nanos % MESSAGES.len()]
+    let messages = if i18n::is_italian() { &MESSAGES_IT } else { &MESSAGES_EN };
+    messages[nanos % messages.len()]
 }

@@ -19,11 +19,6 @@ public final class BlockService extends AccessibilityService {
  View overlay;TextView title,timer,unlocks;Button exit;long confirmAt;String foreground="";
 
  private static final int BG=0xff1a1a2e,EDGE=0xff34495e,WHITE=0xffecf0f1,MUTED=0xffadbcc4,BLUE=0xff3498db;
- // The same messages as on Windows (src/session.rs), one picked for each lock
- private static final String[] MESSAGES={"Take a deep breath. Relax your shoulders.","Your mind deserves this break.",
-  "Disconnect to reconnect with yourself.","Breathe in. Breathe out. Just be.","No notifications. No pressure. Just peace.",
-  "This time is yours alone.","Let your eyes rest. Let your mind wander.","You're doing great. Keep going.",
-  "The world can wait. You matter.","Find calm in the stillness."};
 
  @Override protected void onServiceConnected(){instance=this;refresh();}
  @Override public void onAccessibilityEvent(AccessibilityEvent event){if(event.getPackageName()!=null)foreground=event.getPackageName().toString();refresh();}
@@ -34,10 +29,10 @@ public final class BlockService extends AccessibilityService {
   if(s==null||!s.locked()||phone()){remove();return;}
   if(overlay==null)show(s);
   boolean pomodoro="pomodoro".equals(s.shared.optString("kind"));
-  if(title!=null)title.setText(pomodoro?"Pomodoro break":"Time to disconnect");
+  if(title!=null)title.setText(pomodoro?R.string.lock_title_pomodoro:R.string.lock_title_detox);
   if(timer!=null)timer.setText(Session.time(s.remaining()));
-  if(unlocks!=null)unlocks.setText("Unlocks at "+android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(System.currentTimeMillis()+s.remaining())));
-  if(confirmAt>0&&SystemClock.elapsedRealtime()>=confirmAt&&exit!=null)exit.setText("Confirm emergency exit (this phone only)");
+  if(unlocks!=null)unlocks.setText(getString(R.string.unlocks_at,android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(System.currentTimeMillis()+s.remaining()))));
+  if(confirmAt>0&&SystemClock.elapsedRealtime()>=confirmAt&&exit!=null)exit.setText(R.string.emergency_confirm);
  }
 
  private void show(DetoxService s){
@@ -50,22 +45,23 @@ public final class BlockService extends AccessibilityService {
   timer.setFontFeatureSettings("tnum");timer.setLetterSpacing(0.02f);
   middle.addView(timer,new LinearLayout.LayoutParams(-2,-2){{topMargin=dp(24);}});
   unlocks=text("",16,MUTED);middle.addView(unlocks);
-  TextView message=text(MESSAGES[new java.util.Random().nextInt(MESSAGES.length)],17,WHITE);message.setAlpha(0.85f);
+  String[] messages=getResources().getStringArray(R.array.calm_messages);
+  TextView message=text(messages[new java.util.Random().nextInt(messages.length)],17,WHITE);message.setAlpha(0.85f);
   middle.addView(message,new LinearLayout.LayoutParams(-2,-2){{topMargin=dp(28);}});
   root.addView(middle,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
 
   LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setPadding(dp(28),0,dp(28),dp(40));
-  Button call=button("Phone / emergency calls");
+  Button call=button(getString(R.string.phone_emergency_calls));
   call.setOnClickListener(v->{remove();Intent i=new Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);try{startActivity(i);}catch(Exception e){refresh();}});
   bottom.addView(call,new LinearLayout.LayoutParams(-1,dp(48)));
-  exit=button("Emergency exit");
-  exit.setOnClickListener(v->{if(confirmAt==0){confirmAt=SystemClock.elapsedRealtime()+10000;exit.setText("Wait 10 seconds, then tap to confirm");}else if(SystemClock.elapsedRealtime()>=confirmAt){s.emergency();confirmAt=0;}});
+  exit=button(getString(R.string.emergency_exit));
+  exit.setOnClickListener(v->{if(confirmAt==0){confirmAt=SystemClock.elapsedRealtime()+10000;exit.setText(R.string.emergency_wait);}else if(SystemClock.elapsedRealtime()>=confirmAt){s.emergency();confirmAt=0;}});
   bottom.addView(exit,new LinearLayout.LayoutParams(-1,dp(48)){{topMargin=dp(10);}});
   root.addView(bottom,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
 
   WindowManager.LayoutParams lp=new WindowManager.LayoutParams(-1,-1,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.OPAQUE);
   lp.gravity=Gravity.TOP;
-  try{getSystemService(WindowManager.class).addView(root,lp);overlay=root;}catch(Exception e){s.status="Cannot show block screen: "+e.getMessage();}
+  try{getSystemService(WindowManager.class).addView(root,lp);overlay=root;}catch(Exception e){s.status=getString(R.string.cannot_show_block,e.getMessage());}
  }
 
  private TextView text(String value,int size,int color){

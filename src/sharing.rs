@@ -15,7 +15,7 @@ use slint::{ModelRc, SharedString, VecModel};
 
 use crate::session::SessionKind;
 use crate::sync::{self, Config, Event, Group, Shared, Version};
-use crate::{Action, App, SyncDevice, time_format};
+use crate::{Action, App, SyncDevice, i18n, time_format};
 
 /// A device counts as online if it was heard from this recently (it announces every 3 s)
 const ONLINE_FOR: Duration = Duration::from_secs(10);
@@ -142,13 +142,14 @@ pub fn on_event(app: &Rc<App>, event: Event) {
                 }
                 net.set_enabled(true);
             }
-            set_pairing(app, Pairing::None, &format!("Paired with {name}"));
+            let status = if i18n::is_italian() { format!("Abbinato a {name}") } else { format!("Paired with {name}") };
+            set_pairing(app, Pairing::None, &status);
         }
         Event::PairingFailed(reason) => {
             log!("[sync] pairing failed: {reason}");
             // Where the code was typed, let it be typed again
             let next = if sharing.pairing.get() == Pairing::Joining { Pairing::TypingCode } else { Pairing::None };
-            set_pairing(app, next, reason);
+            set_pairing(app, next, i18n::pairing_failed(reason));
         }
     }
     update_view(app);
@@ -229,7 +230,7 @@ fn invite(app: &Rc<App>) {
 fn join(app: &Rc<App>, text: &str) {
     let code: String = text.chars().filter(char::is_ascii_digit).collect();
     if code.len() != 6 {
-        return set_pairing(app, Pairing::TypingCode, "The code has 6 digits.");
+        return set_pairing(app, Pairing::TypingCode, i18n::pick("The code has 6 digits.", "Il codice ha 6 cifre."));
     }
     if !start_net(app) {
         return;
@@ -237,7 +238,11 @@ fn join(app: &Rc<App>, text: &str) {
     if let Some(net) = app.sharing.net.borrow().as_ref() {
         net.join(code);
     }
-    set_pairing(app, Pairing::Joining, "Looking for the other device…");
+    set_pairing(
+        app,
+        Pairing::Joining,
+        i18n::pick("Looking for the other device…", "Cerco l'altro dispositivo…"),
+    );
 }
 
 fn unpair(app: &Rc<App>) {
@@ -250,7 +255,11 @@ fn unpair(app: &Rc<App>) {
     if let Some(net) = app.sharing.net.borrow().as_ref() {
         net.set_group(None);
     }
-    set_pairing(app, Pairing::None, "This device is no longer paired.");
+    set_pairing(
+        app,
+        Pairing::None,
+        i18n::pick("This device is no longer paired.", "Questo dispositivo non è più abbinato."),
+    );
 }
 
 /// Starts the network thread if it isn't running. False if the network can't be used.
@@ -274,7 +283,12 @@ fn start_net(app: &Rc<App>) -> bool {
         }
         Err(e) => {
             log!("[sync] can't use the network: {e}");
-            set_pairing(app, Pairing::None, &format!("Can't use the network: {e}"));
+            let msg = if i18n::is_italian() {
+                format!("Impossibile usare la rete: {e}")
+            } else {
+                format!("Can't use the network: {e}")
+            };
+            set_pairing(app, Pairing::None, &msg);
             false
         }
     }

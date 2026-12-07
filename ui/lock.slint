@@ -1,7 +1,7 @@
 // Full-screen lock screen shown during a detox session.
 // Equivalent of LockWindow.xaml in the C# version, with the same layout and spacing.
 
-import { Label, SymbolLabel, Theme } from "common.slint";
+import { L, Label, SymbolLabel, Theme } from "common.slint";
 
 // Timer whose total width never changes: every digit gets a cell as wide as "0" and is
 // centered in it, so narrow digits like "1" don't make the whole timer shift sideways.
@@ -135,7 +135,7 @@ export component CoverWindow inherits Window {
     in property <float> shade-level;
     in property <duration> shade-fade;
 
-    title: "Digital Detox - Locked";
+    title: L.it ? "Digital Detox - Bloccato" : "Digital Detox - Locked";
     icon: @image-url("../assets/logo.svg");
     background: Theme.background;
     always-on-top: true;
@@ -147,7 +147,7 @@ export component CoverWindow inherits Window {
 
         SymbolLabel {
             symbol: "🌿";
-            text: "Time to Disconnect";
+            text: L.it ? "Tempo di staccare" : "Time to Disconnect";
             font-size: 28px;
             font-weight: 700;
             color: Theme.title;
@@ -180,10 +180,13 @@ export component LockWindow inherits Window {
     property <bool> confirm-visible: false;
 
     // The words that change between a detox and a Pomodoro break
-    in property <string> heading: "Time to Disconnect";
-    in property <string> in-progress-text: "Digital Detox in Progress";
-    in property <string> complete-text: "Detox Complete!";
-    in property <string> session-name: "detox";
+    in property <string> heading: L.it ? "Tempo di staccare" : "Time to Disconnect";
+    in property <string> in-progress-text: L.it ? "Digital Detox in corso" : "Digital Detox in Progress";
+    in property <string> complete-text: L.it ? "Detox completato!" : "Detox Complete!";
+    in property <string> confirm-prompt: L.it
+        ? "Vuoi davvero terminare il detox in anticipo?\nI progressi andranno persi."
+        : "Are you sure you want to end your detox early?\nYour progress will be lost.";
+    in property <string> confirm-yes: L.it ? "Sì, termina detox" : "Yes, end detox";
 
     // How dark the screen is (see Shade); driven by Rust's idle tracking
     in property <float> shade-level;
@@ -201,7 +204,7 @@ export component LockWindow inherits Window {
     callback turn-off-screen();
     callback more-time();
 
-    title: "Digital Detox - Locked";
+    title: L.it ? "Digital Detox - Bloccato" : "Digital Detox - Locked";
     icon: @image-url("../assets/logo.svg");
     background: Theme.background;
     always-on-top: true;
@@ -305,7 +308,7 @@ export component LockWindow inherits Window {
                 VerticalLayout {
                     padding-top: 10px;
                     Label {
-                        text: "\{Math.floor(root.progress * 100)}% complete";
+                        text: L.it ? "\{Math.floor(root.progress * 100)}% completato" : "\{Math.floor(root.progress * 100)}% complete";
                         font-size: 14px;
                         color: Theme.faint;
                     }
@@ -320,7 +323,9 @@ export component LockWindow inherits Window {
                 spacing: 15px;
 
                 Label {
-                    text: "Your screen will unlock automatically when the timer ends.";
+                    text: L.it
+                        ? "Lo schermo si sbloccherà automaticamente allo scadere del timer."
+                        : "Your screen will unlock automatically when the timer ends.";
                     font-size: 16px;
                     color: Theme.faint;
                 }
@@ -341,14 +346,14 @@ export component LockWindow inherits Window {
                     OutlineButton {
                         width: 240px;
                         height: 44px;
-                        text: "Turn off screen";
+                        text: L.it ? "Spegni schermo" : "Turn off screen";
                         clicked => { root.turn-off-screen(); }
                     }
 
                     if root.more-time-visible: OutlineButton {
                         width: 240px;
                         height: 44px;
-                        text: "+5 minutes";
+                        text: L.it ? "+5 minuti" : "+5 minutes";
                         clicked => { root.more-time(); }
                     }
                 }
@@ -359,7 +364,7 @@ export component LockWindow inherits Window {
                     padding-top: 15px;
 
                     OutlineButton {
-                        text: "Emergency Exit";
+                        text: L.it ? "Uscita di emergenza" : "Emergency Exit";
                         clicked => { root.confirm-visible = true; }
                     }
                 }
@@ -370,7 +375,7 @@ export component LockWindow inherits Window {
                     spacing: 15px;
 
                     Label {
-                        text: "Are you sure you want to end your \{root.session-name} early?\nYour progress will be lost.";
+                        text: root.confirm-prompt;
                         font-size: 16px;
                         color: Theme.title;
                     }
@@ -381,13 +386,13 @@ export component LockWindow inherits Window {
 
                         OutlineButton {
                             width: 220px;
-                            text: "Yes, end \{root.session-name}";
+                            text: root.confirm-yes;
                             clicked => { root.exit-requested(); }
                         }
 
                         OutlineButton {
                             width: 220px;
-                            text: "No, keep going";
+                            text: L.it ? "No, continua" : "No, keep going";
                             clicked => {
                                 root.confirm-visible = false;
                                 root.emergency-visible = false;

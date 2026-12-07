@@ -10,7 +10,7 @@ use std::cell::{Cell, RefCell};
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
-use crate::Action;
+use crate::{Action, i18n};
 
 /// Durations offered in the "Start detox" submenu, in minutes
 const PRESETS: [u64; 5] = [5, 15, 25, 45, 60];
@@ -37,18 +37,31 @@ impl Tray {
     /// `autostart` and `auto_pomodoro`: whether "Start with Windows" and the Pomodoro's daily
     /// start are currently on, for their check marks
     pub fn new(autostart: bool, auto_pomodoro: bool) -> Result<Self, Box<dyn std::error::Error>> {
-        let open = MenuItem::with_id("open", "Open Digital Detox", true, None);
-        let start = Submenu::new("Start detox", true);
+        let open = MenuItem::with_id("open", i18n::pick("Open Digital Detox", "Apri Digital Detox"), true, None);
+        let start = Submenu::new(i18n::pick("Start detox", "Avvia detox"), true);
+        let minutes_word = i18n::pick("minutes", "minuti");
         for minutes in PRESETS {
-            start.append(&MenuItem::with_id(format!("start:{minutes}"), format!("{minutes} minutes"), true, None))?;
+            start.append(&MenuItem::with_id(format!("start:{minutes}"), format!("{minutes} {minutes_word}"), true, None))?;
         }
-        let pomodoro = MenuItem::with_id("pomodoro", "Start Pomodoro", true, None);
-        let pause = MenuItem::with_id("pause", "Pause Pomodoro", false, None);
-        let auto_pomodoro =
-            CheckMenuItem::with_id("auto-pomodoro", "Start Pomodoro on its own each day", true, auto_pomodoro, None);
-        let sync = CheckMenuItem::with_id("sync", "Sync with paired devices", false, false, None);
-        let autostart = CheckMenuItem::with_id("autostart", "Start with Windows", true, autostart, None);
-        let quit = MenuItem::with_id("quit", "Quit", true, None);
+        let pomodoro = MenuItem::with_id("pomodoro", i18n::pick("Start Pomodoro", "Avvia Pomodoro"), true, None);
+        let pause = MenuItem::with_id("pause", i18n::pick("Pause Pomodoro", "Metti in pausa Pomodoro"), false, None);
+        let auto_pomodoro = CheckMenuItem::with_id(
+            "auto-pomodoro",
+            i18n::pick("Start Pomodoro on its own each day", "Avvia Pomodoro da solo ogni giorno"),
+            true,
+            auto_pomodoro,
+            None,
+        );
+        let sync = CheckMenuItem::with_id(
+            "sync",
+            i18n::pick("Sync with paired devices", "Sincronizza con i dispositivi abbinati"),
+            false,
+            false,
+            None,
+        );
+        let autostart =
+            CheckMenuItem::with_id("autostart", i18n::pick("Start with Windows", "Avvia con Windows"), true, autostart, None);
+        let quit = MenuItem::with_id("quit", i18n::pick("Quit", "Esci"), true, None);
         let separator = PredefinedMenuItem::separator();
         let menu = Menu::with_items(&[&open, &start, &pomodoro, &pause, &auto_pomodoro, &separator, &sync, &autostart, &quit])?;
 
@@ -111,7 +124,11 @@ impl Tray {
     /// be started
     pub fn set_pomodoro_running(&self, running: bool) {
         if self.pomodoro_running.replace(running) != running {
-            self.pomodoro.set_text(if running { "Stop Pomodoro" } else { "Start Pomodoro" });
+            self.pomodoro.set_text(if running {
+                i18n::pick("Stop Pomodoro", "Ferma Pomodoro")
+            } else {
+                i18n::pick("Start Pomodoro", "Avvia Pomodoro")
+            });
             self.update_items();
         }
     }
@@ -130,7 +147,11 @@ impl Tray {
 
     /// "Pause Pomodoro" becomes "Resume Pomodoro" while it's paused
     pub fn set_pomodoro_paused(&self, paused: bool) {
-        self.pause.set_text(if paused { "Resume Pomodoro" } else { "Pause Pomodoro" });
+        self.pause.set_text(if paused {
+            i18n::pick("Resume Pomodoro", "Riprendi Pomodoro")
+        } else {
+            i18n::pick("Pause Pomodoro", "Metti in pausa Pomodoro")
+        });
     }
 
     /// The "Sync with paired devices" check mark; the item is greyed out until a device is paired

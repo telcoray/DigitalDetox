@@ -20,6 +20,7 @@ mod break_reminder;
 mod brightness;
 mod dpi;
 mod foreground;
+mod i18n;
 mod keyboard_hook;
 mod log;
 mod plan_editor;
@@ -138,6 +139,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let background = std::env::args().any(|arg| arg == autostart::BACKGROUND_FLAG);
 
     let window = MainWindow::new()?;
+    window.global::<L>().set_it(i18n::is_italian());
     let settings = settings::Settings::load();
     let tray = tray::Tray::new(autostart::is_enabled(), settings.auto_pomodoro)
         .inspect_err(|e| log!("Could not create the tray icon: {e}"))
@@ -254,11 +256,15 @@ fn setup_main_window(window: &MainWindow, has_tray: bool) {
     window.on_start_clicked(|| {
         with_app(|app| {
             if app.pomodoro.borrow().is_some() {
-                return app.window.set_error_text("Stop the Pomodoro to start a detox".into());
+                return app.window.set_error_text(
+                    i18n::pick("Stop the Pomodoro to start a detox", "Ferma il Pomodoro per avviare un detox").into(),
+                );
             }
             match parse_minutes(&app.window) {
                 Some(minutes) => start_detox(app, Duration::from_secs(minutes * 60)),
-                None => app.window.set_error_text("Enter a number of minutes (1 or more)".into()),
+                None => app.window.set_error_text(
+                    i18n::pick("Enter a number of minutes (1 or more)", "Inserisci un numero di minuti (almeno 1)").into(),
+                ),
             }
         })
     });
@@ -337,7 +343,8 @@ fn update_unlock_preview(window: &MainWindow) {
     let text = match parse_minutes(window) {
         Some(minutes) => {
             let unlock_at = chrono::Local::now() + Duration::from_secs(minutes * 60);
-            format!("Unlocks at {}", time_format::short_time(unlock_at))
+            let time = time_format::short_time(unlock_at);
+            if i18n::is_italian() { format!("Sblocco alle {time}") } else { format!("Unlocks at {time}") }
         }
         None => String::new(),
     };
@@ -387,7 +394,12 @@ fn start_lock(app: &Rc<App>, duration: Duration, kind: SessionKind) {
         }
         Err(e) => {
             show_window(app);
-            app.window.set_error_text(format!("Couldn't start the lock screen: {e}").into());
+            let msg = if i18n::is_italian() {
+                format!("Impossibile avviare la schermata di blocco: {e}")
+            } else {
+                format!("Couldn't start the lock screen: {e}")
+            };
+            app.window.set_error_text(msg.into());
         }
     }
 }
@@ -470,7 +482,11 @@ fn pomodoro_tick(app: &Rc<App>) {
         match event {
             Some(pomodoro::Event::Remind) => {
                 let minutes = run.tracker.plan().break_length(run.tracker.phase(now).round()).as_secs() / 60;
-                let message = format!("Save your work: the screen will lock for a {minutes}-minute break.");
+                let message = if i18n::is_italian() {
+                    format!("Salva il tuo lavoro: lo schermo si bloccherà per una pausa di {minutes} min.")
+                } else {
+                    format!("Save your work: the screen will lock for a {minutes}-minute break.")
+                };
                 run.reminder = Reminder::show(&message).inspect_err(|e| log!("[pomodoro] couldn't show the reminder: {e}")).ok();
             }
             Some(pomodoro::Event::BreakDue(_)) => run.reminder = None,
@@ -517,9 +533,22 @@ fn update_pomodoro_view(app: &App) {
     };
     window.set_pomodoro_dots(dots as i32);
     let dot = |phase: &pomodoro::Phase| if plan.total == 0 { phase.round() } else { phase.number() } as i32;
+    let it = i18n::is_italian();
     let round_text = |phase: &pomodoro::Phase| match plan.total {
-        0 => format!("Round {} of {}", phase.round(), plan.rounds),
-        total => format!("Round {} of {total}", phase.number()),
+        0 => {
+            if it {
+                format!("Ciclo {} di {}", phase.round(), plan.rounds)
+            } else {
+                format!("Round {} of {}", phase.round(), plan.rounds)
+            }
+        }
+        total => {
+            if it {
+                format!("Ciclo {} di {total}", phase.number())
+            } else {
+                format!("Round {} of {total}", phase.number())
+            }
+        }
     };
     let tooltip = match slot.as_ref() {
         Some(run) => {
@@ -536,31 +565,52 @@ fn update_pomodoro_view(app: &App) {
             match phase {
                 pomodoro::Phase::Work { remaining, .. } if paused => {
                     window.set_pomodoro_time(time_format::countdown(remaining).into());
-                    window.set_pomodoro_caption("paused".into());
-                    window.set_pomodoro_info("Resume when you're ready".into());
-                    "Digital Detox - Pomodoro paused".into()
+                    window.set_pomodoro_caption(i18n::pick("paused", "in pausa").into());
+                    window.set_pomodoro_info(i18n::pick("Resume when you're ready", "Riprendi quando sei pronto").into());
+                    i18n::pick("Digital Detox - Pomodoro paused", "Digital Detox - Pomodoro in pausa").into()
                 }
                 pomodoro::Phase::Work { remaining, .. } => {
                     let break_minutes = plan.break_length(round).as_secs() / 60;
                     window.set_pomodoro_time(time_format::countdown(remaining).into());
-                    window.set_pomodoro_caption(format!("until your {break_minutes}-minute break").into());
-                    let break_at = chrono::Local::now() + remaining;
-                    window.set_pomodoro_info(format!("Break at {}", time_format::short_time(break_at)).into());
+                    let caption = if it {
+                        if break_minutes == 1 {
+                            "alla pausa di 1 minuto".to_string()
+                        } else {
+                            format!("alla pausa di {break_minutes} minuti")
+                        }
+                    } else {
+                        format!("until your {break_minutes}-minute break")
+                    };
+                    window.set_pomodoro_caption(caption.into());
+                    let break_at = time_format::short_time(chrono::Local::now() + remaining);
+                    let info = if it { format!("Pausa alle {break_at}") } else { format!("Break at {break_at}") };
+                    window.set_pomodoro_info(info.into());
                     let minutes = remaining.as_secs().div_ceil(60);
-                    format!("Digital Detox - Pomodoro, {}, break in {minutes} min", round_text(&phase).to_lowercase())
+                    let round_lc = round_text(&phase).to_lowercase();
+                    if it {
+                        format!("Digital Detox - Pomodoro, {round_lc}, pausa tra {minutes} min")
+                    } else {
+                        format!("Digital Detox - Pomodoro, {round_lc}, break in {minutes} min")
+                    }
                 }
                 pomodoro::Phase::Break { remaining, .. } => {
                     window.set_pomodoro_time(time_format::countdown(remaining).into());
-                    window.set_pomodoro_caption("of break left".into());
-                    let back_at = chrono::Local::now() + remaining;
-                    let next = if plan.total != 0 && phase.number() == plan.total { "Done" } else { "Next round" };
-                    window.set_pomodoro_info(format!("{next} at {}", time_format::short_time(back_at)).into());
-                    "Digital Detox - Pomodoro break".into()
+                    window.set_pomodoro_caption(i18n::pick("of break left", "di pausa rimasti").into());
+                    let back_at = time_format::short_time(chrono::Local::now() + remaining);
+                    let info = if plan.total != 0 && phase.number() == plan.total {
+                        if it { format!("Fine alle {back_at}") } else { format!("Done at {back_at}") }
+                    } else if it {
+                        format!("Prossimo ciclo alle {back_at}")
+                    } else {
+                        format!("Next round at {back_at}")
+                    };
+                    window.set_pomodoro_info(info.into());
+                    i18n::pick("Digital Detox - Pomodoro break", "Digital Detox - Pausa Pomodoro").into()
                 }
                 // Stopped at the next tick
                 pomodoro::Phase::Done => {
                     window.set_pomodoro_time(time_format::countdown(Duration::ZERO).into());
-                    window.set_pomodoro_caption("all rounds done".into());
+                    window.set_pomodoro_caption(i18n::pick("all rounds done", "tutti i cicli completati").into());
                     window.set_pomodoro_info(SharedString::new());
                     "Digital Detox".into()
                 }
@@ -573,9 +623,16 @@ fn update_pomodoro_view(app: &App) {
             window.set_pomodoro_round(1);
             window.set_pomodoro_round_text(round_text(&first).into());
             window.set_pomodoro_time(time_format::countdown(plan.work_length()).into());
-            window.set_pomodoro_caption(format!("of focus, then a {}-minute break", plan.break_length(1).as_secs() / 60).into());
-            let break_at = chrono::Local::now() + plan.work_length();
-            window.set_pomodoro_info(format!("First break at {}", time_format::short_time(break_at)).into());
+            let first_break = plan.break_length(1).as_secs() / 60;
+            let caption = if it {
+                format!("di concentrazione, poi pausa di {first_break} min")
+            } else {
+                format!("of focus, then a {first_break}-minute break")
+            };
+            window.set_pomodoro_caption(caption.into());
+            let break_at = time_format::short_time(chrono::Local::now() + plan.work_length());
+            let info = if it { format!("Prima pausa alle {break_at}") } else { format!("First break at {break_at}") };
+            window.set_pomodoro_info(info.into());
             "Digital Detox".into()
         }
     };

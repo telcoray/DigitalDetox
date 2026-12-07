@@ -1,7 +1,7 @@
 // Small card in the bottom-right corner: a minute before a Pomodoro break locks the screen
 // (clicking it closes it), or when the Pomodoro is about to start by itself (with two buttons).
 
-import { Label, Theme } from "common.slint";
+import { L, Label, Theme } from "common.slint";
 
 // A compact button for the card
 component CardButton inherits Rectangle {
@@ -34,7 +34,7 @@ component CardButton inherits Rectangle {
 }
 
 export component ReminderWindow inherits Window {
-    in property <string> heading: "Break in 1 minute";
+    in property <string> heading: L.it ? "Pausa tra 1 minuto" : "Break in 1 minute";
     in property <string> message;
     // With these set, the card shows two buttons and clicking elsewhere on it does nothing
     in property <string> action-text;

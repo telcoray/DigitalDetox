@@ -7,7 +7,7 @@ Pomodoro schedule (25/5/15 or your own times and rounds), pause/resume, a Pomodo
 its own on chosen days after a chosen time (on the phone only), detoxes at set times (Schedule
 tab), "Wait in the morning" (the first unlock of each day locks the phone for 15–60 minutes), a blocking accessibility overlay, an intentional local emergency exit, optional
 device-administrator uninstall friction and local-network Sync.
-The UI is currently English. No Google Play Services, advertising, analytics or cloud backend.
+The UI supports English and Italian automatically following Android's system language. No Google Play Services, advertising, analytics or cloud backend.
 
 ## Build from source
 
@@ -62,9 +62,10 @@ Messages received during a lock cannot shorten that lock; newer state waits unti
 
 ## Validation
 
-Automated: four Java schedule tests and the three existing Rust protocol tests. APK signature,
-native-library alignment, build and Android Lint are checked separately. Lint warnings remain
-for English-only UI strings and intentional synchronous persistence/service lifetime references.
+Automated: Java unit tests (session, schedule, Pomodoro settings and morning lock) and the seven
+native Rust sync tests. APK signature, native-library alignment, build and Android Lint are checked
+separately. Lint warnings remain only for intentional synchronous persistence and service lifetime
+references.
 
 Before relying on this build, manually test on the HONOR:
 
@@ -80,7 +81,8 @@ Windows pairing, bidirectional Detox start, and synchronized Pomodoro lock/unloc
 services or permit system-level escapes; this is not an unbreakable device lock. Screen-off
 network delivery can be delayed by Doze. Broadcast addresses are captured when the service
 starts, so restart it after changing networks if discovery stops working. Unlike the desktop
-app, this preview does not yet include a breathing animation or hardware screen dimming.
+app, this preview does not yet include hardware screen dimming (the lock screen does include the
+same 2/3/4 s breathing guide).
 
 ## F-Droid
 
