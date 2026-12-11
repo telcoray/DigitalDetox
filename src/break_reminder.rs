@@ -139,6 +139,7 @@ fn offer(app: &Rc<App>, used: Duration) {
     };
     let card = Reminder::ask(
         &heading,
+        &format!("{minutes} min"),
         &message,
         (i18n::pick("Take a break", "Fai una pausa"), || Timer::single_shot(Duration::ZERO, || crate::with_app(take_break))),
         (i18n::pick("Later", "Più tardi"), || Timer::single_shot(Duration::ZERO, || crate::with_app(later))),

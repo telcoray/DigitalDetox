@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
     private TextView access, unlock, countdown, phase, rounds, peers, pairingCode, syncStatus;
     private Button pause, stop, startPomodoro, sync, changeTimes, fromButton;
     private TextView planSummary, dailyHint;
-    private LinearLayout planEditor;
+    private LinearLayout planEditor, blockingBanner;
     private final EditText[] planFields = new EditText[5];
     private android.widget.Switch daily;
     private LinearLayout scheduleList;
@@ -92,6 +92,16 @@ public final class MainActivity extends Activity {
             tabs.add(tab);
         }
         root.addView(nav);
+
+        // Shown on every tab when Accessibility is off (e.g. turned off by Honor/MagicOS)
+        blockingBanner = column();
+        blockingBanner.setPadding(dp(14), dp(12), dp(14), dp(12));
+        blockingBanner.setBackground(shape(0xff381c24, 14, RED));
+        blockingBanner.addView(label(getString(R.string.blocking_off_banner), 14, WHITE));
+        add(blockingBanner, button(getString(R.string.set_up_blocking), PANEL, this::blockingPermission), 8);
+        LinearLayout.LayoutParams bannerParams = new LinearLayout.LayoutParams(-1, -2);
+        bannerParams.topMargin = dp(10);
+        root.addView(blockingBanner, bannerParams);
 
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -138,9 +148,6 @@ public final class MainActivity extends Activity {
         add(page, button(getString(R.string.start_detox), BLUE, this::startDetox), 14);
         access = label("", 14, MUTED);
         add(page, access, 12);
-        Button setup = button(getString(R.string.set_up_blocking), PANEL, this::blockingPermission);
-        add(page, setup, 8);
-        access.setTag(setup);
         updateUnlock();
         updatePresets();
         morningCard(page);
@@ -780,9 +787,10 @@ public final class MainActivity extends Activity {
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
             boolean enabled = BlockService.instance != null;
-            access.setText(enabled ? R.string.blocking_enabled : R.string.blocking_required);
-            access.setTextColor(enabled ? GREEN : MUTED);
-            ((View) access.getTag()).setVisibility(enabled ? View.GONE : View.VISIBLE);
+            blockingBanner.setVisibility(enabled ? View.GONE : View.VISIBLE);
+            access.setText(R.string.blocking_enabled);
+            access.setTextColor(GREEN);
+            access.setVisibility(enabled ? View.VISIBLE : View.GONE);
             updateUnlock();
             DetoxService s = service();
             if (s != null) refreshSession(s);

@@ -42,7 +42,7 @@
     <string name="start_detox">Start detox</string>
     <string name="set_up_blocking">Set up blocking</string>
     <string name="blocking_enabled">●  Blocking is enabled</string>
-    <string name="blocking_required">Blocking permission is required</string>
+    <string name="blocking_off_banner">Blocking is off: this phone won\'t lock</string>
     <string name="choose_duration_hint">Choose a duration from 1 to 999 minutes</string>
     <string name="unlocks_at">Unlocks at %1$s</string>
     <string name="enter_minutes_error">Enter 1–999 minutes</string>

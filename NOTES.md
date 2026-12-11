@@ -2,7 +2,7 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-11_
 
 ## Current state
 
@@ -30,6 +30,13 @@ _Last updated: 2026-12-07_
 - Android CI job added to `.github/workflows/ci.yml`: builds `assembleDebug`, runs
   `testDebugUnitTest` and `lintDebug`, plus `cargo test` and `cargo clippy -D warnings` on
   `android/native`.
+- Corner reminder card (`ui/reminder.slint`, `src/reminder.rs`): added a tomato-red duration badge
+  (e.g. `15 min`, `5 min`) next to the heading, and fixed a Win32 bug where `WS_EX_APPWINDOW` was
+  left set alongside `WS_EX_TOOLWINDOW`, causing the reminder card to show a dead taskbar button.
+  Not yet tested on real hardware.
+- Android blocking-off warning banner (`MainActivity.java`): shown right below the tab bar on all
+  four tabs whenever the Accessibility service isn't running, with a quick "Set up blocking" button.
+  Not yet tested on real devices.
 - v2.8.1 and v2.8.2 fixed the lock screen when monitors wake up or are reconnected during a lock:
   the lock re-covers every monitor (checked 4 times a second, logged as `[session] monitors changed`)
   and taskbars are looked up again each time, so ones Windows recreates are hidden and restored too.

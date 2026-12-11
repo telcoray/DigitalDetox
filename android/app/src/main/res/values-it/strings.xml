@@ -42,7 +42,7 @@
     <string name="start_detox">Avvia detox</string>
     <string name="set_up_blocking">Configura blocco</string>
     <string name="blocking_enabled">●  Blocco attivo</string>
-    <string name="blocking_required">Serve il permesso di blocco</string>
+    <string name="blocking_off_banner">Il blocco è spento: questo telefono non si bloccherà</string>
     <string name="choose_duration_hint">Scegli una durata da 1 a 999 minuti</string>
     <string name="unlocks_at">Sblocco alle %1$s</string>
     <string name="enter_minutes_error">Inserisci 1–999 minuti</string>

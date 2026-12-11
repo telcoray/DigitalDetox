@@ -487,7 +487,9 @@ fn pomodoro_tick(app: &Rc<App>) {
                 } else {
                     format!("Save your work: the screen will lock for a {minutes}-minute break.")
                 };
-                run.reminder = Reminder::show(&message).inspect_err(|e| log!("[pomodoro] couldn't show the reminder: {e}")).ok();
+                run.reminder = Reminder::show(&message, &format!("{minutes} min"))
+                    .inspect_err(|e| log!("[pomodoro] couldn't show the reminder: {e}"))
+                    .ok();
             }
             Some(pomodoro::Event::BreakDue(_)) => run.reminder = None,
             Some(pomodoro::Event::Finished) | None => {}

@@ -146,6 +146,7 @@ fn offer(app: &Rc<App>) {
     // The buttons act on the next loop iteration: the card is closed from inside its own callback
     let card = Reminder::ask(
         i18n::pick("Pomodoro starting", "Pomodoro in avvio"),
+        "",
         &countdown_text(COUNTDOWN),
         (i18n::pick("Start now", "Avvia ora"), || Timer::single_shot(Duration::ZERO, || crate::with_app(start))),
         (i18n::pick("Not today", "Non oggi"), || Timer::single_shot(Duration::ZERO, || crate::with_app(cancel))),

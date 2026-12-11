@@ -35,6 +35,8 @@ component CardButton inherits Rectangle {
 
 export component ReminderWindow inherits Window {
     in property <string> heading: L.it ? "Pausa tra 1 minuto" : "Break in 1 minute";
+    // Highlighted duration pill next to the heading, e.g. "15 min" (hidden when empty)
+    in property <string> badge;
     in property <string> message;
     // With these set, the card shows two buttons and clicking elsewhere on it does nothing
     in property <string> action-text;
@@ -80,12 +82,43 @@ export component ReminderWindow inherits Window {
             alignment: center;
             spacing: 4px;
 
-            Label {
-                text: root.heading;
-                font-size: 16px;
-                font-weight: 600;
-                color: Theme.title;
-                horizontal-alignment: left;
+            HorizontalLayout {
+                alignment: start;
+                padding-right: 26px;
+                spacing: 8px;
+
+                Label {
+                    text: root.heading;
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: Theme.title;
+                    horizontal-alignment: left;
+                    vertical-alignment: center;
+                }
+
+                if root.badge != "": VerticalLayout {
+                    alignment: center;
+
+                    Rectangle {
+                        height: 22px;
+                        border-radius: 6px;
+                        background: Theme.tomato;
+
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+
+                            Label {
+                                y: -1px;
+                                text: root.badge;
+                                font-size: 12px;
+                                font-weight: 700;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
             }
 
             Label {

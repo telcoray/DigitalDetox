@@ -319,6 +319,7 @@ fn offer(app: &Rc<App>, appointment: Appointment) {
     let heading = if i18n::is_italian() { format!("Detox alle {at}") } else { format!("Detox at {at}") };
     let card = Reminder::ask(
         &heading,
+        &format!("{} min", appointment.minutes),
         &countdown_text(WARNING, appointment.minutes),
         (i18n::pick("Start now", "Avvia ora"), || Timer::single_shot(Duration::ZERO, || crate::with_app(start))),
         (i18n::pick("Skip", "Salta"), || Timer::single_shot(Duration::ZERO, || crate::with_app(skip))),

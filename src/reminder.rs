@@ -5,14 +5,15 @@
 use std::time::Duration;
 
 use slint::winit_030::WinitWindowAccessor;
+use slint::winit_030::winit::platform::windows::WindowExtWindows;
 use slint::{ComponentHandle, Timer};
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::HiDpi::{GetDpiForSystem, GetDpiForWindow};
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, SPI_GETWORKAREA, SW_HIDE,
-    SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
-    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindow, SystemParametersInfoW, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW,
+    SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos,
+    ShowWindow, SystemParametersInfoW, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
 
 use crate::power::hwnd_of;
@@ -29,9 +30,10 @@ pub struct Reminder(ReminderWindow);
 
 impl Reminder {
     /// The break reminder: clicking it closes it
-    pub fn show(message: &str) -> Result<Self, slint::PlatformError> {
+    pub fn show(message: &str, badge: &str) -> Result<Self, slint::PlatformError> {
         let window = ReminderWindow::new()?;
         window.global::<L>().set_it(i18n::is_italian());
+        window.set_badge(badge.into());
         window.set_message(message.into());
         let weak = window.as_weak();
         window.on_dismissed(move || {
@@ -45,6 +47,7 @@ impl Reminder {
     /// A question with two buttons. The card stays until this value is dropped.
     pub fn ask(
         heading: &str,
+        badge: &str,
         message: &str,
         (action, on_action): (&str, impl Fn() + 'static),
         (cancel, on_cancel): (&str, impl Fn() + 'static),
@@ -52,6 +55,7 @@ impl Reminder {
         let window = ReminderWindow::new()?;
         window.global::<L>().set_it(i18n::is_italian());
         window.set_heading(heading.into());
+        window.set_badge(badge.into());
         window.set_message(message.into());
         window.set_action_text(action.into());
         window.set_cancel_text(cancel.into());
@@ -85,11 +89,23 @@ impl Reminder {
         }
         window.show()?;
         window.window().with_winit_window(|w| {
+            w.set_skip_taskbar(true);
             let Some(hwnd) = hwnd_of(w) else { return };
             unsafe {
-                // No taskbar button, and clicking it doesn't make it the active window
+                // No taskbar button (WS_EX_APPWINDOW would override WS_EX_TOOLWINDOW if left set),
+                // and clicking it doesn't make it the active window.
                 let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | (WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0) as isize);
+                let style = (style & !(WS_EX_APPWINDOW.0 as isize)) | (WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0) as isize;
+                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style);
+                let _ = SetWindowPos(
+                    hwnd,
+                    None,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+                );
                 // Shown again so the new styles apply, this time without activating it
                 let _ = ShowWindow(hwnd, SW_HIDE);
                 let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
