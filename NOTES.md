@@ -2,13 +2,12 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-12_
 
 ## Current state
 
-- Latest release: **v2.10.0** (2026-11-23), published on GitHub with installer, zip and signed
-  APK. It contains everything below. Not sent to winget (user's choice); winget has 2.9.0
-  (PR microsoft/winget-pkgs#484485).
+- Latest release: **v2.11.0** (2026-12-12), published on GitHub with installer, zip and signed
+  APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
 - Italian UI on Windows and Android (after 2.10.0, not yet tested on real devices):
   - Windows (`src/i18n.rs`, Slint `global L`): follows Windows' display language automatically via
     `GetUserDefaultUILanguage()` (works both after the installer and in the portable zip). Italian
@@ -45,7 +44,7 @@ _Last updated: 2026-12-11_
   disabled (cannot be changed while locked or inside the active window). Also collapses the
   notification shade (`GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE` on API 31+), sends Settings /
   OEM app manager / package installer back to Home during a lock, and restarts `DetoxService` from
-  `BlockService.onServiceConnected()` after boot if a lock is still active. Not yet tested on real devices.
+  `BlockService.onServiceConnected()` after boot if a lock is still active. Tested by the user on the phone.
 - v2.8.1 and v2.8.2 fixed the lock screen when monitors wake up or are reconnected during a lock:
   the lock re-covers every monitor (checked 4 times a second, logged as `[session] monitors changed`)
   and taskbars are looked up again each time, so ones Windows recreates are hidden and restored too.
