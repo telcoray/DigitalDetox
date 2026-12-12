@@ -13,14 +13,25 @@ import java.time.LocalDateTime;
 final class MorningLock {
     static final int[] CHOICES = {15, 30, 45, 60};
     static final int DEFAULT_MINUTES = 30;
+    /** 15- and 30-minute morning locks disable emergency exit; 45- and 60-minute ones allow it */
+    static final int NO_EXIT_MAX_MINUTES = 30;
     /** The day starts at 5:00, as on Windows: unlocking the phone in the night doesn't count */
     static final int DAY_START_HOUR = 5;
 
     private MorningLock() {}
 
-    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("morning", 0); }
+    private static SharedPreferences prefs(Context c) {
+        SharedPreferences p = c.getSharedPreferences("morning", 0);
+        if (!p.contains("on")) {
+            // Enabled by default, starting from tomorrow morning (not right away on install/update)
+            p.edit().putBoolean("on", true).putString("done", day(LocalDateTime.now()).toString()).apply();
+        }
+        return p;
+    }
 
-    static boolean on(Context c) { return prefs(c).getBoolean("on", false); }
+    static boolean on(Context c) { return prefs(c).getBoolean("on", true); }
+
+    static boolean noExit(int minutes) { return minutes <= NO_EXIT_MAX_MINUTES; }
 
     static void setOn(Context c, boolean on) {
         SharedPreferences.Editor edit = prefs(c).edit().putBoolean("on", on);

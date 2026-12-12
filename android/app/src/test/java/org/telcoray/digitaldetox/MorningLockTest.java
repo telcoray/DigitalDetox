@@ -26,4 +26,11 @@ public class MorningLockTest {
         assertFalse(MorningLock.due(true, "2026-11-21", LocalDateTime.of(2026, 11, 22, 3, 0)));
         assertTrue(MorningLock.due(true, "2026-11-21", LocalDateTime.of(2026, 11, 22, 7, 0)));
     }
+
+    @Test public void shortMorningLocksHaveNoEmergencyExit() {
+        assertTrue(MorningLock.noExit(15));
+        assertTrue(MorningLock.noExit(30));
+        assertFalse(MorningLock.noExit(45));
+        assertFalse(MorningLock.noExit(60));
+    }
 }

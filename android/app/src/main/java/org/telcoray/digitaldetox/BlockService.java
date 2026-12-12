@@ -223,7 +223,8 @@ public final class BlockService extends AccessibilityService {
 
     private void startHold() {
         if (!exitRevealed || confirmUntil > 0) return;
-        if (!EmergencyPolicy.canExit(this, LocalDateTime.now())) {
+        DetoxService s = DetoxService.instance;
+        if ((s != null && s.noExitLock()) || !EmergencyPolicy.canExit(this, LocalDateTime.now())) {
             updateExitUi();
             return;
         }
@@ -265,6 +266,17 @@ public final class BlockService extends AccessibilityService {
 
     private void updateExitUi() {
         if (exitInfo == null || exitButton == null || !exitRevealed) return;
+        DetoxService s = DetoxService.instance;
+        if (s != null && s.noExitLock()) {
+            holdStart = 0;
+            confirmUntil = 0;
+            handler.removeCallbacks(exitTick);
+            exitInfo.setText(R.string.emergency_morning_no_exit);
+            exitInfo.setTextColor(MUTED);
+            exitInfo.setVisibility(View.VISIBLE);
+            exitButton.setVisibility(View.GONE);
+            return;
+        }
         LocalDateTime nowTime = LocalDateTime.now();
         if (EmergencyPolicy.inStrictWindow(this, nowTime)) {
             holdStart = 0;

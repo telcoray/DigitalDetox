@@ -81,6 +81,7 @@ public final class DetoxService extends Service {
   getSystemService(NotificationManager.class).notify(1,notification(locked()?getString(R.string.notif_detox,Session.time(remaining())):shared.optString("kind").equals("pomodoro")?getString(R.string.notif_pomodoro,Session.time(p.remaining())):syncEnabled?getString(R.string.notif_sync_enabled):getString(R.string.notif_ready)));
  }catch(Exception e){status=e.getMessage();}handler.postDelayed(this,1000);}};
  boolean locked(){return lockUntil>SystemClock.elapsedRealtime();}long remaining(){return Math.max(0,lockUntil-SystemClock.elapsedRealtime());}
+ boolean noExitLock(){return locked()&&shared.optBoolean("no_exit",false);}
  private String localizePairingError(String msg){
   return switch(msg){
    case "Wrong code. Check it and try again." -> getString(R.string.pairing_err_wrong_code);
@@ -102,7 +103,7 @@ public final class DetoxService extends Service {
  /** A change to the current session (pause, stop): shared only if the session was */
  void update(JSONObject s){if(local)publishLocal(s);else publish(s);}
  void save(){getSharedPreferences("session",0).edit().putString("shared",shared.toString()).putString("pending",pending==null?null:pending.toString()).putLong("version",version).putString("author",author).putBoolean("sync",syncEnabled).putString("escaped",escaped).putLong("wallEnd",wallEnd).putString("lockKey",lockKey).putBoolean("local",local).commit();}
- void emergency(){java.time.LocalDateTime now=java.time.LocalDateTime.now();if(!EmergencyPolicy.canExit(this,now))return;EmergencyPolicy.recordExit(this,now);escaped=lockKey;lockUntil=0;wallEnd=0;lockKey="";if(pending!=null){shared=pending;pending=null;}save();if(BlockService.instance!=null)BlockService.instance.refresh();}
+ void emergency(){java.time.LocalDateTime now=java.time.LocalDateTime.now();if(noExitLock()||!EmergencyPolicy.canExit(this,now))return;EmergencyPolicy.recordExit(this,now);escaped=lockKey;lockUntil=0;wallEnd=0;lockKey="";if(pending!=null){shared=pending;pending=null;}save();if(BlockService.instance!=null)BlockService.instance.refresh();}
  void setSync(boolean enabled){if(locked())return;syncEnabled=enabled;rpc(obj("op","enable","enabled",enabled));if(multicast!=null){if(enabled&&!multicast.isHeld())multicast.acquire();if(!enabled&&multicast.isHeld())multicast.release();}save();}
  void join(String c){rpc(obj("op","join","code",c));status=getString(R.string.looking_for_device);}
  void invite(){try{if(Vault.load(this)==null){byte[] k=new byte[32];new SecureRandom().nextBytes(k);JSONArray bytes=new JSONArray();for(byte b:k)bytes.put(b&255);JSONObject g=obj("id",new BigInteger(64,new SecureRandom()).toString(),"key",bytes);Vault.save(this,g.toString());rpc(obj("op","group","group",g));}code=rpc(obj("op","invite")).optString("code");status=getString(R.string.code_valid_two_min);}catch(Exception e){status=e.getMessage();}}
@@ -158,7 +159,8 @@ public final class DetoxService extends Service {
    if(!local)publish(obj("kind","idle"));
   }
   cancelOffer();
-  publishLocal(obj("kind","detox","ends_at",Session.now()+MorningLock.minutes(this)*60000L));
+  int mins=MorningLock.minutes(this);
+  publishLocal(obj("kind","detox","ends_at",Session.now()+mins*60000L,"no_exit",MorningLock.noExit(mins)));
   return true;
  }
 

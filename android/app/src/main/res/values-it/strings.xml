@@ -50,7 +50,7 @@
 
     <!-- Wait in the morning -->
     <string name="morning_title">Aspetta al mattino</string>
-    <string name="morning_desc">La prima volta che sblocchi il telefono ogni giorno si blocca subito per questi minuti, solo su questo telefono. Alzati prima: il telefono può aspettare. La giornata inizia alle 05:00.</string>
+    <string name="morning_desc">La prima volta che sblocchi il telefono ogni giorno si blocca subito per questi minuti, solo su questo telefono. Con 15 o 30 minuti non è disponibile l\'uscita di emergenza. La giornata inizia alle 05:00.</string>
     <string name="from_tomorrow_morning">Da domani mattina</string>
 
     <!-- Strict window & emergency exit policy -->
@@ -160,6 +160,7 @@
     <string name="emergency_exits_left">Uscite di emergenza rimaste oggi: %1$d su %2$d</string>
     <string name="emergency_limit_reached">Limite giornaliero raggiunto (%1$d/%1$d)</string>
     <string name="emergency_strict_active">Nessuna uscita di emergenza fino alle %1$s</string>
+    <string name="emergency_morning_no_exit">Nessuna uscita di emergenza durante il blocco del mattino</string>
     <string name="cannot_show_block">Impossibile mostrare la schermata di blocco: %1$s</string>
     <string-array name="calm_messages">
         <item>Fai un respiro profondo. Rilassa le spalle.</item>

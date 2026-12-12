@@ -50,7 +50,7 @@
 
     <!-- Wait in the morning -->
     <string name="morning_title">Wait in the morning</string>
-    <string name="morning_desc">The first time you unlock the phone each day, it locks right away for these minutes, on this phone only. Get up first: the phone can wait. The day starts at 05:00.</string>
+    <string name="morning_desc">The first time you unlock the phone each day, it locks right away for these minutes, on this phone only. With 15 or 30 minutes, emergency exit is disabled. The day starts at 05:00.</string>
     <string name="from_tomorrow_morning">From tomorrow morning</string>
 
     <!-- Strict window & emergency exit policy -->
@@ -160,6 +160,7 @@
     <string name="emergency_exits_left">Emergency exits left today: %1$d of %2$d</string>
     <string name="emergency_limit_reached">Daily emergency exit limit reached (%1$d/%1$d)</string>
     <string name="emergency_strict_active">No emergency exit until %1$s</string>
+    <string name="emergency_morning_no_exit">No emergency exit during the morning lock</string>
     <string name="cannot_show_block">Cannot show block screen: %1$s</string>
     <string-array name="calm_messages">
         <item>Take a deep breath. Relax your shoulders.</item>

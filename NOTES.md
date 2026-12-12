@@ -82,11 +82,13 @@ _Last updated: 2026-12-11_
   screen width is ≥ 600 dp. Kept in sync.json (`Peer::form`); Android keeps it in memory.
   Icons: assets/devices/*.svg and res/drawable/device_*.xml (same paths). Not yet tested on
   the real devices.
-- Android "Wait in the morning" (Detox tab, user's idea 2026-11-22, MorningLock.java): the
-  first unlock of each day (day starts at 05:00, like Windows) locks the phone right away for
-  15/30/45/60 min, on this phone only (`publishLocal`). Turning it on starts from the next day.
-  It doesn't interrupt a running Pomodoro, but replaces one left paused since before 05:00. The
-  daily Pomodoro and set times wait until it's over. Tested in the emulator; not yet on the phone.
+- Android "Wait in the morning" (Detox tab, user's idea 2026-11-22, MorningLock.java): enabled by
+  default (starts from the next morning on fresh install/update, still toggleable). The first
+  unlock of each day (day starts at 05:00, like Windows) locks the phone right away for
+  15/30/45/60 min, on this phone only (`publishLocal`); 15- and 30-minute morning locks have no
+  emergency exit (`no_exit: true`). It doesn't interrupt a running Pomodoro, but replaces one left
+  paused since before 05:00. The daily Pomodoro and set times wait until it's over. Tested in the
+  emulator; not yet on the phone.
 - Android lock screen (BlockService) redesigned like Windows': breathing guide (2/3/4 s, blue
   circle between two rings), light countdown, "Unlocks at", one of Windows' calm messages,
   "Pomodoro break" as title during a break, quiet outlined emergency buttons at the bottom.
