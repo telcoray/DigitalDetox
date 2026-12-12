@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_description">Digital Detox mostra una schermata di blocco durante le sessioni che avvii o consenti tramite Sync con i dispositivi abbinati. Osserva solo il nome dell\'app in primo piano, non il testo sullo schermo né ciò che scrivi. Le chiamate restano disponibili. È sempre presente un\'uscita di emergenza. Puoi revocare questo permesso nelle impostazioni di Android.</string>
+    <string name="accessibility_description">Digital Detox mostra una schermata di blocco durante le sessioni che avvii o consenti tramite Sync con i dispositivi abbinati. Osserva solo il nome dell\'app in primo piano, non il testo sullo schermo né ciò che scrivi. Le chiamate restano disponibili. È presente un\'uscita di emergenza fuori dalla fascia protetta di 2 ore che scegli. Puoi revocare questo permesso nelle impostazioni di Android.</string>
 
     <!-- Common -->
     <string name="app_name">Digital Detox</string>
@@ -52,6 +52,15 @@
     <string name="morning_title">Aspetta al mattino</string>
     <string name="morning_desc">La prima volta che sblocchi il telefono ogni giorno si blocca subito per questi minuti, solo su questo telefono. Alzati prima: il telefono può aspettare. La giornata inizia alle 05:00.</string>
     <string name="from_tomorrow_morning">Da domani mattina</string>
+
+    <!-- Strict window & emergency exit policy -->
+    <string name="strict_window_title">Nessuna uscita di emergenza</string>
+    <string name="strict_window_label">Fascia di 2 ore</string>
+    <string name="strict_window_choose">Scegli 2 ore</string>
+    <string name="strict_window_pick_title">Scegli 2 ore consecutive (08:00–18:00)</string>
+    <string name="strict_window_desc">Scegli 2 ore consecutive tra le 08:00 e le 18:00 in cui l\'uscita di emergenza è disattivata. Fuori da questa fascia, tocca 5 volte il timer sulla schermata di blocco per mostrarla (massimo 5 volte al giorno).</string>
+    <string name="strict_window_required">Scegli prima la fascia di 2 ore senza uscita</string>
+    <string name="strict_window_locked_error">Non modificabile durante la fascia attiva o durante un blocco</string>
 
     <!-- Pomodoro tab -->
     <string name="pomodoro_title">Lavora a cicli</string>
@@ -145,9 +154,12 @@
     <string name="lock_title_detox">Tempo di staccare</string>
     <string name="lock_title_pomodoro">Pausa Pomodoro</string>
     <string name="phone_emergency_calls">Telefono / chiamate d\'emergenza</string>
-    <string name="emergency_exit">Uscita di emergenza</string>
-    <string name="emergency_wait">Attendi 10 secondi, poi tocca per confermare</string>
-    <string name="emergency_confirm">Conferma uscita di emergenza (solo questo telefono)</string>
+    <string name="emergency_hold_prompt">Tieni premuto %1$d s per uscire</string>
+    <string name="emergency_holding">Continua a tenere · %1$d s</string>
+    <string name="emergency_confirm_countdown">Tocca per confermare (%1$d s)</string>
+    <string name="emergency_exits_left">Uscite di emergenza rimaste oggi: %1$d su %2$d</string>
+    <string name="emergency_limit_reached">Limite giornaliero raggiunto (%1$d/%1$d)</string>
+    <string name="emergency_strict_active">Nessuna uscita di emergenza fino alle %1$s</string>
     <string name="cannot_show_block">Impossibile mostrare la schermata di blocco: %1$s</string>
     <string-array name="calm_messages">
         <item>Fai un respiro profondo. Rilassa le spalle.</item>

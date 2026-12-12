@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_description">Digital Detox shows a blocking screen during sessions you start or explicitly enable through paired-device Sync. It observes the name of the foreground app, not screen text or typed content. Phone calls remain available. An emergency exit is always available. You can revoke this permission in Android settings.</string>
+    <string name="accessibility_description">Digital Detox shows a blocking screen during sessions you start or explicitly enable through paired-device Sync. It observes the name of the foreground app, not screen text or typed content. Phone calls remain available. An emergency exit is available outside your chosen 2-hour strict window. You can revoke this permission in Android settings.</string>
 
     <!-- Common -->
     <string name="app_name">Digital Detox</string>
@@ -52,6 +52,15 @@
     <string name="morning_title">Wait in the morning</string>
     <string name="morning_desc">The first time you unlock the phone each day, it locks right away for these minutes, on this phone only. Get up first: the phone can wait. The day starts at 05:00.</string>
     <string name="from_tomorrow_morning">From tomorrow morning</string>
+
+    <!-- Strict window & emergency exit policy -->
+    <string name="strict_window_title">No emergency exit</string>
+    <string name="strict_window_label">2-hour window</string>
+    <string name="strict_window_choose">Choose 2 hours</string>
+    <string name="strict_window_pick_title">Choose 2 consecutive hours (08:00–18:00)</string>
+    <string name="strict_window_desc">Pick 2 consecutive hours between 08:00 and 18:00 when emergency exit is disabled. Outside this window, tap the timer 5 times on the lock screen to reveal it (up to 5 times a day).</string>
+    <string name="strict_window_required">Choose your 2-hour no-exit window first</string>
+    <string name="strict_window_locked_error">Cannot be changed during the active window or while locked</string>
 
     <!-- Pomodoro tab -->
     <string name="pomodoro_title">Focus in rounds</string>
@@ -145,9 +154,12 @@
     <string name="lock_title_detox">Time to disconnect</string>
     <string name="lock_title_pomodoro">Pomodoro break</string>
     <string name="phone_emergency_calls">Phone / emergency calls</string>
-    <string name="emergency_exit">Emergency exit</string>
-    <string name="emergency_wait">Wait 10 seconds, then tap to confirm</string>
-    <string name="emergency_confirm">Confirm emergency exit (this phone only)</string>
+    <string name="emergency_hold_prompt">Hold for %1$d s to exit</string>
+    <string name="emergency_holding">Keep holding · %1$d s</string>
+    <string name="emergency_confirm_countdown">Tap to confirm (%1$d s)</string>
+    <string name="emergency_exits_left">Emergency exits left today: %1$d of %2$d</string>
+    <string name="emergency_limit_reached">Daily emergency exit limit reached (%1$d/%1$d)</string>
+    <string name="emergency_strict_active">No emergency exit until %1$s</string>
     <string name="cannot_show_block">Cannot show block screen: %1$s</string>
     <string-array name="calm_messages">
         <item>Take a deep breath. Relax your shoulders.</item>

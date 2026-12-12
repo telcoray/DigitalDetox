@@ -37,6 +37,15 @@ _Last updated: 2026-12-11_
 - Android blocking-off warning banner (`MainActivity.java`): shown right below the tab bar on all
   four tabs whenever the Accessibility service isn't running, with a quick "Set up blocking" button.
   Not yet tested on real devices.
+- Android emergency exit friction & escape-hatch hardening (`EmergencyPolicy.java`, `BlockService.java`,
+  `DetoxService.java`, `MainActivity.java`): emergency exit is hidden behind 5 taps on the lock-screen
+  countdown timer, requires a continuous 30-second hold (progress bar) followed by a 5-second
+  confirmation tap, and is limited to 5 uses per day (day starts at 05:00). Users must choose a
+  2-hour consecutive strict window between 08:00 and 18:00 during which emergency exit is completely
+  disabled (cannot be changed while locked or inside the active window). Also collapses the
+  notification shade (`GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE` on API 31+), sends Settings /
+  OEM app manager / package installer back to Home during a lock, and restarts `DetoxService` from
+  `BlockService.onServiceConnected()` after boot if a lock is still active. Not yet tested on real devices.
 - v2.8.1 and v2.8.2 fixed the lock screen when monitors wake up or are reconnected during a lock:
   the lock re-covers every monitor (checked 4 times a second, logged as `[session] monitors changed`)
   and taskbars are looked up again each time, so ones Windows recreates are hidden and restored too.

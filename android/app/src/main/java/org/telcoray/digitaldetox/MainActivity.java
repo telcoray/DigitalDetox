@@ -47,8 +47,8 @@ public final class MainActivity extends Activity {
     private static final int[][] POMODORO_PRESETS = {{15, 3, 9}, {25, 5, 15}, {50, 10, 30}};
     private ScrollView scroll;
     private TextView access, unlock, countdown, phase, rounds, peers, pairingCode, syncStatus;
-    private Button pause, stop, startPomodoro, sync, changeTimes, fromButton;
-    private TextView planSummary, dailyHint;
+    private Button pause, stop, startPomodoro, sync, changeTimes, fromButton, strictWindowButton;
+    private TextView planSummary, dailyHint, strictExitsLeft;
     private LinearLayout planEditor, blockingBanner;
     private final EditText[] planFields = new EditText[5];
     private android.widget.Switch daily;
@@ -151,6 +151,7 @@ public final class MainActivity extends Activity {
         updateUnlock();
         updatePresets();
         morningCard(page);
+        strictWindowCard(page);
         return page;
     }
 
@@ -195,6 +196,64 @@ public final class MainActivity extends Activity {
         style.run();
     }
 
+    // 2-hour strict window (08:00–18:00) with no emergency exit, plus daily limit counter
+    private void strictWindowCard(LinearLayout page) {
+        LinearLayout card = card(page);
+        add(card, label(getString(R.string.strict_window_title), 16, WHITE), 0);
+        LinearLayout pickRow = row();
+        pickRow.addView(label(getString(R.string.strict_window_label), 15, MUTED), new LinearLayout.LayoutParams(0, -2, 1));
+        strictWindowButton = button("", BG, () -> chooseStrictWindow(null));
+        pickRow.addView(strictWindowButton, new LinearLayout.LayoutParams(dp(146), -2));
+        add(card, pickRow, 10);
+        strictExitsLeft = label("", 14, WHITE);
+        add(card, strictExitsLeft, 10);
+        add(card, label(getString(R.string.strict_window_desc), 14, MUTED), 8);
+        updateStrictCard();
+    }
+
+    private void updateStrictCard() {
+        if (strictWindowButton == null || strictExitsLeft == null) return;
+        int startHour = EmergencyPolicy.strictStartHour(this);
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        boolean locked = service() != null && service().locked();
+        boolean canChange = EmergencyPolicy.canChangeStrictWindow(this, locked, now);
+        if (EmergencyPolicy.isStrictHourValid(startHour)) {
+            strictWindowButton.setText(EmergencyPolicy.strictWindowText(startHour));
+            strictWindowButton.setBackground(ripple(0xff253951, 13, BLUE));
+        } else {
+            strictWindowButton.setText(R.string.strict_window_choose);
+            strictWindowButton.setBackground(ripple(0xff471c25, 13, RED));
+        }
+        strictWindowButton.setAlpha(canChange ? 1f : 0.6f);
+        int remaining = EmergencyPolicy.remainingToday(this, now);
+        strictExitsLeft.setText(getString(R.string.emergency_exits_left, remaining, EmergencyPolicy.MAX_DAILY_EXITS));
+    }
+
+    private void chooseStrictWindow(Runnable afterPick) {
+        boolean locked = service() != null && service().locked();
+        if (!EmergencyPolicy.canChangeStrictWindow(this, locked, java.time.LocalDateTime.now())) {
+            toast(getString(R.string.strict_window_locked_error));
+            return;
+        }
+        int count = EmergencyPolicy.STRICT_MAX_START_HOUR - EmergencyPolicy.STRICT_MIN_START_HOUR + 1;
+        String[] labels = new String[count];
+        int current = EmergencyPolicy.strictStartHour(this);
+        int checked = EmergencyPolicy.isStrictHourValid(current) ? current - EmergencyPolicy.STRICT_MIN_START_HOUR : -1;
+        for (int i = 0; i < count; i++) {
+            labels[i] = EmergencyPolicy.strictWindowText(EmergencyPolicy.STRICT_MIN_START_HOUR + i);
+        }
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.strict_window_pick_title)
+            .setSingleChoiceItems(labels, checked, (d, which) -> {
+                EmergencyPolicy.setStrictStartHour(this, EmergencyPolicy.STRICT_MIN_START_HOUR + which);
+                updateStrictCard();
+                d.dismiss();
+                if (afterPick != null) afterPick.run();
+            })
+            .setNegativeButton(R.string.cancel, null)
+            .show();
+    }
+
     private LinearLayout pomodoroPage() {
         LinearLayout page = page(getString(R.string.pomodoro_title), getString(R.string.pomodoro_summary, 25, 5, 15));
         LinearLayout card = card(page);
@@ -209,7 +268,13 @@ public final class MainActivity extends Activity {
         rounds.setGravity(Gravity.CENTER);
         add(card, rounds, 16);
         startPomodoro = button(getString(R.string.start_pomodoro), RED, () -> {
-            if (ready()) confirm(getString(R.string.confirm_start_pomodoro), getString(R.string.start),
+            if (!ready()) return;
+            if (!EmergencyPolicy.hasStrictWindow(this)) {
+                toast(getString(R.string.strict_window_required));
+                chooseStrictWindow(() -> startPomodoro.performClick());
+                return;
+            }
+            confirm(getString(R.string.confirm_start_pomodoro), getString(R.string.start),
                 () -> publish(DetoxService.obj("kind", "pomodoro", "start", Session.now(), "plan", PomodoroSettings.plan(this))));
         });
         add(page, startPomodoro, 14);
@@ -570,6 +635,11 @@ public final class MainActivity extends Activity {
             minutes.setError(getString(R.string.enter_minutes_error));
             return;
         }
+        if (!EmergencyPolicy.hasStrictWindow(this)) {
+            toast(getString(R.string.strict_window_required));
+            chooseStrictWindow(this::startDetox);
+            return;
+        }
         confirm(getString(R.string.confirm_block_phone, value), getString(R.string.start),
             () -> publish(DetoxService.obj("kind", "detox", "ends_at", Session.now() + value * 60000L)));
     }
@@ -792,6 +862,7 @@ public final class MainActivity extends Activity {
             access.setTextColor(GREEN);
             access.setVisibility(enabled ? View.VISIBLE : View.GONE);
             updateUnlock();
+            updateStrictCard();
             DetoxService s = service();
             if (s != null) refreshSession(s);
             handler.postDelayed(this, 1000);
