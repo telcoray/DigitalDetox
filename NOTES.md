@@ -6,7 +6,7 @@ _Last updated: 2026-12-14_
 
 ## Current state
 
-- Latest release: **v2.11.0** (2026-12-12), published on GitHub with installer, zip and signed
+- Latest release: **v2.12.0** (2026-12-14), published on GitHub with installer, zip and signed
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
 - GitHub Pages landing page (`docs/`): static HTML/CSS/JS showcase with IT/EN auto-detection +
   toggle, live Buteyko breathing preview, interactive screenshot switcher, and automatic latest
