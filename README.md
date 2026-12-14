@@ -16,7 +16,7 @@
 ## Features
 
 - **Pick a duration** from 1 to 999 minutes, or use the quick presets (5, 15, 25, 45, 60 min), and see right away when it will end
-- **Pomodoro mode**: 25 minutes of focus with the PC free, then the screen locks for a 5-minute break (15 minutes after every 4th round). All of these can be changed, and it can stop by itself after a number of rounds. A small reminder appears in the corner a minute before each break, and the tray icon shows how long is left. It can also start by itself the first time you use the PC each day
+- **Pomodoro mode**: 25 minutes of focus with the PC free, then the screen locks for a 5-minute break (15 minutes after every 4th round). Includes quick presets (15/3, 25/5, 50/10) or custom times, and can stop by itself after a number of rounds. A small reminder appears in the corner a minute before each break, and the tray icon shows how long is left. It can also start by itself the first time you use the PC each day
 - **Set times**: lock the PC at the times and on the days you choose, e.g. at 13:00 for 30 minutes on weekdays, with a minute's notice
 - **Break after 90 minutes** (optional): after a long stretch at the PC without a pause, a card in the corner offers a 10-minute break
 - **Sync your devices**: pair your PC and laptop once with a 6-digit code, and a detox or a Pomodoro started on one starts on the other too, with the breaks locking both at the same moment, even if their clocks are a few seconds apart. It works on your local network only, with no account or server
@@ -28,7 +28,9 @@
 - **Shortcuts blocked** while locked: Windows key, Alt+Tab, Alt+F4, Alt+Esc, Ctrl+Esc and Ctrl+Shift+Esc. The taskbar is hidden on every monitor, and the Start menu is closed right away if it opens
 - **A calming message** picked at random for each session
 - **Unlocks automatically** when the time is up
-- **Emergency exit** if you really need your computer back
+- **Emergency exit**: available if you really need your computer back, capped at 7 exits per day shared across paired devices
+- **In-app updates**: checks GitHub Releases and offers a one-click Update button on both Windows and Android
+- **English and Italian**: automatically follows your Windows or Android system language
 - **Lives in the system tray**: closing or minimizing the window keeps the app in the system tray. Left-click the tray icon to open it, right-click the tray icon to start a detox or a Pomodoro right away, turn the daily Pomodoro or syncing on or off, or quit
 - **Start with Windows** (optional): choose it during installation or tick it in the tray menu, and the app starts at sign-in, quietly in the system tray
 - **Lightweight**: a single ~12 MB executable that uses about 5 MB of memory, no administrator rights needed
@@ -80,10 +82,13 @@ src/
   break_reminder.rs   the break offered after a long stretch at the PC
   sharing.rs          what to do when a paired device starts or stops something
   sync/               pairing and talking to paired devices on the local network
+  updater.rs          in-app check and one-click update from GitHub Releases
+  i18n.rs             automatic English / Italian UI localization
   keyboard_hook.rs    blocking of system shortcuts
   single_instance.rs  only one copy of the app at a time
 assets/      logo and icon
-android/     preview of the Android app (see android/README.md)
+android/     Android app (see android/README.md)
+docs/        GitHub Pages website (https://telcoray.github.io/DigitalDetox/)
 ```
 
 ## How to use

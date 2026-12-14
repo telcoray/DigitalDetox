@@ -74,12 +74,14 @@ pairing lives in `%LOCALAPPDATA%\DigitalDetox\sync.json`. Read the log when the 
 
 ## Releases
 
-1. Commit `Version X.Y.Z`, push `main`.
-2. Push the tag `vX.Y.Z`: the Release workflow builds the zip, the installer and the signed Android
+1. Check whether `README.md` and the website in `docs/` (`docs/index.html`, `docs/app.js`) need
+   updating for any user-facing changes in this release.
+2. Commit `Version X.Y.Z`, push `main`.
+3. Push the tag `vX.Y.Z`: the Release workflow builds the zip, the installer and the signed Android
    APK (same version), and creates a **draft** release with all three, only if every build worked
    (it fails if the tag doesn't match `Cargo.toml`). Never touch the Android signing secrets or
    key: the user manages them.
-3. Write the release notes (English, short, what changed for the user) and publish only when the
+4. Write the release notes (English, short, what changed for the user) and publish only when the
    user says so.
 
 The `winget` workflow is currently **disabled** (see `NOTES.md`), so publishing doesn't update winget.
