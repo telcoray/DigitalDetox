@@ -8,7 +8,7 @@
       hero_pill: "Windows 10/11 · Android 11+ · MIT",
       hero_title: "Lock your screen, so you actually take that break.",
       hero_subtitle:
-        "A calm, lightweight app for Windows and Android that covers all your monitors, runs Pomodoro cycles, and syncs across your devices on your local network — with no account, no cloud, and ~5 MB of memory.",
+        "A calm, lightweight app for Windows and Android that covers all your monitors, runs Pomodoro cycles, and syncs across your devices on your local network, with no account, no cloud, and ~5 MB of memory.",
       hero_cta_download: "Download free",
       hero_cta_github: "View source on GitHub",
       stat_ram: "RAM usage",
@@ -36,7 +36,7 @@
         "A steady visual circle on the lock screen guides Buteyko reduced breathing (2 s in, 3 s out, 4 s pause) before the display gently fades to black and powers off.",
       f5_title: "Local-network Sync",
       f5_body:
-        "Pair your desktop, laptop, phone and tablet once with a 6-digit code. Sessions and Pomodoro breaks lock all paired devices together — even across clock drift — directly over your Wi-Fi.",
+        "Pair your desktop, laptop, phone and tablet once with a 6-digit code. Sessions and Pomodoro breaks lock all paired devices together, even across clock drift, directly over your Wi-Fi.",
       f6_title: "Emergency exit, with real friction",
       f6_body:
         "Press Ctrl+Shift+X three times on Windows (or 5 taps + 30-second hold on Android), capped to 7 exits a day across paired devices. Phone calls always remain reachable; exiting only unlocks that device.",
@@ -62,16 +62,16 @@
       sync_li4: "Automatic English & Italian UI following your system language",
       android_eyebrow: "Exclusive to Android",
       android_title: "Extra features built specifically for your phone",
-      android_sub: "Phones are harder to put down than PCs — the Android app includes dedicated habits and stricter rules.",
+      android_sub: "Phones are harder to put down than PCs: the Android app includes dedicated habits and stricter rules.",
       a1_title: "Wait in the morning",
       a1_body:
-        "The first time you unlock your phone each day (after 05:00), it locks right away for 15, 30, 45 or 60 minutes — on the phone only. Choosing 15 or 30 minutes has no emergency exit at all, so you get up first.",
+        "The first time you unlock your phone each day (after 05:00), it locks right away for 15, 30, 45 or 60 minutes, on the phone only. Choosing 15 or 30 minutes has no emergency exit at all, so you get up first.",
       a2_title: "Strict window & real friction",
       a2_body:
         "Pick a daily 2-hour window (between 08:00 and 18:00) where emergency exit is completely disabled. Outside it, exiting requires 5 taps on the timer plus a 30-second hold, capped across your paired devices. Phone calls always stay reachable.",
       a3_title: "Phone-only daily Pomodoro",
       a3_body:
-        "Start a Pomodoro automatically on chosen weekdays after a chosen \"From\" time (e.g. 08:00) — quick checks earlier in the morning don't count, and it stays on the phone without locking your PC.",
+        "Start a Pomodoro automatically on chosen weekdays after a chosen \"From\" time (e.g. 08:00). Quick checks earlier in the morning don't count, and it stays on the phone without locking your PC.",
       dl_title: "Download Digital Detox",
       dl_sub: "Free, open source (MIT), no administrator rights required.",
       dl_rec: "Recommended",
@@ -79,7 +79,7 @@
       dl_win_installer_desc: "Per-user setup with Start menu shortcut, optional autostart and clean uninstall. Windows 10/11 x64.",
       dl_btn_installer: "Download Installer (.exe)",
       dl_win_zip: "Windows Portable",
-      dl_win_zip_desc: "Single ~12 MB executable in a zip archive. Unzip anywhere and run — nothing to install.",
+      dl_win_zip_desc: "Single ~12 MB executable in a zip archive. Unzip anywhere and run, with nothing to install.",
       dl_btn_zip: "Download Portable (.zip)",
       dl_android: "Android APK",
       dl_android_desc: "ARM64 APK with Detox, Pomodoro, Schedule, Wait in the morning and LAN Sync. No Play Services.",
@@ -100,7 +100,7 @@
       hero_pill: "Windows 10/11 · Android 11+ · MIT",
       hero_title: "Blocca lo schermo, così fai davvero quella pausa.",
       hero_subtitle:
-        "Un'app leggera e silenziosa per Windows e Android che copre tutti i monitor, gestisce i cicli Pomodoro e sincronizza i tuoi dispositivi sulla rete locale — senza account, senza cloud e con ~5 MB di RAM.",
+        "Un'app leggera e silenziosa per Windows e Android che copre tutti i monitor, gestisce i cicli Pomodoro e sincronizza i tuoi dispositivi sulla rete locale, senza account, senza cloud e con ~5 MB di RAM.",
       hero_cta_download: "Scarica gratis",
       hero_cta_github: "Codice su GitHub",
       stat_ram: "Uso di RAM",
@@ -171,7 +171,7 @@
       dl_win_installer_desc: "Installazione per utente con collegamento Start, avvio automatico opzionale e disinstallazione pulita. Windows 10/11 x64.",
       dl_btn_installer: "Scarica Installer (.exe)",
       dl_win_zip: "Windows Portatile",
-      dl_win_zip_desc: "Singolo eseguibile da ~12 MB in archivio zip. Estrai dove vuoi e avvia — nulla da installare.",
+      dl_win_zip_desc: "Singolo eseguibile da ~12 MB in archivio zip. Estrai dove vuoi e avvia, senza nulla da installare.",
       dl_btn_zip: "Scarica Portatile (.zip)",
       dl_android: "APK Android",
       dl_android_desc: "APK ARM64 con Detox, Pomodoro, Orari, Aspetta al mattino e Sync LAN. Senza Play Services.",
