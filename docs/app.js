@@ -36,7 +36,7 @@
         "A steady visual circle on the lock screen guides Buteyko reduced breathing (2 s in, 3 s out, 4 s pause) before the display gently fades to black and powers off.",
       f5_title: "Local-network Sync",
       f5_body:
-        "Pair your desktop, laptop, phone and tablet once with a 6-digit SPAKE2 code. Sessions and Pomodoro breaks lock all paired devices together — even across clock drift — with HMAC-signed LAN messages.",
+        "Pair your desktop, laptop, phone and tablet once with a 6-digit code. Sessions and Pomodoro breaks lock all paired devices together — even across clock drift — directly over your Wi-Fi.",
       f6_title: "Emergency exit, with real friction",
       f6_body:
         "Press Ctrl+Shift+X three times on Windows (or 5 taps + 30-second hold on Android), capped to 7 exits a day across paired devices. Phone calls always remain reachable; exiting only unlocks that device.",
@@ -128,7 +128,7 @@
         "Un cerchio dal ritmo regolare sulla schermata di blocco guida la respirazione ridotta Buteyko (2 s inspira, 3 s espira, 4 s pausa) prima che lo schermo si spenga dolcemente.",
       f5_title: "Sync sulla rete locale",
       f5_body:
-        "Abbina PC, portatile, telefono e tablet una volta sola con un codice a 6 cifre (SPAKE2). Detox e pause Pomodoro bloccano tutti i dispositivi insieme, con messaggi firmati HMAC solo in LAN.",
+        "Abbina PC, portatile, telefono e tablet una volta sola con un codice a 6 cifre. Detox e pause Pomodoro bloccano tutti i dispositivi insieme, direttamente sulla tua rete Wi-Fi.",
       f6_title: "Uscita di emergenza con vero attrito",
       f6_body:
         "Premi Ctrl+Shift+X tre volte su Windows (o 5 tocchi sul timer + 30 s di pressione su Android), con un limite condiviso di 7 uscite al giorno tra i dispositivi abbinati. Le chiamate restano sempre raggiungibili.",
