@@ -598,6 +598,10 @@ h1 {
   color: var(--faint);
 }
 
+.android-block {
+  margin-top: 44px;
+}
+
 /* Download */
 .dl-card {
   display: flex;

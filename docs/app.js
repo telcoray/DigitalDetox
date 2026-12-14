@@ -37,9 +37,9 @@
       f5_title: "Local-network Sync",
       f5_body:
         "Pair your desktop, laptop, phone and tablet once with a 6-digit SPAKE2 code. Sessions and Pomodoro breaks lock all paired devices together — even across clock drift — with HMAC-signed LAN messages.",
-      f6_title: "Emergency exit, always there",
+      f6_title: "Emergency exit, with real friction",
       f6_body:
-        "Press Ctrl+Shift+X three times on Windows (or use the delayed exit on Android) if you genuinely need your device back. Phone calls remain reachable; exiting only unlocks that device.",
+        "Press Ctrl+Shift+X three times on Windows (or 5 taps + 30-second hold on Android), capped to 7 exits a day across paired devices. Phone calls always remain reachable; exiting only unlocks that device.",
       shots_title: "Clean, quiet interface",
       shots_sub: "Lives quietly in your system tray on Windows and uses ~5 MB of RAM via Slint's software renderer.",
       shot_lock: "Lock screen",
@@ -58,8 +58,20 @@
         "Stepping away from your PC only to pick up your phone defeats the break. Pair your Windows PC, laptop, Android phone and tablet once over Wi-Fi: starting a detox or Pomodoro on one locks them all at the same instant.",
       sync_li1: "Zero cloud servers or accounts: works strictly on your local network",
       sync_li2: "Encrypted pairing (SPAKE2) and HMAC-SHA256 signed state updates",
-      sync_li3: "Android includes \"Wait in the morning\" (locks on first unlock after 05:00), Schedule & Pomodoro",
+      sync_li3: "Android includes exclusive phone habits like \"Wait in the morning\" and a daily strict no-exit window",
       sync_li4: "Automatic English & Italian UI following your system language",
+      android_eyebrow: "Exclusive to Android",
+      android_title: "Extra features built specifically for your phone",
+      android_sub: "Phones are harder to put down than PCs — the Android app includes dedicated habits and stricter rules.",
+      a1_title: "Wait in the morning",
+      a1_body:
+        "The first time you unlock your phone each day (after 05:00), it locks right away for 15, 30, 45 or 60 minutes — on the phone only. Choosing 15 or 30 minutes has no emergency exit at all, so you get up first.",
+      a2_title: "Strict window & real friction",
+      a2_body:
+        "Pick a daily 2-hour window (between 08:00 and 18:00) where emergency exit is completely disabled. Outside it, exiting requires 5 taps on the timer plus a 30-second hold, capped across your paired devices. Phone calls always stay reachable.",
+      a3_title: "Phone-only daily Pomodoro",
+      a3_body:
+        "Start a Pomodoro automatically on chosen weekdays after a chosen \"From\" time (e.g. 08:00) — quick checks earlier in the morning don't count, and it stays on the phone without locking your PC.",
       dl_title: "Download Digital Detox",
       dl_sub: "Free, open source (MIT), no administrator rights required.",
       dl_rec: "Recommended",
@@ -117,9 +129,9 @@
       f5_title: "Sync sulla rete locale",
       f5_body:
         "Abbina PC, portatile, telefono e tablet una volta sola con un codice a 6 cifre (SPAKE2). Detox e pause Pomodoro bloccano tutti i dispositivi insieme, con messaggi firmati HMAC solo in LAN.",
-      f6_title: "Uscita di emergenza sempre pronta",
+      f6_title: "Uscita di emergenza con vero attrito",
       f6_body:
-        "Premi Ctrl+Shift+X tre volte su Windows (o usa l'uscita ritardata su Android) se hai davvero bisogno del dispositivo. Le chiamate restano accessibili e l'uscita sblocca solo quel dispositivo.",
+        "Premi Ctrl+Shift+X tre volte su Windows (o 5 tocchi sul timer + 30 s di pressione su Android), con un limite condiviso di 7 uscite al giorno tra i dispositivi abbinati. Le chiamate restano sempre raggiungibili.",
       shots_title: "Interfaccia pulita e discreta",
       shots_sub: "Vive nella system tray di Windows e consuma ~5 MB di RAM grazie al renderer software di Slint.",
       shot_lock: "Schermata di blocco",
@@ -138,8 +150,20 @@
         "Alzarsi dal PC per prendere in mano il telefono vanifica la pausa. Abbina PC Windows, portatile, telefono e tablet Android una sola volta in Wi-Fi: avviare un detox o un Pomodoro su uno li blocca tutti nello stesso istante.",
       sync_li1: "Zero server cloud o account: funziona esclusivamente sulla tua rete locale",
       sync_li2: "Abbinamento cifrato (SPAKE2) e aggiornamenti firmati con HMAC-SHA256",
-      sync_li3: "Su Android include \"Aspetta al mattino\" (blocca al primo sblocco dopo le 05:00), Orari fissi e Pomodoro",
+      sync_li3: "Su Android include funzioni esclusive come \"Aspetta al mattino\" e una fascia rigida giornaliera senza uscita di emergenza",
       sync_li4: "Interfaccia automatica in Italiano e Inglese in base alla lingua del sistema",
+      android_eyebrow: "Esclusive Android",
+      android_title: "Funzionalità pensate apposta per il telefono",
+      android_sub: "Mettere giù il telefono è più difficile del PC: l'app Android aggiunge abitudini dedicate e regole più rigide.",
+      a1_title: "Aspetta al mattino",
+      a1_body:
+        "Al primo sblocco del telefono ogni giorno (dalle 05:00), si blocca subito per 15, 30, 45 o 60 minuti, solo sul telefono. Scegliendo 15 o 30 minuti non c'è alcuna uscita di emergenza: così ti alzi prima dal letto.",
+      a2_title: "Fascia rigida e vero attrito",
+      a2_body:
+        "Scegli una fascia quotidiana di 2 ore (tra le 08:00 e le 18:00) in cui l'uscita di emergenza è completamente disattivata. Fuori dalla fascia richiede 5 tocchi sul timer e 30 secondi di pressione continua, con limite giornaliero condiviso. Le chiamate restano sempre possibili.",
+      a3_title: "Pomodoro giornaliero solo su telefono",
+      a3_body:
+        "Avvia un Pomodoro in automatico nei giorni scelti al primo sblocco dopo l'orario \"Dalle\" (es. 08:00): usare il telefono prima non conta, e resta solo sul telefono senza bloccare il PC.",
       dl_title: "Scarica Digital Detox",
       dl_sub: "Gratuito, open source (MIT), nessun privilegio di amministratore richiesto.",
       dl_rec: "Consigliato",
