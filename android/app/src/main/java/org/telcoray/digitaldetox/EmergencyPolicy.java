@@ -7,12 +7,13 @@ import java.util.Locale;
 
 /**
  * Rules for the Android emergency exit:
- * - At most 5 emergency exits per day (day starts at 05:00, like MorningLock).
+ * - At most 7 emergency exits per day among all paired devices (day starts at 05:00, like
+ *   MorningLock), counted by DetoxService and shared through Sync.
  * - A user-chosen 2-hour consecutive strict window between 08:00 and 18:00 during which
  *   no emergency exit is available at all.
  */
 final class EmergencyPolicy {
-    static final int MAX_DAILY_EXITS = 5;
+    static final int MAX_DAILY_EXITS = Session.EXITS_PER_DAY;
     static final int STRICT_MIN_START_HOUR = 8;
     static final int STRICT_MAX_START_HOUR = 16; // 16:00–18:00
     static final int STRICT_DURATION_HOURS = 2;
@@ -24,28 +25,15 @@ final class EmergencyPolicy {
         return c.getSharedPreferences("emergency", 0);
     }
 
-    static int usedToday(Context c, LocalDateTime now) {
-        SharedPreferences p = prefs(c);
-        return usedToday(p.getString("exit_day", ""), p.getInt("exit_count", 0), now);
-    }
-
-    static int usedToday(String savedDay, int savedCount, LocalDateTime now) {
-        if (!MorningLock.day(now).toString().equals(savedDay)) return 0;
-        return Math.max(0, savedCount);
-    }
-
+    /**
+     * Exits left today among all paired devices, from the list DetoxService keeps and shares
+     * through Sync (the same count as on Windows, see src/sync/protocol.rs)
+     */
     static int remainingToday(Context c, LocalDateTime now) {
-        return remainingToday(prefs(c).getString("exit_day", ""), prefs(c).getInt("exit_count", 0), now);
-    }
-
-    static int remainingToday(String savedDay, int savedCount, LocalDateTime now) {
-        return Math.max(0, MAX_DAILY_EXITS - usedToday(savedDay, savedCount, now));
-    }
-
-    static void recordExit(Context c, LocalDateTime now) {
-        String today = MorningLock.day(now).toString();
-        int next = usedToday(c, now) + 1;
-        prefs(c).edit().putString("exit_day", today).putInt("exit_count", next).commit();
+        org.json.JSONArray exits;
+        try { exits = new org.json.JSONArray(c.getSharedPreferences("session", 0).getString("exits", "[]")); }
+        catch (org.json.JSONException e) { exits = new org.json.JSONArray(); }
+        return Session.exitsLeft(exits, MorningLock.dayStart(now));
     }
 
     static int strictStartHour(Context c) {

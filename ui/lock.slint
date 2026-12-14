@@ -177,7 +177,7 @@ export component LockWindow inherits Window {
     // Emergency exit state. Rust counts the Ctrl+Shift+X presses; the UI handles the confirmation.
     in-out property <string> status-message;        // replaces the status line when not empty
     in-out property <bool> emergency-visible: false;
-    property <bool> confirm-visible: false;
+    in-out property <bool> confirm-visible: false;
 
     // The words that change between a detox and a Pomodoro break
     in property <string> heading: L.it ? "Tempo di staccare" : "Time to Disconnect";

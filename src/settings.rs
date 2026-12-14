@@ -20,6 +20,9 @@ pub struct Settings {
     /// Detoxes at set times each day, in time order (see schedule.rs)
     #[serde(default)]
     pub schedule: Vec<Appointment>,
+    /// The recent emergency exits, here and on paired devices: only a few a day (see sharing.rs)
+    #[serde(default)]
+    pub emergency_exits: Vec<crate::sync::Exit>,
 }
 
 /// A detox at a set time on some days of the week: at 13:00 for 30 minutes, Monday to Friday

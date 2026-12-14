@@ -47,8 +47,8 @@ local debug key and can't be installed over a release build (or the other way ro
 The first screen explains the accessibility permission before opening Android settings.
 The service observes foreground package names only; window-content retrieval is disabled.
 The blocking overlay covers other apps while a session is active. Phone/dialer screens are
-exempt, and the overlay provides a delayed, confirmed emergency exit. Exiting does not unlock
-other paired devices. Optional device administration requests no wipe/password policies.
+exempt, and the overlay provides a delayed, confirmed emergency exit, up to 7 a day across all
+paired devices (shared through Sync, as on Windows). Exiting does not unlock other paired devices. Optional device administration requests no wipe/password policies.
 To uninstall, finish or exit the session and deactivate Digital Detox in Device admin apps.
 
 Enable notifications. On HONOR, allow Auto-launch, Secondary launch and Run in background

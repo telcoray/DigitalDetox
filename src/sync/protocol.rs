@@ -90,6 +90,42 @@ pub enum Form {
     Other,
 }
 
+/// How many emergency exits all paired devices together allow each day (which starts at 5:00)
+pub const EXITS_PER_DAY: usize = 7;
+/// Exits older than this are forgotten: they can't belong to today any more
+const KEEP_EXITS_FOR: u64 = 48 * 60 * 60 * 1000;
+/// At most this many are kept and sent, so a message stays small whatever it says
+const MAX_EXITS: usize = 32;
+
+/// An emergency exit used on one of the paired devices. Every announcement carries the recent
+/// ones each device knows of, so the daily limit counts them all, including ones heard second hand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Exit {
+    /// When, in the paired devices' agreed time (Unix milliseconds)
+    pub at: u64,
+    pub device: u64,
+}
+
+/// Adds the exits in `new` that `known` doesn't have yet, and forgets old ones (`now` is the
+/// agreed time). Kept sorted, oldest first. Returns true if `known` changed.
+pub fn merge_exits(known: &mut Vec<Exit>, new: &[Exit], now: u64) -> bool {
+    let before = known.clone();
+    known.extend_from_slice(new);
+    known.sort_unstable();
+    known.dedup();
+    let oldest = now.saturating_sub(KEEP_EXITS_FOR);
+    known.retain(|e| e.at >= oldest);
+    if known.len() > MAX_EXITS {
+        known.drain(..known.len() - MAX_EXITS);
+    }
+    *known != before
+}
+
+/// How many of the daily exits are left, counting those used since `day_start`
+pub fn exits_left(known: &[Exit], day_start: u64) -> usize {
+    EXITS_PER_DAY.saturating_sub(known.iter().filter(|e| e.at >= day_start).count())
+}
+
 /// When a change was made and by which device: on every device the most recent change wins
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Version {
@@ -138,6 +174,9 @@ pub enum Message {
         /// What kind of device the sender is. Older versions leave it out.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         form: Option<Form>,
+        /// The recent emergency exits the sender knows of. Older versions leave it out.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        exits: Vec<Exit>,
     },
     /// Pairing, step 1 (the device where the code was typed): its half of the key exchange
     PairHello { pairing: u64, device: u64, name: String, spake: Vec<u8> },
@@ -287,6 +326,7 @@ mod tests {
             reply: false,
             sent_at: Some(1000),
             form: Some(Form::Laptop),
+            exits: vec![Exit { at: 900, device: 2 }],
         }
     }
 
@@ -344,6 +384,43 @@ mod tests {
         assert_eq!(old, Shared::Pomodoro { start: 5, paused_at: None, plan: Plan::default() });
         let half: Shared = serde_json::from_str(r#"{"kind":"pomodoro","start":5,"plan":{"work":50}}"#).unwrap();
         assert_eq!(half, Shared::Pomodoro { start: 5, paused_at: None, plan: Plan { work: 50, ..Plan::default() } });
+    }
+
+    #[test]
+    fn exits_are_optional() {
+        let json = r#"{"type":"state","group":7,"device":1,"name":"PC","version":{"time":10,"device":1},"shared":{"kind":"idle"}}"#;
+        let Ok(Message::State { exits, .. }) = serde_json::from_str(json) else { panic!() };
+        assert!(exits.is_empty());
+    }
+
+    #[test]
+    fn exits_merge_once_and_old_ones_are_forgotten() {
+        let day = 24 * 60 * 60 * 1000;
+        let now = 10 * day;
+        let mut known = vec![Exit { at: now - 1000, device: 1 }];
+        assert!(merge_exits(&mut known, &[Exit { at: now - 500, device: 2 }, Exit { at: now - 1000, device: 1 }], now));
+        assert_eq!(known.len(), 2);
+        // Heard again (e.g. relayed by a third device): nothing new
+        assert!(!merge_exits(&mut known, &[Exit { at: now - 500, device: 2 }], now));
+        // Three days old: dropped at once
+        assert!(!merge_exits(&mut known, &[Exit { at: now - 3 * day, device: 3 }], now));
+        assert_eq!(known.len(), 2);
+        // A flood is cut to the most recent ones
+        let flood: Vec<Exit> = (0..100).map(|i| Exit { at: now - i, device: 9 }).collect();
+        merge_exits(&mut known, &flood, now);
+        assert_eq!(known.len(), MAX_EXITS);
+        assert_eq!(known.last(), Some(&Exit { at: now, device: 9 }));
+    }
+
+    #[test]
+    fn only_todays_exits_count() {
+        let start = 1_000_000;
+        let mut known: Vec<Exit> = (0..3).map(|i| Exit { at: start - 1 - i, device: 1 }).collect();
+        assert_eq!(exits_left(&known, start), EXITS_PER_DAY);
+        known.extend((0..5).map(|i| Exit { at: start + i, device: i }));
+        assert_eq!(exits_left(&known, start), EXITS_PER_DAY - 5);
+        known.extend((0..5).map(|i| Exit { at: start + 10 + i, device: 1 }));
+        assert_eq!(exits_left(&known, start), 0);
     }
 
     #[test]

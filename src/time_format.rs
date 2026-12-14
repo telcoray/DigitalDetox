@@ -23,6 +23,18 @@ pub fn now_ms() -> u64 {
     crate::sync::now_ms()
 }
 
+/// A day starts at 5:00, so working past midnight still belongs to the evening before
+pub const DAY_STARTS_AT_HOUR: i64 = 5;
+
+/// When the day that `now` belongs to began (5:00), as a Unix time in milliseconds
+pub fn day_start_ms(now: chrono::DateTime<chrono::Local>) -> u64 {
+    use chrono::TimeZone;
+    let day = (now.naive_local() - chrono::Duration::hours(DAY_STARTS_AT_HOUR)).date();
+    let start = day.and_hms_opt(DAY_STARTS_AT_HOUR as u32, 0, 0).unwrap_or_default();
+    // Daylight saving time never changes the clock at 5:00, but just in case: the earlier one
+    chrono::Local.from_local_datetime(&start).earliest().map_or(0, |t| t.timestamp_millis().max(0) as u64)
+}
+
 /// Time left on a timer, e.g. "24:59" or "1:05:00". Rounded up, so it only shows 00:00 when the
 /// time is actually up.
 pub fn countdown(remaining: std::time::Duration) -> String {
@@ -80,5 +92,17 @@ mod tests {
         let text = short_time(sample());
         println!("short: {text}");
         assert!(text.contains("19") && !text.contains("33"), "unexpected format: {text}");
+    }
+
+    #[test]
+    fn the_day_starts_at_five() {
+        use chrono::TimeZone;
+        let at = |d, h| chrono::Local.with_ymd_and_hms(2026, 12, d, h, 0, 0).unwrap();
+        let five = at(14, 5).timestamp_millis() as u64;
+        assert_eq!(day_start_ms(at(14, 5)), five);
+        assert_eq!(day_start_ms(at(14, 23)), five);
+        // In the night it's still the day before
+        assert_eq!(day_start_ms(at(15, 4)), five);
+        assert_eq!(day_start_ms(at(14, 4)), at(13, 5).timestamp_millis() as u64);
     }
 }

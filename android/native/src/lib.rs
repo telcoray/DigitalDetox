@@ -68,9 +68,22 @@ fn group(value: &Value) -> Result<Option<sync::Group>, String> {
     Ok(Some(sync::Group { id: number(&value["id"])?, key }))
 }
 
+/// `[{"at": ms, "device": "..."}]`, the emergency exits as Java keeps them
+fn exits_to_json(exits: &[sync::Exit]) -> Value {
+    exits.iter().map(|e| json!({ "at": e.at, "device": e.device.to_string() })).collect()
+}
+
+fn exits_from_json(value: &Value) -> Vec<sync::Exit> {
+    let items = value.as_array().map(Vec::as_slice).unwrap_or_default();
+    items
+        .iter()
+        .filter_map(|e| Some(sync::Exit { at: e["at"].as_u64()?, device: number(&e["device"]).ok()? }))
+        .collect()
+}
+
 fn event_to_json(event: sync::Event) -> Value {
     match event {
-        sync::Event::Remote { device, name, form, version, shared } => json!({
+        sync::Event::Remote { device, name, form, version, shared, exits } => json!({
             "type": "remote",
             "device": device.to_string(),
             "name": name,
@@ -78,6 +91,7 @@ fn event_to_json(event: sync::Event) -> Value {
             "time": version.time,
             "author": version.device.to_string(),
             "shared": shared,
+            "exits": exits_to_json(&exits),
         }),
         sync::Event::Paired { device, name, group } => json!({
             "type": "paired",
@@ -119,6 +133,15 @@ fn handle(request: Value) -> Result<Value, String> {
             *slot = None;
             return Ok(json!({}));
         }
+        // Java keeps the emergency exits; the merging is the same as on Windows. Works without
+        // the worker. Answers the merged list, and whether anything changed.
+        "merge_exits" => {
+            let mut known = exits_from_json(&request["known"]);
+            let new = exits_from_json(&request["new"]);
+            let now = request["now"].as_u64().ok_or("bad time")?;
+            let changed = sync::merge_exits(&mut known, &new, now);
+            return Ok(json!({ "exits": exits_to_json(&known), "changed": changed }));
+        }
         _ => {}
     }
 
@@ -132,6 +155,7 @@ fn handle(request: Value) -> Result<Value, String> {
             let shared = serde_json::from_value(request["shared"].clone()).map_err(|e| e.to_string())?;
             engine.net.publish(version, shared);
         }
+        "exits" => engine.net.add_exits(exits_from_json(&request["exits"])),
         "enable" => engine.net.set_enabled(request["enabled"].as_bool().unwrap_or(false)),
         "group" => engine.net.set_group(group(&request["group"])?),
         "join" => {

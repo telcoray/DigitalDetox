@@ -22,6 +22,9 @@ public final class DetoxService extends Service {
  boolean syncEnabled, nativeReady; long lockUntil,wallEnd; String lockKey="";
  // True for the Pomodoro started by itself each day: it stays on this phone, paired devices aren't told
  boolean local;
+ // The recent emergency exits used here and on paired devices, [{"at":ms,"device":"..."}]: only
+ // Session.EXITS_PER_DAY a day among all of them
+ JSONArray exits=new JSONArray();
  // While the daily Pomodoro's notification counts down (elapsedRealtime), else 0
  long offerUntil;
  static final String START_DAILY="start_daily", NOT_TODAY="not_today", START_SET_TIME="start_set_time", SKIP_SET_TIME="skip_set_time";
@@ -44,6 +47,7 @@ public final class DetoxService extends Service {
   var p=getSharedPreferences("session",0);device=p.getString("device",null);if(device==null){device=new BigInteger(64,new SecureRandom()).toString();p.edit().putString("device",device).commit();}
   syncEnabled=p.getBoolean("sync",false);version=p.getLong("version",0);author=p.getString("author","0");escaped=p.getString("escaped","");local=p.getBoolean("local",false);
   try{shared=new JSONObject(p.getString("shared","{\"kind\":\"idle\"}"));}catch(Exception e){shared=obj("kind","idle");}
+  try{exits=new JSONArray(p.getString("exits","[]"));}catch(Exception e){exits=new JSONArray();}
   try{if(p.contains("pending"))pending=new JSONObject(p.getString("pending","{}"));}catch(Exception ignored){}
   String savedKey=p.getString("lockKey","");long savedEnd=p.getLong("wallEnd",0);if(savedEnd>Session.now()){lockKey=savedKey;wallEnd=savedEnd;lockUntil=SystemClock.elapsedRealtime()+Math.min(999*60000L,savedEnd-Session.now());}
   initSync();watchNetwork();handler.post(tick);
@@ -64,7 +68,7 @@ public final class DetoxService extends Service {
   try{cm.registerNetworkCallback(new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),networkCallback);}catch(Exception ignored){networkCallback=null;}
  }
  void initSync(){try{String g=Vault.load(this);JSONObject r=rpc(obj("op","init","device",device,"name",Build.MANUFACTURER+" "+Build.MODEL,"form",getResources().getConfiguration().smallestScreenWidthDp>=600?"tablet":"phone","addresses",broadcastAddresses(),"group",g==null?JSONObject.NULL:new JSONObject(g),"enabled",syncEnabled));nativeReady=!r.has("error");
-   if(nativeReady){sendState();WifiManager w=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);multicast=w.createMulticastLock("digital-detox-sync");multicast.setReferenceCounted(false);if(syncEnabled)multicast.acquire();}
+   if(nativeReady){sendState();rpc(obj("op","exits","exits",exits));WifiManager w=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);multicast=w.createMulticastLock("digital-detox-sync");multicast.setReferenceCounted(false);if(syncEnabled)multicast.acquire();}
   }catch(Exception e){status=getString(R.string.pairing_needs_setup,e.getMessage());syncEnabled=false;}}
  Notification notification(String text){PendingIntent pi=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);return new Notification.Builder(this,"session").setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(getString(R.string.app_name)).setContentText(text).setContentIntent(pi).setOngoing(true).build();}
  final Runnable tick=new Runnable(){public void run(){try{
@@ -93,6 +97,7 @@ public final class DetoxService extends Service {
  }
  void event(JSONObject e)throws Exception {String type=e.optString("type");if(type.equals("error")){status=localizePairingError(e.optString("message"));code="";return;}String peer=e.optString("device");if(!peer.isEmpty()){peers.put(peer,e.optString("name"));if(!e.isNull("form")&&e.has("form"))forms.put(peer,e.optString("form"));seen.put(peer,SystemClock.elapsedRealtime());}
   if(type.equals("paired")){if(!e.isNull("group"))Vault.save(this,e.getJSONObject("group").toString());syncEnabled=true;code="";status=getString(R.string.paired_with,e.optString("name"));setSync(true);save();}
+  if(type.equals("remote")&&syncEnabled)mergeExits(e.optJSONArray("exits"));
   if(type.equals("remote")&&syncEnabled){long t=e.optLong("time");String d=e.optString("author","0");if(t>version||(t==version&&new BigInteger(d).compareTo(new BigInteger(author))>0)){JSONObject s=e.getJSONObject("shared");version=t;author=d;local=false;if(locked())pending=s;else shared=s;send(s);save();}}
  }
  void send(JSONObject s){if(nativeReady)rpc(obj("op","publish","time",version,"device",author,"shared",s));}
@@ -102,8 +107,16 @@ public final class DetoxService extends Service {
  void publishLocal(JSONObject s){if(locked())return;shared=s;pending=null;escaped="";local=true;save();}
  /** A change to the current session (pause, stop): shared only if the session was */
  void update(JSONObject s){if(local)publishLocal(s);else publish(s);}
- void save(){getSharedPreferences("session",0).edit().putString("shared",shared.toString()).putString("pending",pending==null?null:pending.toString()).putLong("version",version).putString("author",author).putBoolean("sync",syncEnabled).putString("escaped",escaped).putLong("wallEnd",wallEnd).putString("lockKey",lockKey).putBoolean("local",local).commit();}
- void emergency(){java.time.LocalDateTime now=java.time.LocalDateTime.now();if(noExitLock()||!EmergencyPolicy.canExit(this,now))return;EmergencyPolicy.recordExit(this,now);escaped=lockKey;lockUntil=0;wallEnd=0;lockKey="";if(pending!=null){shared=pending;pending=null;}save();if(BlockService.instance!=null)BlockService.instance.refresh();}
+ void save(){getSharedPreferences("session",0).edit().putString("shared",shared.toString()).putString("pending",pending==null?null:pending.toString()).putLong("version",version).putString("author",author).putBoolean("sync",syncEnabled).putString("escaped",escaped).putLong("wallEnd",wallEnd).putString("lockKey",lockKey).putBoolean("local",local).putString("exits",exits.toString()).commit();}
+ int exitsLeft(){return Session.exitsLeft(exits,MorningLock.dayStart(java.time.LocalDateTime.now()));}
+ /** Exits a paired device knows of: kept, so the daily limit counts them (merged as on Windows) */
+ void mergeExits(JSONArray add){if(add==null||add.length()==0)return;JSONObject r=rpc(obj("op","merge_exits","known",exits,"new",add,"now",Session.now()));JSONArray merged=r.optJSONArray("exits");if(r.optBoolean("changed")&&merged!=null){exits=merged;save();}}
+ /** The emergency exit: unlocks this phone only, outside the strict window and while some of today's exits are left. False if refused. */
+ boolean emergency(){if(noExitLock()||EmergencyPolicy.inStrictWindow(this,java.time.LocalDateTime.now())||exitsLeft()==0)return false;
+  JSONObject used=obj("at",Session.now(),"device",device);JSONArray kept=new JSONArray();long oldest=Session.now()-48*3600000L;
+  for(int i=0;i<exits.length();i++){JSONObject e=exits.optJSONObject(i);if(e!=null&&e.optLong("at")>=oldest)kept.put(e);}
+  kept.put(used);exits=kept;if(nativeReady)rpc(obj("op","exits","exits",new JSONArray().put(used)));
+  escaped=lockKey;lockUntil=0;wallEnd=0;lockKey="";if(pending!=null){shared=pending;pending=null;}save();if(BlockService.instance!=null)BlockService.instance.refresh();return true;}
  void setSync(boolean enabled){if(locked())return;syncEnabled=enabled;rpc(obj("op","enable","enabled",enabled));if(multicast!=null){if(enabled&&!multicast.isHeld())multicast.acquire();if(!enabled&&multicast.isHeld())multicast.release();}save();}
  void join(String c){rpc(obj("op","join","code",c));status=getString(R.string.looking_for_device);}
  void invite(){try{if(Vault.load(this)==null){byte[] k=new byte[32];new SecureRandom().nextBytes(k);JSONArray bytes=new JSONArray();for(byte b:k)bytes.put(b&255);JSONObject g=obj("id",new BigInteger(64,new SecureRandom()).toString(),"key",bytes);Vault.save(this,g.toString());rpc(obj("op","group","group",g));}code=rpc(obj("op","invite")).optString("code");status=getString(R.string.code_valid_two_min);}catch(Exception e){status=e.getMessage();}}

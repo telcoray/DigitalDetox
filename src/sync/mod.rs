@@ -28,7 +28,7 @@ pub use clock::now_ms;
 #[allow(unused_imports)]
 pub use clock::offset_ms as clock_offset_ms;
 pub use config::Config;
-pub use protocol::{Form, Group, Plan, Shared, Version, random_code};
+pub use protocol::{EXITS_PER_DAY, Exit, Form, Group, Plan, Shared, Version, exits_left, merge_exits, random_code};
 use protocol::{Message, PORT};
 
 /// How often the current activity is broadcast, so devices that wake up or join catch up
@@ -45,8 +45,8 @@ const KNOWN_FOR: Duration = Duration::from_secs(60);
 /// Something the other devices said, passed on to the UI thread
 #[derive(Clone, Debug)]
 pub enum Event {
-    /// A paired device announced its activity
-    Remote { device: u64, name: String, form: Option<Form>, version: Version, shared: Shared },
+    /// A paired device announced its activity, and the recent emergency exits it knows of
+    Remote { device: u64, name: String, form: Option<Form>, version: Version, shared: Shared, exits: Vec<Exit> },
     /// Pairing succeeded. `group` is set on the device where the code was typed: it joins it.
     Paired { device: u64, name: String, group: Option<Group> },
     PairingFailed(&'static str),
@@ -54,6 +54,7 @@ pub enum Event {
 
 enum Command {
     Publish(Version, Shared),
+    AddExits(Vec<Exit>),
     SetEnabled(bool),
     SetGroup(Option<Group>),
     Invite(String),
@@ -96,6 +97,7 @@ impl Sync {
             known: HashMap::new(),
             last_announce: None,
             clocks: clock::Clocks::default(),
+            exits: Vec::new(),
         };
         std::thread::spawn(move || worker.run(receiver, on_event));
         log!("[sync] listening on UDP port {PORT}");
@@ -104,6 +106,11 @@ impl Sync {
 
     pub fn publish(&self, version: Version, shared: Shared) {
         let _ = self.commands.send(Command::Publish(version, shared));
+    }
+
+    /// Emergency exits to tell the paired devices about: used here, or saved from before
+    pub fn add_exits(&self, exits: Vec<Exit>) {
+        let _ = self.commands.send(Command::AddExits(exits));
     }
 
     pub fn set_enabled(&self, enabled: bool) {
@@ -176,6 +183,8 @@ struct Worker {
     last_announce: Option<Instant>,
     // How far the paired devices' clocks are from this one's
     clocks: clock::Clocks,
+    // The recent emergency exits known here, passed on with every announcement
+    exits: Vec<Exit>,
 }
 
 impl Worker {
@@ -208,6 +217,11 @@ impl Worker {
             Command::Publish(version, shared) => {
                 self.current = Some((version, shared));
                 self.announce();
+            }
+            Command::AddExits(exits) => {
+                if protocol::merge_exits(&mut self.exits, &exits, clock::now_ms()) {
+                    self.announce();
+                }
             }
             Command::SetEnabled(enabled) => {
                 self.enabled = enabled;
@@ -244,7 +258,7 @@ impl Worker {
     fn receive(&mut self, packet: &[u8], from: SocketAddr, received_at: u64) -> Option<Event> {
         let key = self.group.as_ref().map(|g| g.key);
         match protocol::decode(packet, key.as_ref())? {
-            Message::State { group, device, name, version, shared, reply, sent_at, form } => {
+            Message::State { group, device, name, version, shared, reply, sent_at, form, exits } => {
                 let ours = self.group.as_ref().is_some_and(|g| g.id == group);
                 if !ours || device == self.device {
                     return None;
@@ -258,7 +272,11 @@ impl Worker {
                 if !reply {
                     self.reply_state(from);
                 }
-                Some(Event::Remote { device, name, form, version, shared })
+                if self.enabled {
+                    // Kept here too, so they reach devices that only hear this one
+                    protocol::merge_exits(&mut self.exits, &exits, clock::now_ms());
+                }
+                Some(Event::Remote { device, name, form, version, shared, exits })
             }
             Message::PairHello { pairing, device, name, spake } => {
                 if device == self.device {
@@ -404,6 +422,7 @@ impl Worker {
             reply,
             sent_at: Some(clock::system_ms()),
             form: Some(self.form),
+            exits: self.exits.clone(),
         };
         Some(protocol::encode_signed(&message, &group.key))
     }

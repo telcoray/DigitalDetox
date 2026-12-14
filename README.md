@@ -135,6 +135,8 @@ The code itself never travels over the network, and everything the devices send 
 
 Press **Ctrl+Shift+X** three times in a row (within 2 seconds of each other). An **Emergency Exit** button appears; click it and confirm to end the session early.
 
+There are **7 emergency exits a day** (the day starts at 5:00), shared by all your paired devices: the lock screen says how many are left, and once they're used up the session can only run to its end. Each device remembers the exits it knows of and passes them on, so a device that was off catches up when it's back on the network.
+
 <br clear="right" />
 
 ## Limitations

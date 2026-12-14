@@ -2,7 +2,7 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-14_
 
 ## Current state
 
@@ -39,12 +39,23 @@ _Last updated: 2026-12-12_
 - Android emergency exit friction & escape-hatch hardening (`EmergencyPolicy.java`, `BlockService.java`,
   `DetoxService.java`, `MainActivity.java`): emergency exit is hidden behind 5 taps on the lock-screen
   countdown timer, requires a continuous 30-second hold (progress bar) followed by a 5-second
-  confirmation tap, and is limited to 5 uses per day (day starts at 05:00). Users must choose a
+  confirmation tap, and counts toward the shared daily limit below. Users must choose a
   2-hour consecutive strict window between 08:00 and 18:00 during which emergency exit is completely
   disabled (cannot be changed while locked or inside the active window). Also collapses the
   notification shade (`GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE` on API 31+), sends Settings /
   OEM app manager / package installer back to Home during a lock, and restarts `DetoxService` from
   `BlockService.onServiceConnected()` after boot if a lock is still active. Tested by the user on the phone.
+- Emergency exits limited to **7 a day across all paired devices** (user's choice, 2026-12-14;
+  day starts at 5:00). Every State message carries the recent exits each device knows of
+  (`exits`, optional; older versions ignore it and don't relay it), merged by
+  `protocol::merge_exits` (kept 48 h, at most 32). Windows saves them in settings.json
+  (`emergency_exits`), Android in the "session" prefs (`exits`, merged through the native
+  `merge_exits` op). With Sync off only this device's exits count. Two devices exiting at the same
+  moment while out of touch can go past 7. Windows: after the 3rd Ctrl+Shift+X the status line
+  says how many are left, or that none are (no button). Android: replaces 2.11.0's phone-only
+  limit of 5 (the old `exit_count` in the "emergency" prefs is no longer read);
+  `EmergencyPolicy.remainingToday` reads the shared list, the strict window and the morning
+  no-exit lock still apply. Not yet tested on real devices.
 - v2.8.1 and v2.8.2 fixed the lock screen when monitors wake up or are reconnected during a lock:
   the lock re-covers every monitor (checked 4 times a second, logged as `[session] monitors changed`)
   and taskbars are looked up again each time, so ones Windows recreates are hidden and restored too.

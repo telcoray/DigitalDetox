@@ -33,5 +33,9 @@ final class Session {
    long b=plan.breakAfter(round);if(t<b)return new Phase(!s.has("paused_at"),b-t,round,"break:"+start+":"+cycle+":"+n);t-=b;}
   return new Phase(false,0,0,plan.total()==0?"idle":"done");
  }
+ /** Emergency exits allowed each day among all paired devices, as on Windows (src/sync/protocol.rs) */
+ static final int EXITS_PER_DAY=7;
+ /** How many of today's exits are left: `exits` is [{"at":ms,"device":"..."}], the day began at `dayStart` */
+ static int exitsLeft(org.json.JSONArray exits,long dayStart){int used=0;for(int i=0;i<exits.length();i++){JSONObject e=exits.optJSONObject(i);if(e!=null&&e.optLong("at")>=dayStart)used++;}return Math.max(0,EXITS_PER_DAY-used);}
  static String time(long millis){long s=(millis+999)/1000;return String.format(java.util.Locale.ROOT,"%02d:%02d",s/60,s%60);}
 }

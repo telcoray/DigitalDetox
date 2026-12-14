@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_description">Digital Detox shows a blocking screen during sessions you start or explicitly enable through paired-device Sync. It observes the name of the foreground app, not screen text or typed content. Phone calls remain available. An emergency exit is available outside your chosen 2-hour strict window. You can revoke this permission in Android settings.</string>
+    <string name="accessibility_description">Digital Detox shows a blocking screen during sessions you start or explicitly enable through paired-device Sync. It observes the name of the foreground app, not screen text or typed content. Phone calls remain available. An emergency exit is available outside your chosen 2-hour strict window, up to 7 times a day across your paired devices. You can revoke this permission in Android settings.</string>
 
     <!-- Common -->
     <string name="app_name">Digital Detox</string>
@@ -58,7 +58,7 @@
     <string name="strict_window_label">2-hour window</string>
     <string name="strict_window_choose">Choose 2 hours</string>
     <string name="strict_window_pick_title">Choose 2 consecutive hours (08:00–18:00)</string>
-    <string name="strict_window_desc">Pick 2 consecutive hours between 08:00 and 18:00 when emergency exit is disabled. Outside this window, tap the timer 5 times on the lock screen to reveal it (up to 5 times a day).</string>
+    <string name="strict_window_desc">Pick 2 consecutive hours between 08:00 and 18:00 when emergency exit is disabled. Outside this window, tap the timer 5 times on the lock screen to reveal it (up to 7 times a day across your paired devices).</string>
     <string name="strict_window_required">Choose your 2-hour no-exit window first</string>
     <string name="strict_window_locked_error">Cannot be changed during the active window or while locked</string>
 

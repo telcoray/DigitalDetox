@@ -4,7 +4,8 @@
 //! Every change carries a `Version` (when, and on which device): the most recent one wins
 //! everywhere. A change that arrives while this device is locked waits until the lock ends,
 //! so another device can never unlock this one early; the emergency exit, likewise, only
-//! unlocks the device it's used on.
+//! unlocks the device it's used on. Emergency exits are limited to `EXITS_PER_DAY` a day among
+//! all paired devices: each one passes on the exits it knows of with every announcement.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -14,7 +15,7 @@ use std::time::{Duration, Instant};
 use slint::{ModelRc, SharedString, VecModel};
 
 use crate::session::SessionKind;
-use crate::sync::{self, Config, Event, Group, Shared, Version};
+use crate::sync::{self, Config, Event, Exit, Group, Shared, Version};
 use crate::{Action, App, SyncDevice, i18n, time_format};
 
 /// A device counts as online if it was heard from this recently (it announces every 3 s)
@@ -102,7 +103,7 @@ pub fn publish(app: &App, shared: Shared) {
 pub fn on_event(app: &Rc<App>, event: Event) {
     let sharing = &app.sharing;
     match event {
-        Event::Remote { device, name, form, version, shared } => {
+        Event::Remote { device, name, form, version, shared, exits } => {
             sharing.seen.borrow_mut().insert(device, Instant::now());
             let mut config = sharing.config.borrow_mut();
             if config.remember_peer(device, &name, form, |id| sharing.is_online(id)) {
@@ -110,6 +111,9 @@ pub fn on_event(app: &Rc<App>, event: Event) {
             }
             let enabled = config.enabled;
             drop(config);
+            if enabled {
+                remember_exits(app, &exits);
+            }
             if enabled && version > sharing.current.get().0 {
                 log!("[sync] following {name}: {shared:?}");
                 sharing.current.set((version, shared));
@@ -153,6 +157,37 @@ pub fn on_event(app: &Rc<App>, event: Event) {
         }
     }
     update_view(app);
+}
+
+/// How many emergency exits are left today, on this device and its paired devices together
+pub fn exits_left(app: &App) -> usize {
+    sync::exits_left(&app.settings.borrow().emergency_exits, time_format::day_start_ms(chrono::Local::now()))
+}
+
+/// The emergency exit was confirmed: counts it and returns true, or false if none are left today
+pub fn use_exit(app: &App) -> bool {
+    let left = exits_left(app);
+    if left == 0 {
+        log!("[emergency] refused: none left today");
+        return false;
+    }
+    let exit = Exit { at: time_format::now_ms(), device: app.sharing.config.borrow().device };
+    log!("[emergency] exit used, {} left today", left - 1);
+    remember_exits(app, &[exit]);
+    true
+}
+
+/// Saves exits used here or heard of, and passes the new ones on
+fn remember_exits(app: &App, exits: &[Exit]) {
+    let mut settings = app.settings.borrow_mut();
+    if !sync::merge_exits(&mut settings.emergency_exits, exits, time_format::now_ms()) {
+        return;
+    }
+    settings.save();
+    drop(settings);
+    if let Some(net) = app.sharing.net.borrow().as_ref() {
+        net.add_exits(exits.to_vec());
+    }
 }
 
 /// The lock screen has closed: catch up with what paired devices did meanwhile
@@ -278,6 +313,7 @@ fn start_net(app: &Rc<App>) -> bool {
         Ok(net) => {
             let (version, shared) = app.sharing.current.get();
             net.publish(version, shared);
+            net.add_exits(app.settings.borrow().emergency_exits.clone());
             *app.sharing.net.borrow_mut() = Some(net);
             true
         }

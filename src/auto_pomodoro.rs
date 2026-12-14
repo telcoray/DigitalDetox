@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use slint::{Timer, TimerMode};
 
 use crate::reminder::Reminder;
+use crate::time_format::DAY_STARTS_AT_HOUR;
 use crate::{App, i18n, power, time_format};
 
 /// How often to look whether the PC is being used
@@ -19,8 +20,6 @@ const CHECK_EVERY: Duration = Duration::from_secs(10);
 const COUNTDOWN: Duration = Duration::from_secs(30);
 /// The PC counts as in use if the mouse or keyboard was touched this recently
 const IN_USE: Duration = Duration::from_secs(60);
-/// A day starts at 5:00, so working past midnight still belongs to the evening before
-const DAY_STARTS_AT_HOUR: i64 = 5;
 
 /// The card, while it's counting down
 pub struct Offer {

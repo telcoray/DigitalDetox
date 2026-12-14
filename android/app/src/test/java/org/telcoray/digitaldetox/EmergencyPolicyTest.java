@@ -8,23 +8,6 @@ import java.time.LocalDateTime;
 import org.junit.Test;
 
 public class EmergencyPolicyTest {
-    @Test public void dailyLimitResetsAtFiveAm() {
-        LocalDateTime lateNight = LocalDateTime.of(2026, 12, 12, 4, 59);
-        LocalDateTime morning = LocalDateTime.of(2026, 12, 12, 5, 0);
-        // 5 exits recorded on 2026-12-11 still count at 04:59, reset at 05:00
-        assertEquals(5, EmergencyPolicy.usedToday("2026-12-11", 5, lateNight));
-        assertEquals(0, EmergencyPolicy.remainingToday("2026-12-11", 5, lateNight));
-        assertEquals(0, EmergencyPolicy.usedToday("2026-12-11", 5, morning));
-        assertEquals(5, EmergencyPolicy.remainingToday("2026-12-11", 5, morning));
-    }
-
-    @Test public void remainingClampsAtZero() {
-        LocalDateTime noon = LocalDateTime.of(2026, 12, 12, 12, 0);
-        assertEquals(3, EmergencyPolicy.remainingToday("2026-12-12", 2, noon));
-        assertEquals(0, EmergencyPolicy.remainingToday("2026-12-12", 5, noon));
-        assertEquals(0, EmergencyPolicy.remainingToday("2026-12-12", 7, noon));
-    }
-
     @Test public void strictWindowBoundsAreEightToEighteen() {
         assertFalse(EmergencyPolicy.isStrictHourValid(EmergencyPolicy.UNSET));
         assertFalse(EmergencyPolicy.isStrictHourValid(7));

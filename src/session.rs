@@ -112,7 +112,19 @@ impl LockSession {
         window.window().on_close_requested(|| CloseRequestResponse::KeepWindowShown);
         window.on_exit_requested({
             let on_end = on_end.clone();
-            move || on_end()
+            let weak = window.as_weak();
+            move || {
+                // Checked again: a paired device may have used the last one meanwhile
+                let mut allowed = false;
+                crate::with_app(|app| allowed = crate::sharing::use_exit(app));
+                if allowed {
+                    on_end();
+                } else if let Some(window) = weak.upgrade() {
+                    window.set_confirm_visible(false);
+                    window.set_emergency_visible(false);
+                    window.set_status_message(no_exits_left().into());
+                }
+            }
         });
         setup_emergency_exit(&window);
         keep_focus(&window);
@@ -368,7 +380,8 @@ fn keep_focus(window: &LockWindow) {
     });
 }
 
-/// Counts Ctrl+Shift+X presses; after three in a row the Emergency Exit button appears.
+/// Counts Ctrl+Shift+X presses; after three in a row the Emergency Exit button appears, if any
+/// of the day's exits are left.
 fn setup_emergency_exit(window: &LockWindow) {
     // (presses so far, time of the last press). Cell allows updating it from inside the callback.
     let presses = Cell::new((0u32, None::<Instant>));
@@ -383,9 +396,24 @@ fn setup_emergency_exit(window: &LockWindow) {
         };
 
         if count >= EMERGENCY_PRESSES {
-            window.set_emergency_visible(true);
-            window.set_status_message(SharedString::new());
             presses.set((0, None));
+            let mut left = 0;
+            crate::with_app(|app| left = crate::sharing::exits_left(app));
+            if left == 0 {
+                window.set_status_message(no_exits_left().into());
+                return;
+            }
+            window.set_emergency_visible(true);
+            let msg = if i18n::is_italian() {
+                if left == 1 {
+                    "Ultima uscita di emergenza rimasta oggi".to_string()
+                } else {
+                    format!("Uscite di emergenza rimaste oggi: {left} su {}", crate::sync::EXITS_PER_DAY)
+                }
+            } else {
+                format!("Emergency exits left today: {left} of {}", crate::sync::EXITS_PER_DAY)
+            };
+            window.set_status_message(msg.into());
         } else {
             let left = EMERGENCY_PRESSES - count;
             let msg = if i18n::is_italian() {
@@ -401,6 +429,15 @@ fn setup_emergency_exit(window: &LockWindow) {
             presses.set((count, Some(now)));
         }
     });
+}
+
+fn no_exits_left() -> String {
+    let all = crate::sync::EXITS_PER_DAY;
+    if i18n::is_italian() {
+        format!("Uscite di emergenza finite per oggi: le {all} del giorno sono già state usate sui tuoi dispositivi")
+    } else {
+        format!("No emergency exits left today: all {all} have been used on your devices")
+    }
 }
 
 /// Picks a message without pulling in a random-number crate: the clock's nanoseconds are random enough here
