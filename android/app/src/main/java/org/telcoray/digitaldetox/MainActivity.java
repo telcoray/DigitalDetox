@@ -49,7 +49,11 @@ public final class MainActivity extends Activity {
     private TextView access, unlock, countdown, phase, rounds, peers, pairingCode, syncStatus;
     private Button pause, stop, startPomodoro, sync, changeTimes, fromButton, strictWindowButton;
     private TextView planSummary, dailyHint, strictExitsLeft;
-    private LinearLayout planEditor, blockingBanner;
+    private LinearLayout planEditor, blockingBanner, updateBanner;
+    private TextView updateText;
+    private Button updateButton;
+    private Updater.Info availableUpdate;
+    private boolean updating;
     private final EditText[] planFields = new EditText[5];
     private android.widget.Switch daily;
     private LinearLayout scheduleList;
@@ -103,6 +107,19 @@ public final class MainActivity extends Activity {
         bannerParams.topMargin = dp(10);
         root.addView(blockingBanner, bannerParams);
 
+        // Shown on every tab when a newer signed APK is available on GitHub Releases
+        updateBanner = row();
+        updateBanner.setPadding(dp(14), dp(10), dp(10), dp(10));
+        updateBanner.setBackground(shape(0xff1e2f44, 14, BLUE));
+        updateText = label("", 14, WHITE);
+        updateBanner.addView(updateText, new LinearLayout.LayoutParams(0, -2, 1));
+        updateButton = button(getString(R.string.update_action), BLUE, this::startUpdate);
+        updateBanner.addView(updateButton, new LinearLayout.LayoutParams(-2, dp(40)));
+        updateBanner.setVisibility(View.GONE);
+        LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(-1, -2);
+        updateParams.topMargin = dp(10);
+        root.addView(updateBanner, updateParams);
+
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout stack = column();
@@ -115,6 +132,79 @@ public final class MainActivity extends Activity {
         for (LinearLayout page : pages) stack.addView(page);
         select(state == null ? 0 : state.getInt("tab"));
         startForegroundService(new Intent(this, DetoxService.class));
+        checkForUpdates();
+    }
+
+    private String appVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "0.0.0";
+        }
+    }
+
+    private void checkForUpdates() {
+        String current = appVersion();
+        new Thread(() -> {
+            Updater.Info info = Updater.checkLatest(current);
+            if (info != null) {
+                handler.post(() -> {
+                    availableUpdate = info;
+                    updateText.setText(getString(R.string.update_available, info.version()));
+                    updateBanner.setVisibility(View.VISIBLE);
+                });
+            }
+        }).start();
+    }
+
+    private void startUpdate() {
+        if (availableUpdate == null || updating) return;
+        DetoxService s = service();
+        if (s != null && s.locked()) return;
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            toast(getString(R.string.allow_install_hint));
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+                .setData(android.net.Uri.fromParts("package", getPackageName(), null)));
+            return;
+        }
+        updating = true;
+        updateButton.setEnabled(false);
+        updateButton.setText(R.string.updating);
+        Updater.Info info = availableUpdate;
+        String current = appVersion();
+        new Thread(() -> {
+            try {
+                Updater.downloadAndInstall(this, info, current);
+            } catch (Exception e) {
+                handler.post(() -> {
+                    updating = false;
+                    updateButton.setEnabled(true);
+                    updateButton.setText(R.string.update_action);
+                    toast(getString(R.string.update_failed, e.getMessage()));
+                });
+            }
+        }).start();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent == null || !Updater.ACTION_INSTALL_RESULT.equals(intent.getAction())) return;
+        int status = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -1);
+        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Intent confirm = Build.VERSION.SDK_INT >= 33
+                ? intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class)
+                : intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (confirm != null) startActivity(confirm);
+        } else {
+            updating = false;
+            updateButton.setEnabled(true);
+            updateButton.setText(R.string.update_action);
+            if (status != android.content.pm.PackageInstaller.STATUS_SUCCESS
+                    && status != android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) {
+                String msg = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+                toast(getString(R.string.update_failed, msg != null ? msg : Integer.toString(status)));
+            }
+        }
     }
 
     private LinearLayout detoxPage() {

@@ -17,6 +17,15 @@ _Last updated: 2026-12-14_
   lock/sign-in screen (`!desktop_unlocked()`), `KeepSystemAwake` pauses `ES_SYSTEM_REQUIRED` while
   locked so PCs/laptops can enter standby normally, and WMI brightness lowering / corner reminders
   are skipped while locked. Not yet tested on real hardware.
+- In-app GitHub Releases updater on Windows and Android (`src/updater.rs`, `Updater.java`):
+  - Windows: checks `/releases/latest` via WinHTTP (10 s after startup, then every 12 h); shows an
+    update banner in `MainWindow` and an item in the tray menu. Clicking Update downloads the Inno
+    Setup `.exe` and runs `/VERYSILENT /CLOSEAPPLICATIONS /NORESTART` (closes, upgrades, relaunches),
+    or downloads the portable `.zip` and replaces the `.exe` via a hidden PowerShell helper.
+  - Android: checks `/releases/latest` via `HttpURLConnection`, shows a banner across all tabs,
+    and streams the signed APK into `PackageInstaller` (prompting Android's native Update dialog).
+  - Both accept only HTTPS downloads from `github.com` / `*.githubusercontent.com`. Not yet tested
+    against a live newer release.
 - Italian UI on Windows and Android (after 2.10.0, not yet tested on real devices):
   - Windows (`src/i18n.rs`, Slint `global L`): follows Windows' display language automatically via
     `GetUserDefaultUILanguage()` (works both after the installer and in the portable zip). Italian

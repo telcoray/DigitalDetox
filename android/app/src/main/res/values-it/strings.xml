@@ -43,6 +43,11 @@
     <string name="set_up_blocking">Configura blocco</string>
     <string name="blocking_enabled">●  Blocco attivo</string>
     <string name="blocking_off_banner">Il blocco è spento: questo telefono non si bloccherà</string>
+    <string name="update_available">Nuova versione %1$s</string>
+    <string name="update_action">Aggiorna</string>
+    <string name="updating">Scarico…</string>
+    <string name="update_failed">Aggiornamento non riuscito: %1$s</string>
+    <string name="allow_install_hint">Consenti l\'installazione di aggiornamenti da Digital Detox, poi tocca di nuovo Aggiorna.</string>
     <string name="choose_duration_hint">Scegli una durata da 1 a 999 minuti</string>
     <string name="unlocks_at">Sblocco alle %1$s</string>
     <string name="enter_minutes_error">Inserisci 1–999 minuti</string>

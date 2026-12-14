@@ -18,6 +18,8 @@ const PRESETS: [u64; 5] = [5, 15, 25, 45, 60];
 pub struct Tray {
     // The icon disappears from the notification area when this is dropped
     icon: TrayIcon,
+    menu: Menu,
+    update: RefCell<Option<MenuItem>>,
     open: MenuItem,
     start: Submenu,
     pomodoro: MenuItem,
@@ -69,7 +71,7 @@ impl Tray {
             // The app icon embedded in the .exe by build.rs (resource ID 1)
             .with_icon(Icon::from_resource(1, None)?)
             .with_tooltip("Digital Detox")
-            .with_menu(Box::new(menu))
+            .with_menu(Box::new(menu.clone()))
             // The menu is for the right button; the left one opens the window
             .with_menu_on_left_click(false)
             .build()?;
@@ -83,6 +85,7 @@ impl Tray {
         MenuEvent::set_event_handler(Some(|event: MenuEvent| {
             let action = match event.id.as_ref() {
                 "open" => Action::Open,
+                "update" => Action::InstallUpdate,
                 "pomodoro" => Action::TogglePomodoro,
                 "pause" => Action::TogglePause,
                 "auto-pomodoro" => Action::ToggleAutoPomodoro,
@@ -99,6 +102,8 @@ impl Tray {
 
         Ok(Self {
             icon,
+            menu,
+            update: RefCell::new(None),
             open,
             start,
             pomodoro,
@@ -135,6 +140,9 @@ impl Tray {
 
     fn update_items(&self) {
         let detox = self.detox_running.get();
+        if let Some(item) = self.update.borrow().as_ref() {
+            item.set_enabled(!detox);
+        }
         self.open.set_enabled(!detox);
         self.start.set_enabled(!detox && !self.pomodoro_running.get());
         self.pomodoro.set_enabled(!detox);
@@ -179,5 +187,23 @@ impl Tray {
     /// The check mark of the Pomodoro's daily start, whether it was changed here or in the window
     pub fn set_auto_pomodoro(&self, enabled: bool) {
         self.auto_pomodoro.set_checked(enabled);
+    }
+
+    /// Inserts (or updates) an "Update to vX.Y.Z" item at the top of the tray menu
+    pub fn set_update_available(&self, version: &str) {
+        let label = if i18n::is_italian() {
+            format!("Aggiorna a {version}")
+        } else {
+            format!("Update to {version}")
+        };
+        let mut slot = self.update.borrow_mut();
+        if let Some(item) = slot.as_ref() {
+            item.set_text(&label);
+        } else {
+            let item = MenuItem::with_id("update", &label, !self.detox_running.get(), None);
+            if self.menu.insert(&item, 0).is_ok() {
+                *slot = Some(item);
+            }
+        }
     }
 }

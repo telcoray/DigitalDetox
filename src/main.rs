@@ -37,6 +37,7 @@ mod sync;
 mod taskbar;
 mod time_format;
 mod tray;
+mod updater;
 
 use reminder::Reminder;
 use session::{LockSession, SessionKind};
@@ -58,9 +59,12 @@ pub enum Action {
     ToggleAutoPomodoro,
     ToggleSync,
     ToggleAutostart,
+    InstallUpdate,
     Quit,
     /// From the network thread: something a paired device said
     Sync(sync::Event),
+    /// From the updater thread: a newer release is available, failed, or ready to restart
+    Update(updater::Event),
 }
 
 /// Everything the app keeps while it runs, mostly hidden in the notification area
@@ -85,6 +89,8 @@ struct App {
     _break_reminder_timer: Timer,
     // Set once the app exists (see `main`): the Schedule tab's callbacks need it
     _schedule_timer: RefCell<Option<Timer>>,
+    _update_timer: Timer,
+    update_available: RefCell<Option<updater::UpdateInfo>>,
 }
 
 struct PomodoroRun {
@@ -156,6 +162,15 @@ fn main() -> Result<(), slint::PlatformError> {
         })
     });
 
+    // Check for a newer GitHub release shortly after startup, then every 12 hours
+    Timer::single_shot(Duration::from_secs(10), || {
+        updater::check_in_background(|event| dispatch(Action::Update(event)));
+    });
+    let update_timer = Timer::default();
+    update_timer.start(TimerMode::Repeated, Duration::from_secs(12 * 3600), || {
+        updater::check_in_background(|event| dispatch(Action::Update(event)));
+    });
+
     let app = Rc::new(App {
         window,
         session: RefCell::default(),
@@ -170,6 +185,8 @@ fn main() -> Result<(), slint::PlatformError> {
         _auto_pomodoro_timer: auto_pomodoro::start_checking(),
         _break_reminder_timer: break_reminder::start_checking(),
         _schedule_timer: RefCell::default(),
+        _update_timer: update_timer,
+        update_available: RefCell::default(),
     });
     app.window.set_auto_pomodoro(app.settings.borrow().auto_pomodoro);
     APP.with(|slot| *slot.borrow_mut() = Some(app.clone()));
@@ -199,6 +216,9 @@ fn handle(app: &Rc<App>, action: Action) {
     if let Action::Sync(event) = action {
         return sharing::on_event(app, event);
     }
+    if let Action::Update(event) = action {
+        return handle_update_event(app, event);
+    }
     log!("[app] action {action:?} (window visible: {})", app.window.window().is_visible());
     // Nothing from outside may interfere with a running detox
     if app.session.borrow().is_some() {
@@ -214,11 +234,48 @@ fn handle(app: &Rc<App>, action: Action) {
         Action::ToggleAutoPomodoro => auto_pomodoro::toggle(app),
         Action::ToggleSync => sharing::toggle(app),
         Action::ToggleAutostart => toggle_autostart(app),
+        Action::InstallUpdate => install_update(app),
         Action::Quit => {
             let _ = slint::quit_event_loop();
         }
-        Action::Sync(_) => unreachable!("handled above"),
+        Action::Sync(_) | Action::Update(_) => unreachable!("handled above"),
     }
+}
+
+fn handle_update_event(app: &Rc<App>, event: updater::Event) {
+    match event {
+        updater::Event::Available(info) => {
+            app.window.set_update_version(info.version.clone().into());
+            app.window.set_update_error(SharedString::new());
+            if let Some(tray) = &app.tray {
+                tray.set_update_available(&info.version);
+            }
+            *app.update_available.borrow_mut() = Some(info);
+        }
+        updater::Event::Failed(err) => {
+            app.window.set_update_busy(false);
+            let msg = if i18n::is_italian() {
+                format!("Aggiornamento non riuscito: {err}")
+            } else {
+                format!("Update failed: {err}")
+            };
+            app.window.set_update_error(msg.into());
+        }
+        updater::Event::ReadyToQuit => {
+            log!("[updater] closing to complete update");
+            let _ = slint::quit_event_loop();
+        }
+    }
+}
+
+fn install_update(app: &Rc<App>) {
+    if app.session.borrow().is_some() || app.window.get_update_busy() {
+        return;
+    }
+    let Some(info) = app.update_available.borrow().clone() else { return };
+    app.window.set_update_busy(true);
+    app.window.set_update_error(SharedString::new());
+    updater::install_in_background(info, |event| dispatch(Action::Update(event)));
 }
 
 /// One of the corner cards is shown: the others wait, so they never pile up
@@ -271,6 +328,7 @@ fn setup_main_window(window: &MainWindow, has_tray: bool) {
     window.on_pomodoro_clicked(|| with_app(toggle_pomodoro));
     window.on_pause_clicked(|| with_app(toggle_pause));
     window.on_auto_pomodoro_toggled(|| with_app(auto_pomodoro::toggle));
+    window.on_update_clicked(|| with_app(install_update));
 
     // The X hides the window in the notification area instead of quitting.
     // Without a tray icon there would be no way back, so then it quits.

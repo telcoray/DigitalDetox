@@ -344,6 +344,11 @@ export component MainWindow inherits Window {
     // Flipped by Rust after the window comes back from being minimized, see `backdrop` below
     in property <bool> repaint-flip;
 
+    // Self-updater banner (see updater.rs): shown when `update-version` is non-empty
+    in property <string> update-version;
+    in property <bool> update-busy;
+    in property <string> update-error;
+
     // Rust filters what is typed (digits only, max 3), updates the unlock time and starts the detox
     callback minutes-edited(string);
     callback start-clicked();
@@ -367,6 +372,7 @@ export component MainWindow inherits Window {
     callback join-code(string);
     callback cancel-pairing();
     callback unpair-clicked();
+    callback update-clicked();
 
     title: "Digital Detox";
     icon: @image-url("../assets/logo.svg");
@@ -408,6 +414,70 @@ export component MainWindow inherits Window {
                 current <=> root.tab;
                 accent: root.tab == 1 ? Theme.tomato : Theme.accent;
                 accent-soft: root.tab == 1 ? Theme.tomato-soft : Theme.accent-soft;
+            }
+
+            if root.update-version != "": VerticalLayout {
+                padding-top: 10px;
+
+                Rectangle {
+                    height: 36px;
+                    border-radius: 9px;
+                    border-width: 1px;
+                    border-color: root.update-error != "" ? Theme.error : Theme.accent;
+                    background: root.update-error != "" ? #E74C3C22 : Theme.accent-soft;
+
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 6px;
+                        spacing: 8px;
+
+                        Label {
+                            text: root.update-error != "" ? root.update-error
+                                : L.it ? "Nuova versione \{root.update-version}" : "Update \{root.update-version} available";
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: root.update-error != "" ? Theme.error : Theme.title;
+                            horizontal-alignment: left;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+
+                        Rectangle {
+                            y: 4px;
+                            height: 26px;
+                            min-width: 78px;
+                            border-radius: 6px;
+                            background: root.update-busy ? Theme.outline
+                                : update-touch.pressed ? Theme.accent-pressed
+                                : update-touch.has-hover ? Theme.accent-hover : Theme.accent;
+
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+
+                                Label {
+                                    y: -1px;
+                                    text: root.update-busy
+                                        ? (L.it ? "Scarico…" : "Updating…")
+                                        : (L.it ? "Aggiorna" : "Update");
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: Theme.text;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            update-touch := TouchArea {
+                                mouse-cursor: root.update-busy ? default : pointer;
+                                clicked => {
+                                    if !root.update-busy {
+                                        root.update-clicked();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             if root.tab == 0: VerticalLayout {
