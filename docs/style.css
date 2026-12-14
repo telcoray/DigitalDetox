@@ -500,6 +500,10 @@ h1 {
 .shot-caption {
   margin: 16px auto 0;
   max-width: 600px;
+  min-height: 3.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--muted);
   font-size: 0.95rem;
 }
