@@ -8,6 +8,10 @@ _Last updated: 2026-12-14_
 
 - Latest release: **v2.11.0** (2026-12-12), published on GitHub with installer, zip and signed
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
+- GitHub Pages landing page (`docs/`): static HTML/CSS/JS showcase with IT/EN auto-detection +
+  toggle, live Buteyko breathing preview, interactive screenshot switcher, and automatic latest
+  release download links via the GitHub API. Ready to enable under GitHub Settings → Pages
+  (`main` / `/docs`).
 - Italian UI on Windows and Android (after 2.10.0, not yet tested on real devices):
   - Windows (`src/i18n.rs`, Slint `global L`): follows Windows' display language automatically via
     `GetUserDefaultUILanguage()` (works both after the installer and in the portable zip). Italian

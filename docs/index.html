@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Detox — Take that break</title>
+  <meta name="description" content="A lightweight Windows and Android app that locks your screen for a set time, runs Pomodoro cycles, and syncs across your devices on the local network." />
+  <meta property="og:title" content="Digital Detox" />
+  <meta property="og:description" content="Lock your screen for a set time, run Pomodoro cycles, and sync across your devices — local-only, lightweight, open source." />
+  <meta property="og:image" content="assets/screenshots/lock-screen.png" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="nav-wrap">
+    <nav class="container nav">
+      <a class="brand" href="#top">
+        <img src="assets/logo.svg" alt="Digital Detox logo" width="28" height="28" />
+        <span>Digital Detox</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features" data-i18n="nav_features">Features</a>
+        <a href="#screenshots" data-i18n="nav_screenshots">Screenshots</a>
+        <a href="#sync" data-i18n="nav_sync">Sync &amp; Android</a>
+        <a href="#download" data-i18n="nav_download">Download</a>
+      </div>
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="it">IT</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <a class="btn btn-sm btn-outline" href="https://github.com/telcoray/DigitalDetox" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="hero-copy">
+        <div class="pill-row">
+          <span class="pill" id="version-badge">v2.11.0</span>
+          <span class="pill pill-muted" data-i18n="hero_pill">Windows 10/11 · Android 11+ · MIT</span>
+        </div>
+        <h1 data-i18n="hero_title">Lock your screen, so you actually take that break.</h1>
+        <p class="lead" data-i18n="hero_subtitle">
+          A calm, lightweight app for Windows and Android that covers all your monitors, runs Pomodoro cycles, and syncs across your devices on your local network — with no account, no cloud, and ~5 MB of memory.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#download" data-i18n="hero_cta_download">Download free</a>
+          <a class="btn btn-outline" href="https://github.com/telcoray/DigitalDetox" target="_blank" rel="noopener" data-i18n="hero_cta_github">View source on GitHub</a>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <strong>~5 MB</strong>
+            <span data-i18n="stat_ram">RAM usage</span>
+          </div>
+          <div class="stat">
+            <strong>~12 MB</strong>
+            <span data-i18n="stat_exe">Single executable</span>
+          </div>
+          <div class="stat">
+            <strong>0</strong>
+            <span data-i18n="stat_cloud">Accounts or telemetry</span>
+          </div>
+          <div class="stat">
+            <strong>MIT</strong>
+            <span data-i18n="stat_license">Open source</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="lock-preview">
+          <div class="lock-preview-head">
+            <span class="dot red"></span>
+            <span class="dot amber"></span>
+            <span class="dot green"></span>
+            <span class="lock-preview-title" data-i18n="preview_title">Time to Disconnect</span>
+          </div>
+          <div class="lock-preview-body">
+            <div class="breathing-wrap" aria-hidden="true">
+              <div class="ring ring-outer"></div>
+              <div class="ring ring-inner"></div>
+              <div class="ring-fill"></div>
+            </div>
+            <div class="preview-timer">24:58</div>
+            <div class="preview-phase" id="breath-label" data-i18n="breath_in">Breathe in…</div>
+            <div class="preview-bar"><span></span></div>
+            <p class="preview-quote" data-i18n="preview_quote">Take a deep breath. Relax your shoulders.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section id="features" class="section container">
+      <div class="section-head">
+        <h2 data-i18n="features_title">Designed to keep a commitment, calmly</h2>
+        <p data-i18n="features_sub">No gamification, no accounts, no bloat. Just the tools you need to step away from the screen.</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card">
+          <div class="card-accent blue"></div>
+          <h3 data-i18n="f1_title">Full-screen Detox</h3>
+          <p data-i18n="f1_body">Pick 1 to 999 minutes or a quick preset. Every monitor is covered, system shortcuts and taskbars are hidden, the screen dims gradually and wakes back up when time is up.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-accent red"></div>
+          <h3 data-i18n="f2_title">Pomodoro cycles</h3>
+          <p data-i18n="f2_body">Work freely, get a 1-minute corner warning, then lock automatically for your break. Choose 15/3, 25/5, 50/10 or custom rounds, and optionally start automatically each day.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-accent blue"></div>
+          <h3 data-i18n="f3_title">Set times &amp; 90-min break</h3>
+          <p data-i18n="f3_body">Schedule up to 4 recurring detoxes on chosen weekdays (with a 1-minute countdown to start now or skip), plus an optional gentle break offer after 90 minutes without a pause.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-accent green"></div>
+          <h3 data-i18n="f4_title">Breathing guide</h3>
+          <p data-i18n="f4_body">A steady visual circle on the lock screen guides Buteyko reduced breathing (2 s in, 3 s out, 4 s pause) before the display gently fades to black and powers off.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-accent blue"></div>
+          <h3 data-i18n="f5_title">Local-network Sync</h3>
+          <p data-i18n="f5_body">Pair your desktop, laptop, phone and tablet once with a 6-digit SPAKE2 code. Sessions and Pomodoro breaks lock all paired devices together — even across clock drift — with HMAC-signed LAN messages.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-accent muted"></div>
+          <h3 data-i18n="f6_title">Emergency exit, always there</h3>
+          <p data-i18n="f6_body">Press Ctrl+Shift+X three times on Windows (or hold the delayed exit on Android) if you genuinely need your device back. Phone calls remain reachable; exiting only unlocks that device.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Interactive Screenshot Showcase -->
+    <section id="screenshots" class="section container">
+      <div class="section-head">
+        <h2 data-i18n="shots_title">Clean, quiet interface</h2>
+        <p data-i18n="shots_sub">Lives quietly in your system tray on Windows and uses ~5 MB of RAM via Slint's software renderer.</p>
+      </div>
+
+      <div class="shot-tabs" role="tablist">
+        <button type="button" class="shot-tab active" data-shot="lock" data-i18n="shot_lock">Lock screen</button>
+        <button type="button" class="shot-tab" data-shot="detox" data-i18n="shot_detox">Detox</button>
+        <button type="button" class="shot-tab" data-shot="pomodoro" data-i18n="shot_pomodoro">Pomodoro</button>
+        <button type="button" class="shot-tab" data-shot="sync" data-i18n="shot_sync">Sync</button>
+      </div>
+
+      <div class="shot-stage">
+        <img id="shot-image" src="assets/screenshots/lock-screen.png" alt="Digital Detox lock screen" />
+        <p class="shot-caption" id="shot-caption" data-i18n="shot_lock_cap">Full-screen lock with breathing guide, countdown, progress bar and automatic screen dimming.</p>
+      </div>
+    </section>
+
+    <!-- Sync & Android -->
+    <section id="sync" class="section container">
+      <div class="split-card">
+        <div class="split-text">
+          <span class="eyebrow" data-i18n="sync_eyebrow">Windows + Android</span>
+          <h2 data-i18n="sync_title">One break across all your screens</h2>
+          <p data-i18n="sync_body">
+            Stepping away from your PC only to pick up your phone defeats the break. Pair your Windows PC, laptop, Android phone and tablet once over Wi-Fi: starting a detox or Pomodoro on one locks them all at the same instant.
+          </p>
+          <ul class="check-list">
+            <li data-i18n="sync_li1">Zero cloud servers or accounts: works strictly on your local network</li>
+            <li data-i18n="sync_li2">Encrypted pairing (SPAKE2) and HMAC-SHA256 signed state updates</li>
+            <li data-i18n="sync_li3">Android includes "Wait in the morning" (locks on first unlock after 05:00), Schedule &amp; Pomodoro</li>
+            <li data-i18n="sync_li4">Automatic English &amp; Italian UI following your system language</li>
+          </ul>
+        </div>
+        <div class="split-devices" aria-label="Paired devices">
+          <div class="device-row">
+            <span class="status-dot"></span>
+            <img src="assets/devices/desktop.svg" alt="" width="22" height="22" />
+            <span class="device-name">Desktop PC</span>
+            <span class="device-state">online</span>
+          </div>
+          <div class="device-row">
+            <span class="status-dot"></span>
+            <img src="assets/devices/laptop.svg" alt="" width="22" height="22" />
+            <span class="device-name">Laptop</span>
+            <span class="device-state">online</span>
+          </div>
+          <div class="device-row">
+            <span class="status-dot"></span>
+            <img src="assets/devices/phone.svg" alt="" width="22" height="22" />
+            <span class="device-name">Android Phone</span>
+            <span class="device-state">online</span>
+          </div>
+          <div class="device-row">
+            <span class="status-dot"></span>
+            <img src="assets/devices/tablet.svg" alt="" width="22" height="22" />
+            <span class="device-name">Android Tablet</span>
+            <span class="device-state">online</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section id="download" class="section container">
+      <div class="section-head">
+        <h2 data-i18n="dl_title">Download Digital Detox</h2>
+        <p data-i18n="dl_sub">Free, open source (MIT), no administrator rights required.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card dl-card featured">
+          <span class="dl-tag" data-i18n="dl_rec">Recommended</span>
+          <h3 data-i18n="dl_win_installer">Windows Installer</h3>
+          <p data-i18n="dl_win_installer_desc">Per-user setup with Start menu shortcut, optional autostart and clean uninstall. Windows 10/11 x64.</p>
+          <a id="dl-installer" class="btn btn-primary btn-block" href="https://github.com/telcoray/DigitalDetox/releases/latest" target="_blank" rel="noopener" data-i18n="dl_btn_installer">Download Installer (.exe)</a>
+        </div>
+
+        <div class="card dl-card">
+          <span class="dl-tag muted">Portable</span>
+          <h3 data-i18n="dl_win_zip">Windows Portable</h3>
+          <p data-i18n="dl_win_zip_desc">Single ~12 MB executable in a zip archive. Unzip anywhere and run — nothing to install.</p>
+          <a id="dl-zip" class="btn btn-outline btn-block" href="https://github.com/telcoray/DigitalDetox/releases/latest" target="_blank" rel="noopener" data-i18n="dl_btn_zip">Download Portable (.zip)</a>
+        </div>
+
+        <div class="card dl-card">
+          <span class="dl-tag muted">Android 11+</span>
+          <h3 data-i18n="dl_android">Android APK</h3>
+          <p data-i18n="dl_android_desc">ARM64 APK with Detox, Pomodoro, Schedule, Wait in the morning and LAN Sync. No Play Services.</p>
+          <a id="dl-apk" class="btn btn-outline btn-block" href="https://github.com/telcoray/DigitalDetox/releases/latest" target="_blank" rel="noopener" data-i18n="dl_btn_apk">Download APK (arm64)</a>
+        </div>
+      </div>
+
+      <div class="winget-box">
+        <span data-i18n="dl_winget_label">Or install via winget:</span>
+        <div class="code-row">
+          <code id="winget-cmd">winget install telcoray.DigitalDetox</code>
+          <button type="button" class="btn btn-sm btn-outline" id="copy-winget" data-i18n="copy">Copy</button>
+        </div>
+      </div>
+
+      <p class="footnote" data-i18n="dl_note">
+        Windows files are currently unsigned, so SmartScreen may show a warning on first launch (click More info → Run anyway). On Android 13+, the app guides you step by step through enabling restricted accessibility settings for sideloaded APKs.
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <div class="footer-left">
+      <img src="assets/logo.svg" alt="" width="20" height="20" />
+      <span>Digital Detox · <a href="https://github.com/telcoray/DigitalDetox/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></span>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/telcoray/DigitalDetox" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/telcoray/DigitalDetox/releases" target="_blank" rel="noopener" data-i18n="footer_releases">Releases</a>
+      <a href="https://github.com/telcoray/DigitalDetox/issues" target="_blank" rel="noopener" data-i18n="footer_issues">Issues</a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
