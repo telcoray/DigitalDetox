@@ -12,6 +12,11 @@ _Last updated: 2026-12-14_
   toggle, live Buteyko breathing preview, interactive screenshot switcher, and automatic latest
   release download links via the GitHub API. Ready to enable under GitHub Settings → Pages
   (`main` / `/docs`).
+- Windows lock-screen / standby respect during Pomodoro and detox (`src/power.rs`, `src/session.rs`,
+  `src/main.rs`): `power::wake_monitors()` now skips waking displays when Windows is on its
+  lock/sign-in screen (`!desktop_unlocked()`), `KeepSystemAwake` pauses `ES_SYSTEM_REQUIRED` while
+  locked so PCs/laptops can enter standby normally, and WMI brightness lowering / corner reminders
+  are skipped while locked. Not yet tested on real hardware.
 - Italian UI on Windows and Android (after 2.10.0, not yet tested on real devices):
   - Windows (`src/i18n.rs`, Slint `global L`): follows Windows' display language automatically via
     `GetUserDefaultUILanguage()` (works both after the installer and in the portable zip). Italian

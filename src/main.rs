@@ -480,7 +480,7 @@ fn pomodoro_tick(app: &Rc<App>) {
         let Some(run) = slot.as_mut() else { return };
         let event = run.tracker.tick(now);
         match event {
-            Some(pomodoro::Event::Remind) => {
+            Some(pomodoro::Event::Remind) if power::desktop_unlocked() => {
                 let minutes = run.tracker.plan().break_length(run.tracker.phase(now).round()).as_secs() / 60;
                 let message = if i18n::is_italian() {
                     format!("Salva il tuo lavoro: lo schermo si bloccherà per una pausa di {minutes} min.")
@@ -491,6 +491,7 @@ fn pomodoro_tick(app: &Rc<App>) {
                     .inspect_err(|e| log!("[pomodoro] couldn't show the reminder: {e}"))
                     .ok();
             }
+            Some(pomodoro::Event::Remind) => {}
             Some(pomodoro::Event::BreakDue(_)) => run.reminder = None,
             Some(pomodoro::Event::Finished) | None => {}
         }

@@ -75,8 +75,13 @@ pub fn turn_monitors_off(window: &slint::Window) {
     }
 }
 
-/// Switches the monitors back on, e.g. to show "Detox Complete!" at the end
+/// Switches the monitors back on, e.g. to show "Detox Complete!" at the end.
+/// Does nothing while Windows is on its lock/sign-in screen so a standby PC or laptop stays dark.
 pub fn wake_monitors() {
+    if !desktop_unlocked() {
+        log!("[power] desktop is locked, not waking monitors");
+        return;
+    }
     unsafe {
         // Tells Windows the display is needed right now
         SetThreadExecutionState(ES_DISPLAY_REQUIRED);
@@ -90,24 +95,35 @@ pub fn wake_monitors() {
     }
 }
 
-/// While this value lives, the PC doesn't go to sleep (the display is still allowed to turn off).
-pub struct KeepSystemAwake;
+/// While active, the PC doesn't go to sleep (the display is still allowed to turn off).
+/// Paused automatically while Windows is on its lock screen so the PC can still enter standby.
+pub struct KeepSystemAwake {
+    active: bool,
+}
 
 impl KeepSystemAwake {
-    pub fn new() -> Self {
-        unsafe {
-            SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED);
+    pub fn new(active: bool) -> Self {
+        let mut guard = Self { active: false };
+        guard.set_active(active);
+        guard
+    }
+
+    pub fn set_active(&mut self, active: bool) {
+        if self.active == active {
+            return;
         }
-        Self
+        self.active = active;
+        unsafe {
+            let flags = if active { ES_CONTINUOUS | ES_SYSTEM_REQUIRED } else { ES_CONTINUOUS };
+            SetThreadExecutionState(flags);
+        }
     }
 }
 
 impl Drop for KeepSystemAwake {
     fn drop(&mut self) {
         // Back to normal: the PC may sleep again according to the user's power settings
-        unsafe {
-            SetThreadExecutionState(ES_CONTINUOUS);
-        }
+        self.set_active(false);
     }
 }
 

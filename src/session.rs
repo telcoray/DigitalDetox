@@ -66,8 +66,8 @@ pub struct LockSession {
     _timer: Timer,
     // Blocks Win, Alt+Tab & co. for as long as the session lives
     _hook: Option<KeyboardHook>,
-    // The PC doesn't sleep during the detox, or the countdown would pause
-    _awake: KeepSystemAwake,
+    // The PC doesn't sleep during the detox while unlocked; paused on the Windows lock screen
+    _awake: Rc<RefCell<KeepSystemAwake>>,
     // No taskbar (nor Start button) to click during the detox. Shared with the timer, which
     // hides it again when Start brings it back.
     _taskbars: Rc<HiddenTaskbars>,
@@ -160,6 +160,8 @@ impl LockSession {
         let foreground = ForegroundGuard::default();
         let taskbars = Rc::new(HiddenTaskbars::hide());
         let timer_taskbars = taskbars.clone();
+        let awake = Rc::new(RefCell::new(KeepSystemAwake::new(power::desktop_unlocked())));
+        let timer_awake = awake.clone();
         // The monitors as they were last covered; None until the first tick
         let mut layout = None;
         timer.start(TimerMode::Repeated, Duration::from_millis(250), move || {
@@ -167,14 +169,18 @@ impl LockSession {
             if window.get_completed() {
                 return;
             }
-            // Start or another app may have taken the focus (see foreground.rs)
-            foreground.check(window.window());
-            follow_monitor_changes(&window, &mut timer_covers.borrow_mut(), &mut layout);
-            timer_taskbars.keep_hidden();
+            let unlocked = power::desktop_unlocked();
+            timer_awake.borrow_mut().set_active(unlocked);
+            if unlocked {
+                // Start or another app may have taken the focus (see foreground.rs)
+                foreground.check(window.window());
+                follow_monitor_changes(&window, &mut timer_covers.borrow_mut(), &mut layout);
+                timer_taskbars.keep_hidden();
+            }
             let covers = timer_covers.borrow();
             if update_display(&window, &covers, end, duration) {
                 complete_detox(&window, &covers, on_end.clone());
-            } else {
+            } else if unlocked {
                 let mut screen = screen.borrow_mut();
                 if let Some(shade) = screen.tick(window.window()) {
                     apply_shade(&window, &covers, shade);
@@ -184,13 +190,15 @@ impl LockSession {
         });
 
         // Right after the lock screen appears, gently dim it and lower the laptop's brightness:
-        // the first signal of "switching off"
+        // the first signal of "switching off" (skipped if Windows is on its lock screen)
         let weak = window.as_weak();
         let dim_covers = covers.clone();
         Timer::single_shot(Duration::from_millis(500), move || {
             if let Some(window) = weak.upgrade() {
                 apply_shade(&window, &dim_covers.borrow(), Shade { level: screen::DIM_LEVEL, fade: screen::DIM_FADE });
-                brightness::lower();
+                if power::desktop_unlocked() {
+                    brightness::lower();
+                }
             }
         });
 
@@ -217,7 +225,7 @@ impl LockSession {
             covers,
             _timer: timer,
             _hook: hook,
-            _awake: KeepSystemAwake::new(),
+            _awake: awake,
             _taskbars: taskbars,
         })
     }
