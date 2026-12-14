@@ -5,7 +5,8 @@
 <h1 align="center">Digital Detox</h1>
 
 <p align="center">
-  A small Windows app that locks your screen for a set amount of time, so you actually take that break.
+  A small Windows and Android app that locks your screen for a set amount of time, so you actually take that break.<br />
+  <a href="https://telcoray.github.io/DigitalDetox/">Website</a> · <a href="https://github.com/telcoray/DigitalDetox/releases">Download</a>
 </p>
 
 ---
@@ -115,9 +116,13 @@ Turn on **Start on its own each day**, above the button or in the tray menu, and
 
 ### Set times
 
+<img src="screenshots/schedule.png" alt="Schedule tab" width="320" align="right" />
+
 Open the **Schedule** tab, click **Add a time**, type the time (e.g. 13:00) and how many minutes, pick the days of the week, then click **Save**. On those days, a minute before that time, a card in the corner counts down: click **Start now** to lock right away, or **Skip** to let it go this time. Set times lock this PC only, and are skipped during a Pomodoro, which has breaks of its own.
 
 Further down in the same tab, **Break after 90 minutes** offers a 10-minute break after 90 minutes at the PC without a pause (stepping away for 5 minutes counts as one). Click **Take a break** to lock the screen, or **Later** to be asked again in 15 minutes.
+
+<br clear="right" />
 
 ### Sync with your other devices
 

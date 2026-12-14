@@ -4,11 +4,30 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Digital Detox — Take that break</title>
-  <meta name="description" content="A lightweight Windows and Android app that locks your screen for a set time, runs Pomodoro cycles, and syncs across your devices on the local network." />
-  <meta property="og:title" content="Digital Detox" />
-  <meta property="og:description" content="Lock your screen for a set time, run Pomodoro cycles, and sync across your devices — local-only, lightweight, open source." />
-  <meta property="og:image" content="assets/screenshots/lock-screen.png" />
+  <meta name="description" content="A calm, lightweight Windows and Android app that locks your screen for a set time, runs Pomodoro cycles, and syncs across your devices on the local network." />
+  <meta name="theme-color" content="#1A1A2E" />
+  <link rel="canonical" href="https://telcoray.github.io/DigitalDetox/" />
+
+  <!-- Open Graph (WhatsApp, Telegram, Discord, LinkedIn, iMessage) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Digital Detox" />
+  <meta property="og:url" content="https://telcoray.github.io/DigitalDetox/" />
+  <meta property="og:title" content="Digital Detox — Lock your screen, take that break" />
+  <meta property="og:description" content="Full-screen detox, Pomodoro cycles, and local LAN sync across Windows &amp; Android. ~5 MB RAM, no account, open source." />
+  <meta property="og:image" content="https://telcoray.github.io/DigitalDetox/assets/og-preview.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Digital Detox — Lock your screen, take that break." />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Digital Detox — Lock your screen, take that break" />
+  <meta name="twitter:description" content="Full-screen detox, Pomodoro cycles, and local LAN sync across Windows &amp; Android. ~5 MB RAM, no account, open source." />
+  <meta name="twitter:image" content="https://telcoray.github.io/DigitalDetox/assets/og-preview.png" />
+
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="apple-touch-icon" href="assets/logo.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -150,6 +169,7 @@
         <button type="button" class="shot-tab active" data-shot="lock" data-i18n="shot_lock">Lock screen</button>
         <button type="button" class="shot-tab" data-shot="detox" data-i18n="shot_detox">Detox</button>
         <button type="button" class="shot-tab" data-shot="pomodoro" data-i18n="shot_pomodoro">Pomodoro</button>
+        <button type="button" class="shot-tab" data-shot="schedule" data-i18n="shot_schedule">Schedule</button>
         <button type="button" class="shot-tab" data-shot="sync" data-i18n="shot_sync">Sync</button>
       </div>
 
