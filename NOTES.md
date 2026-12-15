@@ -6,7 +6,7 @@ _Last updated: 2026-12-15_
 
 ## Current state
 
-- Latest release: **v2.12.1** (2026-12-15), published on GitHub with installer, zip and signed
+- Latest release: **v2.12.2** (2026-12-15), published on GitHub with installer, zip and signed
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
 - Android "Break after 90 minutes" (Schedule tab, `BreakReminder.java`, `DetoxService.java`,
   `MainActivity.java`): off by default; after 90 min of continuous phone use (reset by 5 min with

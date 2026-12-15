@@ -100,22 +100,22 @@ export component ReminderWindow inherits Window {
                     alignment: center;
 
                     Rectangle {
-                        height: 22px;
+                        height: 24px;
                         border-radius: 6px;
                         border-width: 1px;
-                        border-color: Theme.accent;
+                        border-color: Theme.tomato;
                         background: transparent;
 
                         HorizontalLayout {
-                            padding-left: 8px;
-                            padding-right: 8px;
+                            padding-left: 9px;
+                            padding-right: 9px;
 
                             Label {
                                 y: -1px;
                                 text: root.badge;
-                                font-size: 12px;
+                                font-size: 14px;
                                 font-weight: 600;
-                                color: Theme.title;
+                                color: Theme.text;
                                 vertical-alignment: center;
                             }
                         }
