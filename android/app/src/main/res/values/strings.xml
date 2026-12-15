@@ -172,16 +172,16 @@
     <string name="emergency_morning_no_exit">No emergency exit during the morning lock</string>
     <string name="cannot_show_block">Cannot show block screen: %1$s</string>
     <string-array name="calm_messages">
-        <item>Take a deep breath. Relax your shoulders.</item>
-        <item>Your mind deserves this break.</item>
-        <item>Disconnect to reconnect with yourself.</item>
-        <item>Breathe in. Breathe out. Just be.</item>
-        <item>No notifications. No pressure. Just peace.</item>
-        <item>This time is yours alone.</item>
-        <item>Let your eyes rest. Let your mind wander.</item>
-        <item>You\'re doing great. Keep going.</item>
-        <item>The world can wait. You matter.</item>
-        <item>Find calm in the stillness.</item>
+        <item>Step away from the screen for a bit.</item>
+        <item>Stretch your legs and grab some water.</item>
+        <item>Look out the window and rest your eyes.</item>
+        <item>Nothing on the screen needs you right now.</item>
+        <item>Stand up, move around, shake off the chair.</item>
+        <item>Take a few minutes off. Everything will still be here.</item>
+        <item>Give your eyes and neck a break.</item>
+        <item>Good time for a coffee, tea, or a quick walk.</item>
+        <item>No tabs, no feeds, no notifications for a while.</item>
+        <item>A short break now saves an hour of fatigue later.</item>
     </string-array>
 
     <!-- Service & notifications -->

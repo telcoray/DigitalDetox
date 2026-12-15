@@ -20,29 +20,29 @@ use crate::screen::{self, ScreenControl, Shade};
 use crate::{CoverWindow, L, LockWindow};
 
 const MESSAGES_EN: [&str; 10] = [
-    "Take a deep breath. Relax your shoulders.",
-    "Your mind deserves this break.",
-    "Disconnect to reconnect with yourself.",
-    "Breathe in. Breathe out. Just be.",
-    "No notifications. No pressure. Just peace.",
-    "This time is yours alone.",
-    "Let your eyes rest. Let your mind wander.",
-    "You're doing great. Keep going.",
-    "The world can wait. You matter.",
-    "Find calm in the stillness.",
+    "Step away from the screen for a bit.",
+    "Stretch your legs and grab some water.",
+    "Look out the window and rest your eyes.",
+    "Nothing on the screen needs you right now.",
+    "Stand up, move around, shake off the chair.",
+    "Take a few minutes off. Everything will still be here.",
+    "Give your eyes and neck a break.",
+    "Good time for a coffee, tea, or a quick walk.",
+    "No tabs, no feeds, no notifications for a while.",
+    "A short break now saves an hour of fatigue later.",
 ];
 
 const MESSAGES_IT: [&str; 10] = [
-    "Fai un respiro profondo. Rilassa le spalle.",
-    "La tua mente merita questa pausa.",
-    "Stacca per riconnetterti con te stesso.",
-    "Inspira. Espira. Resta presente.",
-    "Niente notifiche. Niente fretta. Solo calma.",
-    "Questo tempo è solo tuo.",
-    "Riposa gli occhi. Lascia vagare i pensieri.",
-    "Stai andando alla grande. Continua così.",
-    "Il mondo può aspettare. Tu conti.",
-    "Trova la calma nel silenzio.",
+    "Allontanati dallo schermo per un po'.",
+    "Sgranchisciti le gambe e bevi un bicchiere d'acqua.",
+    "Guarda fuori dalla finestra e riposa gli occhi.",
+    "Niente sullo schermo ha bisogno di te adesso.",
+    "Alzati dalla sedia e muoviti un paio di minuti.",
+    "Prenditi qualche minuto. Tutto il resto può aspettare.",
+    "Dai una pausa a occhi, collo e spalle.",
+    "Ottimo momento per un caffè, un tè o due passi.",
+    "Niente schede, feed o notifiche per un po'.",
+    "Una pausa breve adesso vale un'ora di lucidità dopo.",
 ];
 
 /// A detox chosen by the user, or a break of the Pomodoro mode: same lock screen, other words

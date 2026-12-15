@@ -172,16 +172,16 @@
     <string name="emergency_morning_no_exit">Nessuna uscita di emergenza durante il blocco del mattino</string>
     <string name="cannot_show_block">Impossibile mostrare la schermata di blocco: %1$s</string>
     <string-array name="calm_messages">
-        <item>Fai un respiro profondo. Rilassa le spalle.</item>
-        <item>La tua mente merita questa pausa.</item>
-        <item>Stacca per riconnetterti con te stesso.</item>
-        <item>Inspira. Espira. Resta presente.</item>
-        <item>Niente notifiche. Niente fretta. Solo calma.</item>
-        <item>Questo tempo è solo tuo.</item>
-        <item>Riposa gli occhi. Lascia vagare i pensieri.</item>
-        <item>Stai andando alla grande. Continua così.</item>
-        <item>Il mondo può aspettare. Tu conti.</item>
-        <item>Trova la calma nel silenzio.</item>
+        <item>Allontanati dallo schermo per un po\'.</item>
+        <item>Sgranchisciti le gambe e bevi un bicchiere d\'acqua.</item>
+        <item>Guarda fuori dalla finestra e riposa gli occhi.</item>
+        <item>Niente sullo schermo ha bisogno di te adesso.</item>
+        <item>Alzati dalla sedia e muoviti un paio di minuti.</item>
+        <item>Prenditi qualche minuto. Tutto il resto può aspettare.</item>
+        <item>Dai una pausa a occhi, collo e spalle.</item>
+        <item>Ottimo momento per un caffè, un tè o due passi.</item>
+        <item>Niente schede, feed o notifiche per un po\'.</item>
+        <item>Una pausa breve adesso vale un\'ora di lucidità dopo.</item>
     </string-array>
 
     <!-- Service & notifications -->
