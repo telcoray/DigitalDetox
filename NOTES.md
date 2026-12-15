@@ -6,7 +6,7 @@ _Last updated: 2026-12-15_
 
 ## Current state
 
-- Latest release: **v2.12.2** (2026-12-15), published on GitHub with installer, zip and signed
+- Latest release: **v2.12.3** (2026-12-15), published on GitHub with installer, zip and signed
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
 - Manual local-only detox option (Windows & Android, `ui/main_window.slint`, `src/sharing.rs`,
   `src/main.rs`, `DetoxService.java`, `MainActivity.java`): when Sync is enabled and at least one
