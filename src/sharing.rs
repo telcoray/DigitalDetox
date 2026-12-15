@@ -360,10 +360,15 @@ pub fn update_view(app: &App) {
         .collect();
     let has_group = config.group().is_some();
     let paired = has_group && !devices.is_empty();
+    let any_online = config.enabled && devices.iter().any(|d| d.online);
     let window = &app.window;
     window.set_sync_paired(paired);
     window.set_sync_has_group(has_group);
     window.set_sync_enabled(config.enabled);
+    window.set_sync_has_online(any_online);
+    if !any_online {
+        window.set_detox_local_only(false);
+    }
     window.set_sync_devices(ModelRc::new(VecModel::from(devices)));
     if let Some(tray) = &app.tray {
         tray.set_sync(paired, config.enabled);

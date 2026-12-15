@@ -52,6 +52,8 @@
     <string name="unlocks_at">Sblocco alle %1$s</string>
     <string name="enter_minutes_error">Inserisci 1–999 minuti</string>
     <string name="confirm_block_phone">Bloccare questo telefono per %1$d minuti?</string>
+    <string name="confirm_block_phone_only">Bloccare solo questo telefono per %1$d minuti?</string>
+    <string name="only_this_device">Solo su questo dispositivo</string>
 
     <!-- Wait in the morning -->
     <string name="morning_title">Aspetta al mattino</string>

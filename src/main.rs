@@ -318,7 +318,14 @@ fn setup_main_window(window: &MainWindow, has_tray: bool) {
                 );
             }
             match parse_minutes(&app.window) {
-                Some(minutes) => start_detox(app, Duration::from_secs(minutes * 60)),
+                Some(minutes) => {
+                    let duration = Duration::from_secs(minutes * 60);
+                    if app.window.get_sync_has_online() && app.window.get_detox_local_only() {
+                        start_lock(app, duration, SessionKind::Detox);
+                    } else {
+                        start_detox(app, duration);
+                    }
+                }
                 None => app.window.set_error_text(
                     i18n::pick("Enter a number of minutes (1 or more)", "Inserisci un numero di minuti (almeno 1)").into(),
                 ),

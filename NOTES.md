@@ -8,6 +8,11 @@ _Last updated: 2026-12-15_
 
 - Latest release: **v2.12.2** (2026-12-15), published on GitHub with installer, zip and signed
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
+- Manual local-only detox option (Windows & Android, `ui/main_window.slint`, `src/sharing.rs`,
+  `src/main.rs`, `DetoxService.java`, `MainActivity.java`): when Sync is enabled and at least one
+  paired device is online, the Detox tab shows an "Only on this device" switch (off by default) so
+  a manual detox can lock only the current device without syncing to paired peers. Not yet tested on
+  real devices.
 - Android "Break after 90 minutes" (Schedule tab, `BreakReminder.java`, `DetoxService.java`,
   `MainActivity.java`): off by default; after 90 min of continuous phone use (reset by 5 min with
   screen off/locked), shows a notification offering a 10-minute break on this phone only

@@ -52,6 +52,8 @@
     <string name="unlocks_at">Unlocks at %1$s</string>
     <string name="enter_minutes_error">Enter 1–999 minutes</string>
     <string name="confirm_block_phone">Block this phone for %1$d minutes?</string>
+    <string name="confirm_block_phone_only">Block only this phone for %1$d minutes?</string>
+    <string name="only_this_device">Only on this device</string>
 
     <!-- Wait in the morning -->
     <string name="morning_title">Wait in the morning</string>

@@ -49,7 +49,8 @@ public final class MainActivity extends Activity {
     private TextView access, unlock, countdown, phase, rounds, peers, pairingCode, syncStatus;
     private Button pause, stop, startPomodoro, sync, changeTimes, fromButton, strictWindowButton;
     private TextView planSummary, dailyHint, strictExitsLeft;
-    private LinearLayout planEditor, blockingBanner, updateBanner;
+    private LinearLayout planEditor, blockingBanner, updateBanner, localOnlyRow;
+    private android.widget.Switch localOnlySwitch;
     private TextView updateText;
     private Button updateButton;
     private Updater.Info availableUpdate;
@@ -227,6 +228,13 @@ public final class MainActivity extends Activity {
         unlock = label("", 15, MUTED);
         unlock.setGravity(Gravity.CENTER);
         add(card, unlock, 12);
+        localOnlyRow = row();
+        localOnlyRow.setGravity(Gravity.CENTER_VERTICAL);
+        localOnlyRow.addView(label(getString(R.string.only_this_device), 15, MUTED), new LinearLayout.LayoutParams(0, -2, 1));
+        localOnlySwitch = new android.widget.Switch(this);
+        localOnlyRow.addView(localOnlySwitch);
+        localOnlyRow.setVisibility(View.GONE);
+        add(card, localOnlyRow, 12);
         minutes.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
@@ -745,8 +753,17 @@ public final class MainActivity extends Activity {
             chooseStrictWindow(this::startDetox);
             return;
         }
-        confirm(getString(R.string.confirm_block_phone, value), getString(R.string.start),
-            () -> publish(DetoxService.obj("kind", "detox", "ends_at", Session.now() + value * 60000L)));
+        DetoxService s = service();
+        boolean localOnly = s != null && s.hasOnlinePeers() && localOnlySwitch != null && localOnlySwitch.isChecked();
+        int prompt = localOnly ? R.string.confirm_block_phone_only : R.string.confirm_block_phone;
+        confirm(getString(prompt, value), getString(R.string.start), () -> {
+            JSONObject detox = DetoxService.obj("kind", "detox", "ends_at", Session.now() + value * 60000L);
+            if (localOnly) {
+                if (ready()) service().publishLocal(detox);
+            } else {
+                publish(detox);
+            }
+        });
     }
 
     private int duration() {
@@ -969,12 +986,22 @@ public final class MainActivity extends Activity {
             updateUnlock();
             updateStrictCard();
             DetoxService s = service();
-            if (s != null) refreshSession(s);
+            if (s != null) {
+                refreshSession(s);
+            } else if (localOnlyRow != null) {
+                localOnlyRow.setVisibility(View.GONE);
+                if (localOnlySwitch != null) localOnlySwitch.setChecked(false);
+            }
             handler.postDelayed(this, 1000);
         }
     };
 
     private void refreshSession(DetoxService s) {
+        boolean onlinePeers = s.hasOnlinePeers();
+        if (localOnlyRow != null) {
+            localOnlyRow.setVisibility(onlinePeers ? View.VISIBLE : View.GONE);
+            if (!onlinePeers && localOnlySwitch != null) localOnlySwitch.setChecked(false);
+        }
         boolean running = "pomodoro".equals(s.shared.optString("kind"));
         boolean paused = running && s.shared.has("paused_at");
         Session.Phase current = Session.phase(s.shared, Session.now());

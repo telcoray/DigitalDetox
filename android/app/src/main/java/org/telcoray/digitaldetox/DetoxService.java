@@ -88,6 +88,7 @@ public final class DetoxService extends Service {
   getSystemService(NotificationManager.class).notify(1,notification(locked()?getString(R.string.notif_detox,Session.time(remaining())):shared.optString("kind").equals("pomodoro")?getString(R.string.notif_pomodoro,Session.time(p.remaining())):syncEnabled?getString(R.string.notif_sync_enabled):getString(R.string.notif_ready)));
  }catch(Exception e){status=e.getMessage();}handler.postDelayed(this,1000);}};
  boolean locked(){return lockUntil>SystemClock.elapsedRealtime();}long remaining(){return Math.max(0,lockUntil-SystemClock.elapsedRealtime());}
+ boolean hasOnlinePeers(){if(!syncEnabled)return false;long now=SystemClock.elapsedRealtime();for(Long t:seen.values())if(t!=null&&now-t<10000L)return true;return false;}
  boolean noExitLock(){return locked()&&shared.optBoolean("no_exit",false);}
  private String localizePairingError(String msg){
   return switch(msg){

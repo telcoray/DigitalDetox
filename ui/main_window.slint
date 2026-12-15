@@ -334,6 +334,8 @@ export component MainWindow inherits Window {
     in property <bool> sync-paired;        // at least one paired device
     in property <bool> sync-has-group;     // paired, or waiting for a first device
     in property <bool> sync-enabled;
+    in property <bool> sync-has-online;
+    in-out property <bool> detox-local-only: false;
     in property <[SyncDevice]> sync-devices;
     // 0 = device list, 1 = showing a code, 2 = typing a code, 3 = looking for the other device
     in property <int> pairing-mode;
@@ -543,6 +545,35 @@ export component MainWindow inherits Window {
                         text: root.error-text != "" ? root.error-text : root.unlock-text;
                         font-size: 14px;
                         color: root.error-text != "" ? Theme.error : Theme.faint;
+                    }
+                }
+
+                if root.sync-has-online: Rectangle {
+                    height: 40px;
+
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 10px;
+
+                        Label {
+                            text: L.it ? "Solo su questo dispositivo" : "Only on this device";
+                            font-size: 14px;
+                            color: local-only-touch.has-hover ? Theme.title : Theme.muted;
+                            vertical-alignment: center;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            Switch {
+                                checked: root.detox-local-only;
+                            }
+                        }
+                    }
+
+                    local-only-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.detox-local-only = !root.detox-local-only; }
                     }
                 }
 
