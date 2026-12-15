@@ -30,7 +30,7 @@
         "Work with the PC free, get a 1-minute warning in the corner, then the screen locks for the break. Presets for 15/3, 25/5 and 50/10, or custom times. Can start on its own each day.",
       f3_title: "Scheduled locks",
       f3_body:
-        "Set up to 4 recurring locks on chosen weekdays (with a 1-minute warning to start early or skip). There's also an optional 10-minute break reminder after 90 minutes at the PC.",
+        "Set up to 4 recurring locks on chosen weekdays (with a 1-minute warning to start early or skip). There's also an optional 10-minute break reminder after 90 minutes of continuous use.",
       f4_title: "Breathing circle",
       f4_body:
         "The lock screen has a circle paced to Buteyko reduced breathing (2 s in, 3 s out, 4 s pause). After a few minutes of idle time the screen goes black and the monitor turns off.",
@@ -122,7 +122,7 @@
         "Lavori col PC libero, ricevi un avviso 1 minuto prima nell'angolo e poi lo schermo si blocca per la pausa. Preset 15/3, 25/5 e 50/10 o tempi a scelta. Può partire da solo ogni giorno.",
       f3_title: "Orari fissi",
       f3_body:
-        "Imposta fino a 4 blocchi ricorrenti nei giorni che vuoi (con 1 minuto di preavviso per avviare subito o saltare). C'è anche un promemoria opzionale di 10 minuti dopo 90 minuti al PC.",
+        "Imposta fino a 4 blocchi ricorrenti nei giorni che vuoi (con 1 minuto di preavviso per avviare subito o saltare). C'è anche un promemoria opzionale di 10 minuti dopo 90 minuti di uso continuato.",
       f4_title: "Guida alla respirazione",
       f4_body:
         "Sulla schermata di blocco un cerchio segue il ritmo della respirazione ridotta Buteyko (2 s inspira, 3 s espira, 4 s pausa). Dopo qualche minuto di inattività lo schermo diventa nero e si spegne.",
