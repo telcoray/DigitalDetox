@@ -105,6 +105,8 @@
     <string name="field_minutes">Minuti</string>
     <string name="field_days">Giorni</string>
     <string name="pick_one_day_error">Scegli almeno un giorno</string>
+    <string name="break_reminder_title">Pausa dopo 90 minuti</string>
+    <string name="break_reminder_desc">Dopo 90 minuti al telefono senza una pausa di 5 minuti, una notifica propone 10 minuti di pausa, solo su questo telefono.</string>
 
     <!-- Sync tab -->
     <string name="sync_title">Blocca i dispositivi insieme</string>
@@ -192,9 +194,13 @@
     <string name="notif_schedule_body">Blocco tra %1$d s, per %2$d minuti.</string>
     <string name="notif_daily_title">Pomodoro in avvio</string>
     <string name="notif_daily_body">Parte tra %1$d s, solo su questo telefono.</string>
+    <string name="notif_break_title">%1$s al telefono</string>
+    <string name="notif_break_body">È ora di una pausa di %1$d minuti?</string>
     <string name="action_start_now">Avvia ora</string>
     <string name="action_skip">Salta</string>
     <string name="action_not_today">Non oggi</string>
+    <string name="action_take_break">Fai una pausa</string>
+    <string name="action_later">Più tardi</string>
     <string name="sync_unavailable">Sync non disponibile: %1$s</string>
     <string name="pairing_needs_setup">Abbinamento da riconfigurare: %1$s</string>
     <string name="paired_with">Abbinato a %1$s</string>

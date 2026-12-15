@@ -2,12 +2,17 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-15_
 
 ## Current state
 
 - Latest release: **v2.12.0** (2026-12-14), published on GitHub with installer, zip and signed
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
+- Android "Break after 90 minutes" (Schedule tab, `BreakReminder.java`, `DetoxService.java`,
+  `MainActivity.java`): off by default; after 90 min of continuous phone use (reset by 5 min with
+  screen off/locked), shows a notification offering a 10-minute break on this phone only
+  (`publishLocal`), with "Take a break" / "Later" (snooze 15 min). Covered by `BreakReminderTest`;
+  not yet tested on real devices.
 - GitHub Pages landing page (`docs/`): static HTML/CSS/JS showcase with IT/EN auto-detection +
   toggle, live Buteyko breathing preview, interactive screenshot switcher, and automatic latest
   release download links via the GitHub API. Ready to enable under GitHub Settings → Pages

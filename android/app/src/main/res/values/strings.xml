@@ -105,6 +105,8 @@
     <string name="field_minutes">Minutes</string>
     <string name="field_days">Days</string>
     <string name="pick_one_day_error">Pick at least one day</string>
+    <string name="break_reminder_title">Break after 90 minutes</string>
+    <string name="break_reminder_desc">After 90 minutes on the phone without a 5-minute pause, a notification offers a 10-minute break, on this phone only.</string>
 
     <!-- Sync tab -->
     <string name="sync_title">Lock your devices together</string>
@@ -192,9 +194,13 @@
     <string name="notif_schedule_body">Locks in %1$d s, for %2$d minutes.</string>
     <string name="notif_daily_title">Pomodoro starting</string>
     <string name="notif_daily_body">Starts in %1$d s, on this phone only.</string>
+    <string name="notif_break_title">%1$s on the phone</string>
+    <string name="notif_break_body">Time for a %1$d-minute break?</string>
     <string name="action_start_now">Start now</string>
     <string name="action_skip">Skip</string>
     <string name="action_not_today">Not today</string>
+    <string name="action_take_break">Take a break</string>
+    <string name="action_later">Later</string>
     <string name="sync_unavailable">Sync unavailable: %1$s</string>
     <string name="pairing_needs_setup">Pairing needs setup again: %1$s</string>
     <string name="paired_with">Paired with %1$s</string>

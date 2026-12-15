@@ -508,6 +508,21 @@ public final class MainActivity extends Activity {
         add(page, addTime, 18);
         add(page, label(getString(R.string.schedule_hint), 14, MUTED), 14);
         updateSchedule();
+
+        // "Break after 90 minutes", like Windows' Schedule tab (see BreakReminder)
+        LinearLayout breakCard = card(page);
+        LinearLayout breakRow = row();
+        breakRow.addView(label(getString(R.string.break_reminder_title), 16, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+        android.widget.Switch breakSwitch = new android.widget.Switch(this);
+        breakSwitch.setChecked(BreakReminder.on(this));
+        breakSwitch.setOnCheckedChangeListener((v, checked) -> {
+            BreakReminder.setOn(this, checked);
+            DetoxService s = service();
+            if (s != null) s.resetBreakReminder();
+        });
+        breakRow.addView(breakSwitch);
+        add(breakCard, breakRow, 0);
+        add(breakCard, label(getString(R.string.break_reminder_desc), 14, MUTED), 10);
         return page;
     }
 

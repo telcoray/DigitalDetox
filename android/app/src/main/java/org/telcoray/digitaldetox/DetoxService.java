@@ -27,9 +27,12 @@ public final class DetoxService extends Service {
  JSONArray exits=new JSONArray();
  // While the daily Pomodoro's notification counts down (elapsedRealtime), else 0
  long offerUntil;
- static final String START_DAILY="start_daily", NOT_TODAY="not_today", START_SET_TIME="start_set_time", SKIP_SET_TIME="skip_set_time";
+ static final String START_DAILY="start_daily", NOT_TODAY="not_today", START_SET_TIME="start_set_time", SKIP_SET_TIME="skip_set_time", TAKE_BREAK="take_break", LATER_BREAK="later_break";
  // The set time (Schedule tab) whose warning is showing, else null
  Schedule.Due setTime;
+ // "Break after 90 minutes" (Schedule tab), see BreakReminder
+ final BreakReminder.Tracker breakTracker=new BreakReminder.Tracker();
+ boolean breakOffered;
  final Map<String,String> peers=new LinkedHashMap<>();final Map<String,String> forms=new HashMap<>();final Map<String,Long> seen=new HashMap<>();
  WifiManager.MulticastLock multicast;
  ConnectivityManager.NetworkCallback networkCallback;
@@ -79,7 +82,7 @@ public final class DetoxService extends Service {
   // A Pomodoro with a set number of rounds is over: back to idle, like the device that started it
   if(lockUntil==0&&p.key().equals("done")){update(obj("kind","idle"));p=Session.phase(shared,now);}
   // The lock itself begins further down; meanwhile nothing else may start
-  if(!checkMorning()){checkDaily();checkSchedule();}
+  if(!checkMorning()){checkDaily();checkSchedule();checkBreakReminder();}
   if(lockUntil==0&&p.locked()&&!p.key().equals(escaped)&&p.remaining()>=5000&&BlockService.instance!=null){lockKey=p.key();wallEnd=now+Math.min(p.remaining(),999*60000L);lockUntil=SystemClock.elapsedRealtime()+(wallEnd-now);save();}
   if(BlockService.instance!=null)BlockService.instance.refresh();
   getSystemService(NotificationManager.class).notify(1,notification(locked()?getString(R.string.notif_detox,Session.time(remaining())):shared.optString("kind").equals("pomodoro")?getString(R.string.notif_pomodoro,Session.time(p.remaining())):syncEnabled?getString(R.string.notif_sync_enabled):getString(R.string.notif_ready)));
@@ -123,7 +126,38 @@ public final class DetoxService extends Service {
  void unpair(){if(locked())return;setSync(false);rpc(obj("op","cancel"));rpc(obj("op","group","group",JSONObject.NULL));Vault.clear(this);peers.clear();forms.clear();code="";status=getString(R.string.unpaired);}
  @Override public int onStartCommand(Intent i,int f,int id){String a=i==null?null:i.getAction();if(START_DAILY.equals(a)){if(offerUntil>0)startDaily();}else if(NOT_TODAY.equals(a))cancelOffer();
   else if(START_SET_TIME.equals(a)){if(setTime!=null)startSetTime(setTime);}else if(SKIP_SET_TIME.equals(a)){if(setTime!=null)handled(setTime);}
+  else if(TAKE_BREAK.equals(a))takeBreak();else if(LATER_BREAK.equals(a))laterBreak();
   return START_STICKY;}
+
+ // "Break after 90 minutes" (Schedule tab): offers a 10-minute local break after 90 min of continuous use
+ void checkBreakReminder(){
+  PowerManager power=getSystemService(PowerManager.class);KeyguardManager keyguard=getSystemService(KeyguardManager.class);
+  boolean active=power.isInteractive()&&!keyguard.isKeyguardLocked();
+  long used=breakTracker.evaluate(System.currentTimeMillis(),BreakReminder.on(this),active,locked()||running(),setTime!=null||offerUntil>0);
+  if(used==0){if(breakOffered)clearBreakOffer();return;}
+  if(breakOffered)return;
+  breakOffered=true;
+  PendingIntent take=PendingIntent.getService(this,5,new Intent(this,DetoxService.class).setAction(TAKE_BREAK),PendingIntent.FLAG_IMMUTABLE);
+  PendingIntent later=PendingIntent.getService(this,6,new Intent(this,DetoxService.class).setAction(LATER_BREAK),PendingIntent.FLAG_IMMUTABLE);
+  PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
+  getSystemService(NotificationManager.class).notify(4,new Notification.Builder(this,"daily").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+   .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC)
+   .setContentTitle(getString(R.string.notif_break_title,BreakReminder.hoursAndMinutes(used)))
+   .setContentText(getString(R.string.notif_break_body,BreakReminder.BREAK/60000L)).setContentIntent(open)
+   .setOnlyAlertOnce(true).addAction(new Notification.Action.Builder(null,getString(R.string.action_take_break),take).build())
+   .addAction(new Notification.Action.Builder(null,getString(R.string.action_later),later).build()).build());
+ }
+ void clearBreakOffer(){breakOffered=false;getSystemService(NotificationManager.class).cancel(4);}
+ void resetBreakReminder(){breakTracker.reset();clearBreakOffer();}
+ void takeBreak(){
+  resetBreakReminder();
+  if(locked()||running()||BlockService.instance==null)return;
+  publishLocal(obj("kind","detox","ends_at",Session.now()+BreakReminder.BREAK));
+ }
+ void laterBreak(){
+  clearBreakOffer();
+  breakTracker.snooze(System.currentTimeMillis());
+ }
 
  // The Schedule tab: a notification a minute before a set time, then this phone locks (this
  // phone only, like on Windows). Skipped during a detox or a Pomodoro, which has breaks of its own.
