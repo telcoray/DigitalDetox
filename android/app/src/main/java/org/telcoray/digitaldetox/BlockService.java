@@ -36,7 +36,7 @@ import java.time.LocalDateTime;
  */
 public final class BlockService extends AccessibilityService {
     static BlockService instance;
-    private static final int BG = 0xff1a1a2e, EDGE = 0xff34495e, WHITE = 0xffecf0f1, MUTED = 0xffadbcc4, BLUE = 0xff3498db, RED = 0xffed1d25;
+    private static final int BG = 0xff1a1a2e, EDGE = 0xff34495e, WHITE = 0xffecf0f1, MUTED = 0xffc5d0dc, BLUE = 0xff3498db, RED = 0xffed1d25;
     private static final int REVEAL_TAPS = 5;
     private static final long REVEAL_WINDOW_MS = 3000L;
     private static final long REVEAL_IDLE_MS = 20_000L;

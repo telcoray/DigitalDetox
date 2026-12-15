@@ -36,7 +36,7 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private static final int BG = 0xff1a1a2e, PANEL = 0xff242437, EDGE = 0xff34495e;
-    private static final int WHITE = 0xffecf0f1, MUTED = 0xffadbcc4, BLUE = 0xff3498db;
+    private static final int WHITE = 0xffecf0f1, MUTED = 0xffc5d0dc, BLUE = 0xff3498db;
     private static final int RED = 0xffed1d25, GREEN = 0xff90ee90;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<LinearLayout> pages = new ArrayList<>();
