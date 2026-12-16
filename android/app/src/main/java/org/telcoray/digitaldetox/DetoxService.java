@@ -81,9 +81,13 @@ public final class DetoxService extends Service {
   NetworkCapabilities caps=active==null?null:cm.getNetworkCapabilities(active);
   return caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
  }
+ boolean wifiEnabled(){
+  WifiManager w=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);
+  return w!=null&&w.isWifiEnabled();
+ }
  void checkWifiDrop(){
   boolean remotePomodoro=!local&&running()&&!device.equals(author);
-  if(wifiDrop.shouldDrop(SystemClock.elapsedRealtime(),wifiConnected(),remotePomodoro,locked())){
+  if(wifiDrop.shouldDrop(SystemClock.elapsedRealtime(),wifiEnabled(),wifiConnected(),remotePomodoro,locked())){
    shared=obj("kind","idle");pending=null;version=0;author="0";local=false;escaped="";
    save();send(shared);
   }

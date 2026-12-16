@@ -10,10 +10,11 @@ _Last updated: 2026-12-16_
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
 - Android Wi-Fi drop for remote Pomodoro (`WifiDropPolicy.java`, `DetoxService.java`): when a
   phone/tablet is following a Pomodoro started on another device (`!local && !device.equals(author)`)
-  and loses its Wi-Fi connection (even with Wi-Fi still toggled on in Settings, e.g. leaving home
-  onto mobile data) for 60 s, it stops following it locally (`shared = idle`, `version = 0`) without
-  stopping the PC's Pomodoro and without interrupting an active lock; re-syncs automatically when
-  returning to the Wi-Fi. Covered by `WifiDropPolicyTest`; not yet tested on real devices.
+  and loses its Wi-Fi connection while Wi-Fi is still enabled in Settings (`isWifiEnabled()`, so
+  toggling Wi-Fi off or airplane mode can't be used as a bypass) for 60 s, it stops following it
+  locally (`shared = idle`, `version = 0`) without stopping the PC's Pomodoro and without
+  interrupting an active lock; re-syncs automatically when returning to the Wi-Fi. Covered by
+  `WifiDropPolicyTest`; not yet tested on real devices.
 - Manual local-only detox option (Windows & Android, `ui/main_window.slint`, `src/sharing.rs`,
   `src/main.rs`, `DetoxService.java`, `MainActivity.java`): when Sync is enabled and at least one
   paired device is online, the Detox tab shows an "Only on this device" switch (off by default) so

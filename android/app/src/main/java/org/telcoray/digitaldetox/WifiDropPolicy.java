@@ -10,11 +10,12 @@ final class WifiDropPolicy {
     private long offlineSince = -1L;
 
     /**
-     * Returns true once the phone has been without a Wi-Fi connection for at least {@link #GRACE_MS}
-     * while following a remote Pomodoro and not currently locked.
+     * Returns true once the phone has been without a Wi-Fi connection (while the Wi-Fi radio is
+     * still turned on in Settings, i.e. out of router range rather than manually toggled off) for
+     * at least {@link #GRACE_MS} while following a remote Pomodoro and not currently locked.
      */
-    boolean shouldDrop(long nowMs, boolean wifiConnected, boolean remotePomodoro, boolean locked) {
-        if (!remotePomodoro || wifiConnected) {
+    boolean shouldDrop(long nowMs, boolean wifiEnabled, boolean wifiConnected, boolean remotePomodoro, boolean locked) {
+        if (!remotePomodoro || wifiConnected || !wifiEnabled) {
             offlineSince = -1L;
             return false;
         }
