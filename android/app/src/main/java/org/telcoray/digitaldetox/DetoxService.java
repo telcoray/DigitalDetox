@@ -33,6 +33,9 @@ public final class DetoxService extends Service {
  // "Break after 90 minutes" (Schedule tab), see BreakReminder
  final BreakReminder.Tracker breakTracker=new BreakReminder.Tracker();
  boolean breakOffered;
+ // Drops a remote Pomodoro after 60 s off Wi-Fi (e.g. leaving home onto mobile data)
+ final WifiDropPolicy wifiDrop=new WifiDropPolicy();
+ final Set<Network> wifiNetworks=new HashSet<>();
  final Map<String,String> peers=new LinkedHashMap<>();final Map<String,String> forms=new HashMap<>();final Map<String,Long> seen=new HashMap<>();
  WifiManager.MulticastLock multicast;
  ConnectivityManager.NetworkCallback networkCallback;
@@ -64,11 +67,26 @@ public final class DetoxService extends Service {
  void watchNetwork(){
   ConnectivityManager cm=getSystemService(ConnectivityManager.class);if(cm==null)return;
   networkCallback=new ConnectivityManager.NetworkCallback(){
-   @Override public void onAvailable(Network n){handler.post(DetoxService.this::refreshAddresses);}
-   @Override public void onLinkPropertiesChanged(Network n,LinkProperties lp){handler.post(DetoxService.this::refreshAddresses);}
-   @Override public void onLost(Network n){handler.post(DetoxService.this::refreshAddresses);}
+   @Override public void onAvailable(Network n){handler.post(()->{wifiNetworks.add(n);refreshAddresses();});}
+   @Override public void onLinkPropertiesChanged(Network n,LinkProperties lp){handler.post(()->{wifiNetworks.add(n);refreshAddresses();});}
+   @Override public void onLost(Network n){handler.post(()->{wifiNetworks.remove(n);refreshAddresses();});}
   };
   try{cm.registerNetworkCallback(new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),networkCallback);}catch(Exception ignored){networkCallback=null;}
+ }
+ boolean wifiConnected(){
+  if(networkCallback!=null)return !wifiNetworks.isEmpty();
+  ConnectivityManager cm=getSystemService(ConnectivityManager.class);
+  if(cm==null)return false;
+  Network active=cm.getActiveNetwork();
+  NetworkCapabilities caps=active==null?null:cm.getNetworkCapabilities(active);
+  return caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+ }
+ void checkWifiDrop(){
+  boolean remotePomodoro=!local&&running()&&!device.equals(author);
+  if(wifiDrop.shouldDrop(SystemClock.elapsedRealtime(),wifiConnected(),remotePomodoro,locked())){
+   shared=obj("kind","idle");pending=null;version=0;author="0";local=false;escaped="";
+   save();send(shared);
+  }
  }
  void initSync(){try{String g=Vault.load(this);JSONObject r=rpc(obj("op","init","device",device,"name",Build.MANUFACTURER+" "+Build.MODEL,"form",getResources().getConfiguration().smallestScreenWidthDp>=600?"tablet":"phone","addresses",broadcastAddresses(),"group",g==null?JSONObject.NULL:new JSONObject(g),"enabled",syncEnabled));nativeReady=!r.has("error");
    if(nativeReady){sendState();rpc(obj("op","exits","exits",exits));WifiManager w=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);multicast=w.createMulticastLock("digital-detox-sync");multicast.setReferenceCounted(false);if(syncEnabled)multicast.acquire();}
@@ -78,6 +96,7 @@ public final class DetoxService extends Service {
   if(nativeReady){JSONObject polled=rpc(obj("op","poll"));Session.clockOffset=polled.optLong("clock_offset",0);JSONArray events=polled.optJSONArray("events");if(events!=null)for(int i=0;i<events.length();i++)event(events.getJSONObject(i));}
   if(lockUntil==0&&pending!=null){shared=pending;pending=null;save();}long now=Session.now();
   if(lockUntil>0&&SystemClock.elapsedRealtime()>=lockUntil){escaped=lockKey;lockUntil=0;wallEnd=0;lockKey="";if(pending!=null){shared=pending;pending=null;}save();}
+  checkWifiDrop();
   Session.Phase p=Session.phase(shared,now);
   // A Pomodoro with a set number of rounds is over: back to idle, like the device that started it
   if(lockUntil==0&&p.key().equals("done")){update(obj("kind","idle"));p=Session.phase(shared,now);}
