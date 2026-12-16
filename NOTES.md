@@ -6,7 +6,7 @@ _Last updated: 2026-12-16_
 
 ## Current state
 
-- Latest release: **v2.12.3** (2026-12-15), published on GitHub with installer, zip and signed
+- Latest release: **v2.13.0** (2026-12-16), published on GitHub with installer, zip and signed
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
 - Android Wi-Fi drop for remote Pomodoro (`WifiDropPolicy.java`, `DetoxService.java`): when a
   phone/tablet is following a Pomodoro started on another device (`!local && !device.equals(author)`)
