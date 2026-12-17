@@ -7,15 +7,18 @@ import { L, Label, Theme } from "common.slint";
 component CardButton inherits Rectangle {
     in property <string> text;
     in property <bool> primary;
+    in property <bool> pomodoro: true;
     callback clicked();
 
     height: 32px;
     border-radius: 8px;
     background: root.primary
-        ? (touch.pressed ? #ED1D2577 : touch.has-hover ? #ED1D2555 : Theme.tomato-soft)
+        ? (root.pomodoro
+            ? (touch.pressed ? #ED1D2577 : touch.has-hover ? #ED1D2555 : Theme.tomato-soft)
+            : (touch.pressed ? #3498DB77 : touch.has-hover ? #3498DB55 : Theme.accent-soft))
         : (touch.has-hover ? Theme.outline : transparent);
     border-width: 1px;
-    border-color: root.primary ? Theme.tomato : Theme.outline;
+    border-color: root.primary ? (root.pomodoro ? Theme.tomato : Theme.accent) : Theme.outline;
 
     Label {
         y: -1px;
@@ -34,6 +37,8 @@ component CardButton inherits Rectangle {
 }
 
 export component ReminderWindow inherits Window {
+    // True = Pomodoro red border/accents, false = Detox/Schedule blue border/accents
+    in property <bool> pomodoro: true;
     in property <string> heading: L.it ? "Pausa tra 1 minuto" : "Break in 1 minute";
     // Highlighted duration pill next to the heading, e.g. "15 min" (hidden when empty)
     in property <string> badge;
@@ -54,7 +59,7 @@ export component ReminderWindow inherits Window {
     height: root.action-text == "" ? 88px : 132px;
     no-frame: true;
     always-on-top: true;
-    background: Theme.tomato;
+    background: root.pomodoro ? Theme.tomato : Theme.accent;
 
     // Behind the content, so the buttons get their own clicks
     TouchArea {
@@ -103,7 +108,7 @@ export component ReminderWindow inherits Window {
                         height: 24px;
                         border-radius: 6px;
                         border-width: 1px;
-                        border-color: Theme.tomato;
+                        border-color: root.pomodoro ? Theme.tomato : Theme.accent;
                         background: transparent;
 
                         HorizontalLayout {
@@ -139,6 +144,7 @@ export component ReminderWindow inherits Window {
                     horizontal-stretch: 1;
                     text: root.action-text;
                     primary: true;
+                    pomodoro: root.pomodoro;
                     clicked => { root.action(); }
                 }
 

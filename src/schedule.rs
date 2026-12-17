@@ -318,6 +318,7 @@ fn offer(app: &Rc<App>, appointment: Appointment) {
     // The buttons act on the next loop iteration: the card is closed from inside its own callback
     let heading = if i18n::is_italian() { format!("Detox alle {at}") } else { format!("Detox at {at}") };
     let card = Reminder::ask(
+        crate::reminder::Tone::Detox,
         &heading,
         &format!("{} min", appointment.minutes),
         &countdown_text(WARNING, appointment.minutes),

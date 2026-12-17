@@ -138,6 +138,7 @@ fn offer(app: &Rc<App>, used: Duration) {
         format!("Time for a {minutes}-minute break?")
     };
     let card = Reminder::ask(
+        crate::reminder::Tone::Detox,
         &heading,
         &format!("{minutes} min"),
         &message,

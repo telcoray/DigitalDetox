@@ -25,6 +25,13 @@ const HEIGHT_WITH_BUTTONS: f32 = 132.0;
 /// Distance from the edges of the screen (and from the taskbar), in logical pixels
 const MARGIN: f32 = 12.0;
 
+/// Visual accent of the card: Pomodoro red or Detox/Schedule blue
+#[derive(Clone, Copy)]
+pub enum Tone {
+    Pomodoro,
+    Detox,
+}
+
 /// The card disappears when this is dropped
 pub struct Reminder(ReminderWindow);
 
@@ -46,6 +53,7 @@ impl Reminder {
 
     /// A question with two buttons. The card stays until this value is dropped.
     pub fn ask(
+        tone: Tone,
         heading: &str,
         badge: &str,
         message: &str,
@@ -54,6 +62,7 @@ impl Reminder {
     ) -> Result<Self, slint::PlatformError> {
         let window = ReminderWindow::new()?;
         window.global::<L>().set_it(i18n::is_italian());
+        window.set_pomodoro(matches!(tone, Tone::Pomodoro));
         window.set_heading(heading.into());
         window.set_badge(badge.into());
         window.set_message(message.into());
