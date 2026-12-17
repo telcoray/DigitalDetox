@@ -12,10 +12,10 @@ component CardButton inherits Rectangle {
     height: 32px;
     border-radius: 8px;
     background: root.primary
-        ? (touch.pressed ? Theme.tomato-pressed : touch.has-hover ? Theme.tomato-hover : Theme.tomato)
+        ? (touch.pressed ? #ED1D2577 : touch.has-hover ? #ED1D2555 : Theme.tomato-soft)
         : (touch.has-hover ? Theme.outline : transparent);
-    border-width: root.primary ? 0px : 1px;
-    border-color: Theme.outline;
+    border-width: 1px;
+    border-color: root.primary ? Theme.tomato : Theme.outline;
 
     Label {
         y: -1px;
