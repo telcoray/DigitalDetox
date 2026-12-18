@@ -99,6 +99,8 @@ struct PomodoroRun {
     _timer: Timer,
     // The "Break in 1 minute" card, while it's shown
     reminder: Option<Reminder>,
+    // Auto-pauses when Windows is locked (Win+L / lock key) for a few seconds
+    lock_pause: pomodoro::LockPause,
 }
 
 thread_local! {
@@ -514,7 +516,12 @@ fn run_pomodoro(app: &Rc<App>, start_ms: u64, paused_at: Option<u64>, plan: pomo
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, Duration::from_secs(1), || with_app(pomodoro_tick));
     let tracker = pomodoro::Tracker::new(start_ms, paused_at, plan);
-    let previous = app.pomodoro.replace(Some(PomodoroRun { tracker, _timer: timer, reminder: None }));
+    let previous = app.pomodoro.replace(Some(PomodoroRun {
+        tracker,
+        _timer: timer,
+        reminder: None,
+        lock_pause: pomodoro::LockPause::default(),
+    }));
     // Dropped outside the borrow: this removes its reminder card if it's shown
     drop(previous);
     app.window.set_error_text(SharedString::new());
@@ -540,12 +547,39 @@ fn stop_pomodoro(app: &Rc<App>) {
 
 fn pomodoro_tick(app: &Rc<App>) {
     let now = time_format::now_ms();
+    let unlocked = power::desktop_unlocked();
+    let local_author = sharing::is_local_author(app);
+    let in_break_lock = app.session.borrow().is_some();
+
+    let auto_paused = {
+        let mut slot = app.pomodoro.borrow_mut();
+        let Some(run) = slot.as_mut() else { return };
+        let paused = run.tracker.paused_at().is_some();
+        if run.lock_pause.should_pause(now, unlocked, local_author, paused, in_break_lock) {
+            run.tracker.pause(now);
+            run.reminder = None;
+            log!("[pomodoro] auto-paused because Windows was locked");
+            Some(sync::Shared::Pomodoro {
+                start: run.tracker.start_ms(),
+                paused_at: run.tracker.paused_at(),
+                plan: run.tracker.plan(),
+            })
+        } else {
+            None
+        }
+    };
+    if let Some(shared) = auto_paused {
+        sharing::publish(app, shared);
+        update_pomodoro_view(app);
+        return;
+    }
+
     let event = {
         let mut slot = app.pomodoro.borrow_mut();
         let Some(run) = slot.as_mut() else { return };
         let event = run.tracker.tick(now);
         match event {
-            Some(pomodoro::Event::Remind) if power::desktop_unlocked() => {
+            Some(pomodoro::Event::Remind) if unlocked => {
                 let minutes = run.tracker.plan().break_length(run.tracker.phase(now).round()).as_secs() / 60;
                 let message = if i18n::is_italian() {
                     format!("Salva il tuo lavoro: lo schermo si bloccherà per una pausa di {minutes} min.")

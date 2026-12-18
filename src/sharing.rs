@@ -100,6 +100,12 @@ pub fn publish(app: &App, shared: Shared) {
     }
 }
 
+/// True when the current activity was started or last changed by this device.
+pub fn is_local_author(app: &App) -> bool {
+    let version = app.sharing.current.get().0;
+    version.time > 0 && version.device == app.sharing.config.borrow().device
+}
+
 pub fn on_event(app: &Rc<App>, event: Event) {
     let sharing = &app.sharing;
     match event {

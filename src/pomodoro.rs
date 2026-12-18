@@ -179,6 +179,41 @@ impl Tracker {
     }
 }
 
+/// How long Windows must stay on its lock/sign-in screen before auto-pausing a Pomodoro
+/// started on this PC (avoids pausing on brief UAC prompts, which also use a secure desktop).
+const LOCK_PAUSE_GRACE: Duration = Duration::from_secs(5);
+
+/// Tracks whether the PC has been locked long enough to pause a Pomodoro led by this device.
+#[derive(Default)]
+pub struct LockPause {
+    locked_since: Option<u64>,
+}
+
+impl LockPause {
+    /// Returns true once Windows has been on its lock/sign-in screen for at least
+    /// `LOCK_PAUSE_GRACE` while this PC is leading an active (unpaused) Pomodoro outside a break.
+    pub fn should_pause(
+        &mut self,
+        now_ms: u64,
+        desktop_unlocked: bool,
+        local_author: bool,
+        paused: bool,
+        in_break_lock: bool,
+    ) -> bool {
+        if desktop_unlocked || !local_author || paused || in_break_lock {
+            self.locked_since = None;
+            return false;
+        }
+        let since = *self.locked_since.get_or_insert(now_ms);
+        if now_ms.saturating_sub(since) >= LOCK_PAUSE_GRACE.as_millis() as u64 {
+            self.locked_since = None;
+            true
+        } else {
+            false
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -294,5 +329,42 @@ mod tests {
         // Remaining is still 55 s: no second reminder, then break fires on time
         assert_eq!(tracker.tick(ms(WORK - REMINDER) + 605_000), None);
         assert_eq!(tracker.tick(ms(WORK) + 600_000), Some(Event::BreakDue(SHORT_BREAK)));
+    }
+
+    #[test]
+    fn pauses_after_windows_lock_grace_period() {
+        let mut lp = LockPause::default();
+        assert!(!lp.should_pause(1_000, true, true, false, false));
+        // Locked at 2s: brief UAC-like lock (<5s) does not pause
+        assert!(!lp.should_pause(2_000, false, true, false, false));
+        assert!(!lp.should_pause(6_999, false, true, false, false));
+        assert!(lp.should_pause(7_000, false, true, false, false));
+    }
+
+    #[test]
+    fn brief_uac_prompt_resets_lock_pause_timer() {
+        let mut lp = LockPause::default();
+        assert!(!lp.should_pause(1_000, false, true, false, false));
+        assert!(!lp.should_pause(4_000, false, true, false, false));
+        // Desktop unlocked again before 5s
+        assert!(!lp.should_pause(4_500, true, true, false, false));
+        // Locked again: full 5s grace starts over
+        assert!(!lp.should_pause(5_000, false, true, false, false));
+        assert!(!lp.should_pause(9_999, false, true, false, false));
+        assert!(lp.should_pause(10_000, false, true, false, false));
+    }
+
+    #[test]
+    fn never_auto_pauses_remote_pomodoro_or_active_break() {
+        let mut lp = LockPause::default();
+        // Pomodoro started on another device (e.g. desktop while laptop is locked): never pause it
+        assert!(!lp.should_pause(0, false, false, false, false));
+        assert!(!lp.should_pause(60_000, false, false, false, false));
+        // Already inside a break lock: pressing Win+L must not pause/escape it
+        assert!(!lp.should_pause(0, false, true, false, true));
+        assert!(!lp.should_pause(60_000, false, true, false, true));
+        // Already paused: no duplicate pause
+        assert!(!lp.should_pause(0, false, true, true, false));
+        assert!(!lp.should_pause(60_000, false, true, true, false));
     }
 }
