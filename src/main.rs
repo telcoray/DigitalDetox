@@ -492,9 +492,11 @@ fn toggle_pause(app: &Rc<App>) {
         let Some(run) = slot.as_mut() else { return };
         if run.tracker.paused_at().is_some() {
             run.tracker.resume(now);
+            run.lock_pause.clear();
             log!("[pomodoro] resumed");
         } else {
             run.tracker.pause(now);
+            run.lock_pause.clear();
             // Nothing to save the work for now
             run.reminder = None;
             log!("[pomodoro] paused");
@@ -551,24 +553,34 @@ fn pomodoro_tick(app: &Rc<App>) {
     let local_author = sharing::is_local_author(app);
     let in_break_lock = app.session.borrow().is_some();
 
-    let auto_paused = {
+    let lock_change = {
         let mut slot = app.pomodoro.borrow_mut();
         let Some(run) = slot.as_mut() else { return };
         let paused = run.tracker.paused_at().is_some();
-        if run.lock_pause.should_pause(now, unlocked, local_author, paused, in_break_lock) {
-            run.tracker.pause(now);
-            run.reminder = None;
-            log!("[pomodoro] auto-paused because Windows was locked");
-            Some(sync::Shared::Pomodoro {
-                start: run.tracker.start_ms(),
-                paused_at: run.tracker.paused_at(),
-                plan: run.tracker.plan(),
-            })
-        } else {
-            None
+        match run.lock_pause.tick(now, unlocked, local_author, paused, in_break_lock) {
+            Some(pomodoro::LockAction::Pause) => {
+                run.tracker.pause(now);
+                run.reminder = None;
+                log!("[pomodoro] auto-paused because Windows was locked");
+                Some(sync::Shared::Pomodoro {
+                    start: run.tracker.start_ms(),
+                    paused_at: run.tracker.paused_at(),
+                    plan: run.tracker.plan(),
+                })
+            }
+            Some(pomodoro::LockAction::Resume) => {
+                run.tracker.resume(now);
+                log!("[pomodoro] auto-resumed because Windows was unlocked");
+                Some(sync::Shared::Pomodoro {
+                    start: run.tracker.start_ms(),
+                    paused_at: run.tracker.paused_at(),
+                    plan: run.tracker.plan(),
+                })
+            }
+            None => None,
         }
     };
-    if let Some(shared) = auto_paused {
+    if let Some(shared) = lock_change {
         sharing::publish(app, shared);
         update_pomodoro_view(app);
         return;

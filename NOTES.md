@@ -8,13 +8,14 @@ _Last updated: 2026-12-18_
 
 - Latest release: **v2.13.0** (2026-12-16), published on GitHub with installer, zip and signed
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
-- Windows auto-pause Pomodoro on lock screen (`pomodoro::LockPause`, `sharing::is_local_author`,
-  `src/main.rs`): when this PC/laptop is leading an active Pomodoro (started or resumed here) and
-  Windows stays on its lock/sign-in screen (`!power::desktop_unlocked()`, e.g. `Win+L` / keyboard
-  lock button) for 5 seconds outside a break lock, the Pomodoro pauses automatically and publishes
-  the pause to paired devices. Brief UAC prompts (<5 s) don't trigger it, and a second locked PC
-  following a remote Pomodoro won't pause it. Covered by 3 unit tests; not yet tested on real
-  hardware.
+- Windows auto-pause/resume Pomodoro on lock screen (`pomodoro::LockPause`,
+  `sharing::is_local_author`, `src/main.rs`): when this PC/laptop is leading an active Pomodoro
+  (started or resumed here) and Windows stays on its lock/sign-in screen
+  (`!power::desktop_unlocked()`, e.g. `Win+L` / keyboard lock button) for 5 seconds outside a break
+  lock, the Pomodoro pauses automatically and publishes the pause to paired devices; when Windows
+  is unlocked again, it resumes automatically (manual pauses stay paused). Brief UAC prompts (<5 s)
+  don't trigger it, and a second locked PC following a remote Pomodoro won't pause it. Covered by 4
+  unit tests; not yet tested on real hardware.
 - Android Wi-Fi drop for remote Pomodoro (`WifiDropPolicy.java`, `DetoxService.java`): when a
   phone/tablet is following a Pomodoro started on another device (`!local && !device.equals(author)`)
   and loses its Wi-Fi connection while Wi-Fi is still enabled in Settings (`isWifiEnabled()`, so
