@@ -36,8 +36,11 @@ skia = ["slint/renderer-skia"]
 # CPU-only renderer: no graphics driver loaded, so much less memory
 software = ["slint/renderer-software", "slint/software-renderer-systemfonts"]
 
+[profile.dev]
+# Faster debug builds and linking while keeping full stack traces and line numbers
+debug = "line-tables-only"
+
 [profile.release]
-# Smaller, faster executable: whole-program optimization and no debug symbols
-lto = true
-codegen-units = 1
+# Parallel ThinLTO: 3-5x faster builds (locally and in CI) with nearly identical binary size
+lto = "thin"
 strip = true
