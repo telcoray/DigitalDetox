@@ -6,7 +6,7 @@ _Last updated: 2026-12-18_
 
 ## Current state
 
-- Latest release: **v2.13.0** (2026-12-16), published on GitHub with installer, zip and signed
+- Latest release: **v2.14.0** (2026-12-18), published on GitHub with installer, zip and signed
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
 - Windows auto-pause/resume Pomodoro on lock screen (`pomodoro::LockPause`,
   `sharing::is_local_author`, `src/main.rs`): when this PC/laptop is leading an active Pomodoro
