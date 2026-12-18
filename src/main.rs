@@ -113,6 +113,54 @@ pub fn dispatch(action: Action) {
     let _ = slint::invoke_from_event_loop(move || with_app(|app| handle(app, action)));
 }
 
+/// Shows a sample corner reminder card for 15 s (or until clicked) without starting any session.
+fn preview_card(kind: &str) -> Result<(), slint::PlatformError> {
+    let quit = || {
+        let _ = slint::quit_event_loop();
+    };
+    let _card = match kind {
+        "start" => Reminder::ask(
+            reminder::Tone::Pomodoro,
+            i18n::pick("Pomodoro starting", "Pomodoro in avvio"),
+            "",
+            i18n::pick(
+                "Starts in 25 s, on paired devices too.",
+                "Parte tra 25 s, anche sui dispositivi abbinati.",
+            ),
+            (i18n::pick("Start now", "Avvia ora"), quit),
+            (i18n::pick("Not today", "Non oggi"), quit),
+        )?,
+        "detox" | "schedule" => Reminder::ask(
+            reminder::Tone::Detox,
+            i18n::pick("Detox at 13:00", "Detox alle 13:00"),
+            "30 min",
+            i18n::pick(
+                "Starts in 60 s (30 min).",
+                "Parte tra 60 s (30 min).",
+            ),
+            (i18n::pick("Start now", "Avvia ora"), quit),
+            (i18n::pick("Skip", "Salta"), quit),
+        )?,
+        "break" => Reminder::ask(
+            reminder::Tone::Detox,
+            i18n::pick("At the PC for 1 h 30 min", "Al PC da 1 h 30 min"),
+            "10 min",
+            i18n::pick("Time for a 10-minute break?", "Che ne dici di una pausa di 10 minuti?"),
+            (i18n::pick("Take a break", "Fai una pausa"), quit),
+            (i18n::pick("Later", "Più tardi"), quit),
+        )?,
+        _ => Reminder::show(
+            i18n::pick(
+                "Save your work: the screen will lock for a 5-minute break.",
+                "Salva il tuo lavoro: lo schermo si bloccherà per una pausa di 5 min.",
+            ),
+            "5 min",
+        )?,
+    };
+    Timer::single_shot(Duration::from_secs(15), quit);
+    slint::run_event_loop()
+}
+
 fn with_app(f: impl FnOnce(&Rc<App>)) {
     // Clone the Rc out first, so `f` is free to use APP again
     if let Some(app) = APP.with(|slot| slot.borrow().clone()) {
@@ -121,6 +169,14 @@ fn with_app(f: impl FnOnce(&Rc<App>)) {
 }
 
 fn main() -> Result<(), slint::PlatformError> {
+    // UI preview helper: shows a single corner reminder card for 15 s (or until clicked) without
+    // touching the running tray app, locks or Sync. Usage: `--preview-card [pomodoro|start|detox|break]`.
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(pos) = args.iter().position(|a| a == "--preview-card") {
+        let kind = args.get(pos + 1).map(String::as_str).unwrap_or("pomodoro");
+        return preview_card(kind);
+    }
+
     // Held until main returns. A second copy just asks this one to show its window, then exits.
     let instance = match single_instance::SingleInstance::acquire() {
         Ok(instance) => instance,
