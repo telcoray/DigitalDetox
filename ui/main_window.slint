@@ -1024,14 +1024,45 @@ export component MainWindow inherits Window {
                 }
 
                 VerticalLayout {
-                    padding-top: 12px;
-                    padding-bottom: 12px;
+                    padding-top: 8px;
+                    padding-bottom: 4px;
 
                     Label {
                         min-height: 20px;
                         text: root.schedule-status;
                         font-size: 14px;
                         color: root.adding-appointment ? Theme.error : Theme.faint;
+                    }
+                }
+
+                // "Break after 90 minutes", right above the button so it's seen without scrolling.
+                // Explained in "How does it work?" below.
+                if !root.adding-appointment: Rectangle {
+                    height: 40px;
+
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 10px;
+
+                        Label {
+                            text: L.it ? "Pausa dopo 90 minuti" : "Break after 90 minutes";
+                            font-size: 14px;
+                            color: break-touch.has-hover ? Theme.title : Theme.muted;
+                            vertical-alignment: center;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            Switch {
+                                checked: root.break-reminder;
+                            }
+                        }
+                    }
+
+                    break-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.break-reminder-toggled(); }
                     }
                 }
 
@@ -1290,39 +1321,11 @@ export component MainWindow inherits Window {
                 text: line;
             }
 
-            // Same row as "Sync with paired devices" in the Sync tab
-            Rectangle {
-                height: 44px;
-
-                HorizontalLayout {
-                    spacing: 12px;
-
-                    Label {
-                        text: L.it ? "Pausa dopo 90 minuti" : "Break after 90 minutes";
-                        font-size: 16px;
-                        color: Theme.title;
-                        horizontal-alignment: left;
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-
-                        Switch { checked: root.break-reminder; }
-                    }
-                }
-
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.break-reminder-toggled(); }
-                }
-            }
-
+            // About the switch on the first screen
             Label {
                 text: L.it
-                    ? "Dopo 90 minuti al PC senza pause, una scheda propone 10 minuti di pausa"
-                    : "After 90 minutes at the PC without a pause, a card offers a 10-minute break";
+                    ? "Pausa dopo 90 minuti: dopo 90 minuti al PC senza pause, una scheda propone 10 minuti di pausa"
+                    : "Break after 90 minutes: after 90 minutes at the PC without a pause, a card offers a 10-minute break";
                 font-size: 14px;
                 color: Theme.faint;
                 horizontal-alignment: left;
