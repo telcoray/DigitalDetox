@@ -98,6 +98,28 @@ component Section inherits VerticalLayout {
     @children
 }
 
+// A bullet point that wraps cleanly across the full width with hanging indentation
+component BulletItem inherits HorizontalLayout {
+    in property <string> text;
+    spacing: 8px;
+
+    Label {
+        text: "•";
+        font-size: 15px;
+        color: Theme.muted;
+        horizontal-alignment: left;
+    }
+
+    Label {
+        horizontal-stretch: 1;
+        text: root.text;
+        font-size: 15px;
+        color: Theme.muted;
+        horizontal-alignment: left;
+        wrap: word-wrap;
+    }
+}
+
 // Outlined button, for actions next to a filled one or that stop something
 component SecondaryButton inherits Rectangle {
     in property <string> text;
@@ -1237,20 +1259,17 @@ export component MainWindow inherits Window {
             title: L.it ? "Cosa succede adesso?" : "What happens next?";
 
             for line in (L.it ? [
-                "• Apparirà una schermata a tutto schermo",
-                "• Non si può chiudere fino a fine timer",
-                "• Alt+Tab, tasto Win e Alt+F4 bloccati",
-                "• Si sblocca da solo allo scadere",
+                "Apparirà una schermata a tutto schermo",
+                "Non si può chiudere fino a fine timer",
+                "Alt+Tab, tasto Win e Alt+F4 bloccati",
+                "Si sblocca da solo allo scadere",
             ] : [
-                "• Full-screen overlay will appear",
-                "• Cannot be closed until timer ends",
-                "• Alt+Tab, Win key, Alt+F4 blocked",
-                "• Screen auto-unlocks when time is up",
-            ]): Label {
+                "Full-screen overlay will appear",
+                "Cannot be closed until timer ends",
+                "Alt+Tab, Win key, Alt+F4 blocked",
+                "Screen auto-unlocks when time is up",
+            ]): BulletItem {
                 text: line;
-                font-size: 15px;
-                color: Theme.muted;
-                horizontal-alignment: left;
             }
         }
 
@@ -1258,24 +1277,17 @@ export component MainWindow inherits Window {
             title: L.it ? "Come funziona?" : "How does it work?";
 
             for line in (L.it ? [
-                "• Una scheda conta l'ultimo minuto,",
-                "  così puoi avviare ora o saltare",
-                "• Poi lo schermo si blocca, come un detox",
-                "• Solo su questo PC",
-                "• Saltato durante un Pomodoro, che ha",
-                "  già le sue pause",
+                "Una scheda conta l'ultimo minuto, così puoi avviare ora o saltare",
+                "Poi lo schermo si blocca, come un detox",
+                "Solo su questo PC",
+                "Saltato durante un Pomodoro, che ha già le sue pause",
             ] : [
-                "• A card counts down the last minute,",
-                "  so you can start now or skip it",
-                "• Then the screen locks, as in a detox",
-                "• On this PC only",
-                "• Skipped during a Pomodoro, which has",
-                "  breaks of its own",
-            ]): Label {
+                "A card counts down the last minute, so you can start now or skip it",
+                "Then the screen locks, as in a detox",
+                "On this PC only",
+                "Skipped during a Pomodoro, which has breaks of its own",
+            ]): BulletItem {
                 text: line;
-                font-size: 15px;
-                color: Theme.muted;
-                horizontal-alignment: left;
             }
 
             // Same row as "Sync with paired devices" in the Sync tab
@@ -1307,17 +1319,14 @@ export component MainWindow inherits Window {
                 }
             }
 
-            for line in (L.it ? [
-                "Dopo 90 minuti al PC senza pause,",
-                "una scheda propone 10 minuti di pausa",
-            ] : [
-                "After 90 minutes at the PC without a",
-                "pause, a card offers a 10-minute break",
-            ]): Label {
-                text: line;
+            Label {
+                text: L.it
+                    ? "Dopo 90 minuti al PC senza pause, una scheda propone 10 minuti di pausa"
+                    : "After 90 minutes at the PC without a pause, a card offers a 10-minute break";
                 font-size: 14px;
                 color: Theme.faint;
                 horizontal-alignment: left;
+                wrap: word-wrap;
             }
         }
 
@@ -1325,26 +1334,17 @@ export component MainWindow inherits Window {
             title: L.it ? "Come funziona?" : "How does it work?";
 
             for line in (L.it ? [
-                "• Abbina una volta: mostra il codice qui",
-                "  e scrivilo sull'altro dispositivo",
-                "• Un detox o Pomodoro avviato su uno",
-                "  parte su tutti i dispositivi",
-                "• Solo sulla stessa rete",
-                "• L'uscita di emergenza sblocca solo",
-                "  il dispositivo su cui viene usata",
+                "Abbina una volta: mostra il codice qui e scrivilo sull'altro dispositivo",
+                "Un detox o Pomodoro avviato su uno parte su tutti i dispositivi",
+                "Solo sulla stessa rete",
+                "L'uscita di emergenza sblocca solo il dispositivo su cui viene usata",
             ] : [
-                "• Pair once: show a code here, type it",
-                "  on the other device",
-                "• A detox or Pomodoro started on one",
-                "  device starts on all of them",
-                "• Same network only",
-                "• The emergency exit unlocks only the",
-                "  device it's used on",
-            ]): Label {
+                "Pair once: show a code here, type it on the other device",
+                "A detox or Pomodoro started on one device starts on all of them",
+                "Same network only",
+                "The emergency exit unlocks only the device it's used on",
+            ]): BulletItem {
                 text: line;
-                font-size: 15px;
-                color: Theme.muted;
-                horizontal-alignment: left;
             }
 
             if root.sync-has-group: Label {
@@ -1364,42 +1364,34 @@ export component MainWindow inherits Window {
             title: L.it ? "Come funziona?" : "How does it work?";
 
             for line in (L.it ? [
-                "• \{root.plan-work} minuti di concentrazione, PC libero",
-                "• Poi lo schermo si blocca per \{root.plan-short-break} min",
-                root.plan-rounds == 1 ? "• Ogni pausa dura \{root.plan-long-break} minuti"
-                    : "• Dopo \{root.plan-rounds} cicli, pausa di \{root.plan-long-break} min",
-                "• Un avviso appare 1 minuto prima",
-                root.plan-total == 0 ? "• Si ripete finché non lo fermi" : "• Si ferma da solo dopo \{root.plan-total} cicli",
-                "• \"Cambia tempi\" sopra imposta tutto",
+                "\{root.plan-work} minuti di concentrazione, PC libero",
+                "Poi lo schermo si blocca per \{root.plan-short-break} min",
+                root.plan-rounds == 1 ? "Ogni pausa dura \{root.plan-long-break} minuti"
+                    : "Dopo \{root.plan-rounds} cicli, pausa di \{root.plan-long-break} min",
+                "Un avviso appare 1 minuto prima",
+                root.plan-total == 0 ? "Si ripete finché non lo fermi" : "Si ferma da solo dopo \{root.plan-total} cicli",
+                "\"Cambia tempi\" sopra imposta tutto",
             ] : [
-                "• \{root.plan-work} minutes of focus, PC free",
-                "• Then the screen locks for a \{root.plan-short-break}-minute break",
-                root.plan-rounds == 1 ? "• Every break lasts \{root.plan-long-break} minutes"
-                    : "• After \{root.plan-rounds} rounds, a \{root.plan-long-break}-minute break",
-                "• A reminder appears 1 minute before",
-                root.plan-total == 0 ? "• Repeats until you stop it" : "• Stops by itself after \{root.plan-total} rounds",
-                "• \"Change times\" above sets all of these",
-            ]): Label {
+                "\{root.plan-work} minutes of focus, PC free",
+                "Then the screen locks for a \{root.plan-short-break}-minute break",
+                root.plan-rounds == 1 ? "Every break lasts \{root.plan-long-break} minutes"
+                    : "After \{root.plan-rounds} rounds, a \{root.plan-long-break}-minute break",
+                "A reminder appears 1 minute before",
+                root.plan-total == 0 ? "Repeats until you stop it" : "Stops by itself after \{root.plan-total} rounds",
+                "\"Change times\" above sets all of these",
+            ]): BulletItem {
                 text: line;
-                font-size: 15px;
-                color: Theme.muted;
-                horizontal-alignment: left;
             }
 
             // About the switch on the first screen
-            for line in (L.it ? [
-                "Avvia da solo ogni giorno: al primo uso",
-                "del PC ogni giorno il Pomodoro parte",
-                "dopo 30 s, anche sui dispositivi abbinati",
-            ] : [
-                "Start on its own each day: when you first",
-                "use the PC each day, the Pomodoro starts",
-                "after 30 seconds, on paired devices too",
-            ]): Label {
-                text: line;
+            Label {
+                text: L.it
+                    ? "Avvia da solo ogni giorno: al primo uso del PC ogni giorno il Pomodoro parte dopo 30 s, anche sui dispositivi abbinati"
+                    : "Start on its own each day: when you first use the PC each day, the Pomodoro starts after 30 seconds, on paired devices too";
                 font-size: 14px;
                 color: Theme.faint;
                 horizontal-alignment: left;
+                wrap: word-wrap;
             }
         }
     }
