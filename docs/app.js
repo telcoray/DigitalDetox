@@ -27,7 +27,7 @@
         "Pick 1 to 999 minutes or a preset. Covers every monitor, hides the taskbar, blocks Alt+Tab and the Windows key, dims the screen and unlocks when time is up.",
       f2_title: "Pomodoro",
       f2_body:
-        "Work with the PC free, get a 1-minute warning in the corner, then the screen locks for the break. Presets for 15/3, 25/5 and 50/10, or custom times. Can start on its own each day.",
+        "Work with the PC free, get a 1-minute warning in the corner, then the screen locks for the break. Presets for 15/3, 25/5 and 50/10, or custom times. Can start on its own each day, and pauses/resumes automatically when you lock Windows.",
       f3_title: "Scheduled locks",
       f3_body:
         "Set up to 4 recurring locks on chosen weekdays (with a 1-minute warning to start early or skip). There's also an optional 10-minute break reminder after 90 minutes of continuous use.",
@@ -36,7 +36,7 @@
         "The lock screen has a circle paced to Buteyko reduced breathing (2 s in, 3 s out, 4 s pause). After a few minutes of idle time the screen goes black and the monitor turns off.",
       f5_title: "Local Wi-Fi Sync",
       f5_body:
-        "Pair your desktop, laptop, phone and tablet once with a 6-digit code. Starting a lock or Pomodoro on one starts it on all of them at the same time.",
+        "Pair your desktop, laptop, phone and tablet once with a 6-digit code. Starting a lock or Pomodoro on one starts it on all of them at the same time. Leaving home Wi-Fi releases a remote Pomodoro on your phone automatically.",
       f6_title: "Emergency exit",
       f6_body:
         "Press Ctrl+Shift+X three times on Windows, or tap the timer 5 times and hold 30 seconds on Android. Limited to 7 exits a day across paired devices. Phone calls always work.",
@@ -119,7 +119,7 @@
         "Scegli da 1 a 999 minuti o un preset. Copre tutti i monitor, nasconde la barra, blocca Alt+Tab e il tasto Windows, attenua lo schermo e si sblocca alla fine.",
       f2_title: "Pomodoro",
       f2_body:
-        "Lavori col PC libero, ricevi un avviso 1 minuto prima nell'angolo e poi lo schermo si blocca per la pausa. Preset 15/3, 25/5 e 50/10 o tempi a scelta. Può partire da solo ogni giorno.",
+        "Lavori col PC libero, ricevi un avviso 1 minuto prima nell'angolo e poi lo schermo si blocca per la pausa. Preset 15/3, 25/5 e 50/10 o tempi a scelta. Può partire da solo ogni giorno e va in pausa/riprende in automatico al blocco di Windows.",
       f3_title: "Orari fissi",
       f3_body:
         "Imposta fino a 4 blocchi ricorrenti nei giorni che vuoi (con 1 minuto di preavviso per avviare subito o saltare). C'è anche un promemoria opzionale di 10 minuti dopo 90 minuti di uso continuato.",
@@ -128,7 +128,7 @@
         "Sulla schermata di blocco un cerchio segue il ritmo della respirazione ridotta Buteyko (2 s inspira, 3 s espira, 4 s pausa). Dopo qualche minuto di inattività lo schermo diventa nero e si spegne.",
       f5_title: "Sync su Wi-Fi locale",
       f5_body:
-        "Abbina PC, portatile, telefono e tablet una volta sola con un codice a 6 cifre. Avviare un blocco o un Pomodoro su uno lo fa partire su tutti insieme.",
+        "Abbina PC, portatile, telefono e tablet una volta sola con un codice a 6 cifre. Avviare un blocco o un Pomodoro su uno lo fa partire su tutti insieme. Uscendo dal Wi-Fi di casa, il telefono si sgancia da solo dal Pomodoro del PC.",
       f6_title: "Uscita di emergenza",
       f6_body:
         "Premi Ctrl+Shift+X tre volte su Windows, oppure tocca 5 volte il timer e tieni premuto 30 secondi su Android. Limite di 7 uscite al giorno tra i dispositivi abbinati. Le chiamate funzionano sempre.",
