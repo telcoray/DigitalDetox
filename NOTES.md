@@ -6,8 +6,8 @@ _Last updated: 2026-12-19_
 
 ## Current state
 
-- Latest release: **v2.14.0** (2026-12-18), published on GitHub with installer, zip and signed
-  APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
+- Latest release: **v2.14.1** (2026-12-19), published on GitHub with installer, zip and signed
+  APK, and submitted to winget (PR microsoft/winget-pkgs#511628).
 - Post-update "What's new" changelog with `✓` dismiss (Windows & Android, `src/updater.rs`,
   `src/settings.rs`, `src/main.rs`, `ui/main_window.slint`, `Updater.java`, `MainActivity.java`):
   when clicking Update, saves the GitHub release notes (formatted as clean plain bullets) locally;
@@ -216,8 +216,8 @@ _Last updated: 2026-12-19_
 
 ## winget
 
-- Package `telcoray.DigitalDetox`. Last version sent: **2.9.0** (2026-11-20, PR #484485 on
-  microsoft/winget-pkgs, waiting for review); before that 2.6.1.
+- Package `telcoray.DigitalDetox`. Last version sent: **2.14.1** (2026-12-19, PR #511628 on
+  microsoft/winget-pkgs, waiting for review); before that 2.9.0.
 - From 2.7.0 on, the user chose not to send every release to winget, to avoid flooding the
   reviewers. The `winget` workflow is disabled in GitHub Actions; releases are published without it.
 - To catch up: re-enable the workflow, or run it by hand with the latest tag (Actions → winget →
