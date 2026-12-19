@@ -924,6 +924,16 @@ export component MainWindow inherits Window {
                             }
                         }
                     }
+
+                    if root.schedule-status != "": VerticalLayout {
+                        padding-top: 8px;
+
+                        Label {
+                            text: root.schedule-status;
+                            font-size: 14px;
+                            color: Theme.faint;
+                        }
+                    }
                 }
 
                 // A new set time: the time large, like the other tabs, and its length below
@@ -1028,15 +1038,15 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                VerticalLayout {
-                    padding-top: 8px;
-                    padding-bottom: 14px;
+                if root.adding-appointment: VerticalLayout {
+                    padding-top: 12px;
+                    padding-bottom: 12px;
 
                     Label {
                         min-height: 20px;
                         text: root.schedule-status;
                         font-size: 14px;
-                        color: root.adding-appointment ? Theme.error : Theme.faint;
+                        color: Theme.error;
                     }
                 }
 
