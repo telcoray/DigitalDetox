@@ -2,12 +2,18 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
 ## Current state
 
 - Latest release: **v2.14.0** (2026-12-18), published on GitHub with installer, zip and signed
   APK. Not sent to winget (user's choice); winget has 2.9.0 (PR microsoft/winget-pkgs#484485).
+- Post-update "What's new" changelog with `✓` dismiss (Windows & Android, `src/updater.rs`,
+  `src/settings.rs`, `src/main.rs`, `ui/main_window.slint`, `Updater.java`, `MainActivity.java`):
+  when clicking Update, saves the GitHub release notes (formatted as clean plain bullets) locally;
+  on the first launch of the new version, shows a compact "What's new in vX.Y.Z" card with a `✓`
+  button that permanently dismisses it until the next update. Covered by unit tests on both
+  platforms; not yet tested across a live release upgrade.
 - Windows auto-pause/resume Pomodoro on lock screen (`pomodoro::LockPause`,
   `sharing::is_local_author`, `src/main.rs`): when this PC/laptop is leading an active Pomodoro
   (started or resumed here) and Windows stays on its lock/sign-in screen

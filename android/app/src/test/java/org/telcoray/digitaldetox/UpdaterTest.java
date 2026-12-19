@@ -1,5 +1,6 @@
 package org.telcoray.digitaldetox;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -20,5 +21,17 @@ public final class UpdaterTest {
         assertTrue(Updater.isTrustedUrl("https://objects.githubusercontent.com/abc/app.apk"));
         assertFalse(Updater.isTrustedUrl("http://github.com/telcoray/DigitalDetox/app.apk"));
         assertFalse(Updater.isTrustedUrl("https://evil.example.com/app.apk"));
+    }
+
+    @Test public void matchesSavedTagWithInstalledVersion() {
+        assertTrue(Updater.versionMatches("v2.14.0", "2.14.0"));
+        assertTrue(Updater.versionMatches("2.14.0", "2.14.0"));
+        assertFalse(Updater.versionMatches("v2.14.0", "2.13.0"));
+        assertFalse(Updater.versionMatches("", "2.14.0"));
+    }
+
+    @Test public void formatsReleaseMarkdownIntoPlainBullets() {
+        String md = "### What's new\n\n- **Android**: Wi-Fi drop\n* **Windows**: `Win+L` pause\n";
+        assertEquals("• Android: Wi-Fi drop\n• Windows: Win+L pause", Updater.formatNotes(md));
     }
 }

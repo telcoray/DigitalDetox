@@ -23,7 +23,7 @@ final class Updater {
     static final String ACTION_INSTALL_RESULT = "org.telcoray.digitaldetox.INSTALL_RESULT";
     private static final String RELEASES_URL = "https://api.github.com/repos/telcoray/DigitalDetox/releases/latest";
 
-    record Info(String version, String apkUrl) {}
+    record Info(String version, String notes, String apkUrl) {}
 
     private Updater() {}
 
@@ -50,6 +50,29 @@ final class Updater {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    static boolean versionMatches(String savedTag, String currentVersion) {
+        int[] a = parseVersion(savedTag);
+        int[] b = parseVersion(currentVersion);
+        return a != null && b != null && a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
+    }
+
+    /** Turns GitHub Release Markdown into clean plain-text bullets for the post-update changelog card */
+    static String formatNotes(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        StringBuilder out = new StringBuilder();
+        for (String line : raw.split("\r?\n")) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+            if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+                trimmed = "• " + trimmed.substring(2);
+            }
+            trimmed = trimmed.replace("**", "").replace("`", "");
+            if (out.length() > 0) out.append('\n');
+            out.append(trimmed);
+        }
+        return out.toString();
     }
 
     static boolean isTrustedUrl(String url) {
@@ -82,12 +105,13 @@ final class Updater {
             if (!isNewer(tag, currentVersion)) return null;
             JSONArray assets = rel.optJSONArray("assets");
             if (assets == null) return null;
+            String notes = formatNotes(rel.optString("body", ""));
             for (int i = 0; i < assets.length(); i++) {
                 JSONObject a = assets.getJSONObject(i);
                 String name = a.optString("name", "");
                 String url = a.optString("browser_download_url", "");
                 if (name.endsWith(".apk") && isTrustedUrl(url)) {
-                    return new Info(tag, url);
+                    return new Info(tag, notes, url);
                 }
             }
         } catch (Exception ignored) {

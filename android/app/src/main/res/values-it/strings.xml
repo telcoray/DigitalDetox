@@ -44,6 +44,7 @@
     <string name="blocking_enabled">●  Blocco attivo</string>
     <string name="blocking_off_banner">Il blocco è spento: questo telefono non si bloccherà</string>
     <string name="update_available">Nuova versione %1$s</string>
+    <string name="whats_new_title">Novità in %1$s</string>
     <string name="update_action">Aggiorna</string>
     <string name="updating">Scarico…</string>
     <string name="update_failed">Aggiornamento non riuscito: %1$s</string>

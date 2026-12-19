@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
     private TextView access, unlock, countdown, phase, rounds, peers, pairingCode, syncStatus;
     private Button pause, stop, startPomodoro, sync, changeTimes, fromButton, strictWindowButton;
     private TextView planSummary, dailyHint, strictExitsLeft;
-    private LinearLayout planEditor, blockingBanner, updateBanner, localOnlyRow;
+    private LinearLayout planEditor, blockingBanner, updateBanner, changelogBanner, localOnlyRow;
     private android.widget.Switch localOnlySwitch;
     private TextView updateText;
     private Button updateButton;
@@ -126,6 +126,7 @@ public final class MainActivity extends Activity {
         LinearLayout stack = column();
         scroll.addView(stack);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        addChangelogBannerIfPending(stack);
         pages.add(detoxPage());
         pages.add(pomodoroPage());
         pages.add(schedulePage());
@@ -134,6 +135,38 @@ public final class MainActivity extends Activity {
         select(state == null ? 0 : state.getInt("tab"));
         startForegroundService(new Intent(this, DetoxService.class));
         checkForUpdates();
+    }
+
+    private void addChangelogBannerIfPending(LinearLayout stack) {
+        android.content.SharedPreferences prefs = getSharedPreferences("updater", 0);
+        String savedVer = prefs.getString("version", "");
+        String savedNotes = prefs.getString("notes", "");
+        String current = appVersion();
+        if (savedVer.isEmpty() || savedNotes.isEmpty()) return;
+        if (!Updater.versionMatches(savedVer, current)) {
+            if (!Updater.isNewer(savedVer, current)) {
+                prefs.edit().remove("version").remove("notes").apply();
+            }
+            return;
+        }
+        changelogBanner = column();
+        changelogBanner.setPadding(dp(14), dp(12), dp(12), dp(12));
+        changelogBanner.setBackground(shape(0xff1e2f44, 14, BLUE));
+        LinearLayout header = row();
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(label(getString(R.string.whats_new_title, savedVer), 15, WHITE),
+            new LinearLayout.LayoutParams(0, -2, 1));
+        Button check = button("✓", 0xff253951, () -> {
+            prefs.edit().remove("version").remove("notes").apply();
+            changelogBanner.setVisibility(View.GONE);
+        });
+        check.setBackground(ripple(0xff253951, 10, BLUE));
+        header.addView(check, new LinearLayout.LayoutParams(dp(42), dp(38)));
+        changelogBanner.addView(header);
+        add(changelogBanner, label(savedNotes, 14, WHITE), 8);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(10);
+        stack.addView(changelogBanner, lp);
     }
 
     private String appVersion() {
@@ -172,6 +205,12 @@ public final class MainActivity extends Activity {
         updateButton.setEnabled(false);
         updateButton.setText(R.string.updating);
         Updater.Info info = availableUpdate;
+        if (info.notes() != null && !info.notes().isEmpty()) {
+            getSharedPreferences("updater", 0).edit()
+                .putString("version", info.version())
+                .putString("notes", info.notes())
+                .apply();
+        }
         String current = appVersion();
         new Thread(() -> {
             try {

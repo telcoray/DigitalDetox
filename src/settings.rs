@@ -23,6 +23,11 @@ pub struct Settings {
     /// The recent emergency exits, here and on paired devices: only a few a day (see sharing.rs)
     #[serde(default)]
     pub emergency_exits: Vec<crate::sync::Exit>,
+    /// Release notes saved right before an in-app update, shown once after restarting on the new version
+    #[serde(default)]
+    pub changelog_version: String,
+    #[serde(default)]
+    pub changelog_notes: String,
 }
 
 /// A detox at a set time on some days of the week: at 13:00 for 30 minutes, Monday to Friday

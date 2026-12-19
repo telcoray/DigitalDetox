@@ -32,6 +32,8 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 pub struct UpdateInfo {
     /// Tag name, e.g. "v2.12.0"
     pub version: String,
+    /// Release notes formatted as clean plain text bullets (empty if none)
+    pub notes: String,
     pub installer_url: Option<String>,
     pub zip_url: Option<String>,
 }
@@ -47,6 +49,8 @@ pub enum Event {
 #[derive(Deserialize)]
 struct Release {
     tag_name: String,
+    #[serde(default)]
+    body: String,
     assets: Vec<Asset>,
 }
 
@@ -98,7 +102,32 @@ fn check_latest() -> Result<Option<UpdateInfo>, String> {
     if installer_url.is_none() && zip_url.is_none() {
         return Ok(None);
     }
-    Ok(Some(UpdateInfo { version: release.tag_name, installer_url, zip_url }))
+    let notes = format_notes(&release.body);
+    Ok(Some(UpdateInfo { version: release.tag_name, notes, installer_url, zip_url }))
+}
+
+/// True when `saved_tag` (e.g. "v2.14.0") matches the running `current` version (e.g. "2.14.0").
+pub fn version_matches(saved_tag: &str, current: &str) -> bool {
+    matches!((parse_version(saved_tag), parse_version(current)), (Some(a), Some(b)) if a == b)
+}
+
+/// Turns GitHub Release Markdown into clean plain-text bullets for the post-update changelog card.
+pub fn format_notes(raw: &str) -> String {
+    let mut lines = Vec::new();
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let body = trimmed
+            .strip_prefix("- ")
+            .or_else(|| trimmed.strip_prefix("* "))
+            .map(|rest| format!("• {rest}"))
+            .unwrap_or_else(|| trimmed.to_string());
+        let cleaned = body.replace("**", "").replace('`', "");
+        lines.push(cleaned);
+    }
+    lines.join("\n")
 }
 
 fn download_and_launch(info: &UpdateInfo) -> Result<(), String> {
@@ -342,5 +371,19 @@ mod tests {
         assert!(is_trusted_download_url("https://objects.githubusercontent.com/some/path"));
         assert!(!is_trusted_download_url("http://github.com/telcoray/DigitalDetox/releases/download/v2.12.0/DigitalDetox.exe"));
         assert!(!is_trusted_download_url("https://evil.example.com/DigitalDetox.exe"));
+    }
+
+    #[test]
+    fn matches_saved_release_tag_with_running_version() {
+        assert!(version_matches("v2.14.0", "2.14.0"));
+        assert!(version_matches("2.14.0", "2.14.0"));
+        assert!(!version_matches("v2.14.0", "2.13.0"));
+        assert!(!version_matches("", "2.14.0"));
+    }
+
+    #[test]
+    fn formats_release_markdown_into_plain_bullets() {
+        let md = "### What's new\n\n- **Windows**: `Win+L` pauses Pomodoro\n* **Android**: Wi-Fi drop\n";
+        assert_eq!(format_notes(md), "• Windows: Win+L pauses Pomodoro\n• Android: Wi-Fi drop");
     }
 }

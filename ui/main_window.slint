@@ -397,6 +397,9 @@ export component MainWindow inherits Window {
     callback cancel-pairing();
     callback unpair-clicked();
     callback update-clicked();
+    in-out property <string> changelog-version;
+    in-out property <string> changelog-notes;
+    callback dismiss-changelog();
 
     title: "Digital Detox";
     icon: @image-url("../assets/logo.svg");
@@ -1421,6 +1424,77 @@ export component MainWindow inherits Window {
         more-touch := TouchArea {
             mouse-cursor: pointer;
             clicked => { scroll.offset = scroll.max-offset; }
+        }
+    }
+
+    // Shown once after an in-app update: clicking the checkmark dismisses it permanently
+    if root.changelog-notes != "": Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #00000099;
+
+        TouchArea {}
+
+        Rectangle {
+            x: 24px;
+            y: (parent.height - self.height) / 2;
+            width: parent.width - 48px;
+            height: min(parent.height - 64px, changelog-content.preferred-height);
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Theme.accent;
+            background: Theme.background;
+
+            changelog-content := VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+
+                HorizontalLayout {
+                    spacing: 10px;
+
+                    Label {
+                        text: L.it ? "Novità in \{root.changelog-version}" : "What's new in \{root.changelog-version}";
+                        font-size: 16px;
+                        font-weight: 600;
+                        color: Theme.title;
+                        horizontal-alignment: left;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+
+                    Rectangle {
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.accent;
+                        background: check-touch.pressed ? #3498DB77 : check-touch.has-hover ? #3498DB55 : Theme.accent-soft;
+
+                        Label {
+                            y: -1px;
+                            height: parent.height;
+                            text: "✓";
+                            font-size: 16px;
+                            font-weight: 700;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+
+                        check-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.dismiss-changelog(); }
+                        }
+                    }
+                }
+
+                Label {
+                    text: root.changelog-notes;
+                    font-size: 13px;
+                    color: Theme.subtle;
+                    horizontal-alignment: left;
+                    wrap: word-wrap;
+                }
+            }
         }
     }
 }

@@ -247,6 +247,22 @@ fn main() -> Result<(), slint::PlatformError> {
         update_available: RefCell::default(),
     });
     app.window.set_auto_pomodoro(app.settings.borrow().auto_pomodoro);
+    {
+        let mut settings = app.settings.borrow_mut();
+        if !settings.changelog_notes.is_empty()
+            && updater::version_matches(&settings.changelog_version, env!("CARGO_PKG_VERSION"))
+        {
+            app.window.set_changelog_version(settings.changelog_version.clone().into());
+            app.window.set_changelog_notes(settings.changelog_notes.clone().into());
+        } else if !settings.changelog_version.is_empty()
+            && !updater::is_newer(&settings.changelog_version, env!("CARGO_PKG_VERSION"))
+        {
+            // Stale notes from an older/skipped version: clear them quietly
+            settings.changelog_version.clear();
+            settings.changelog_notes.clear();
+            settings.save();
+        }
+    }
     APP.with(|slot| *slot.borrow_mut() = Some(app.clone()));
     update_pomodoro_view(&app);
     sharing::setup(&app);
@@ -331,9 +347,24 @@ fn install_update(app: &Rc<App>) {
         return;
     }
     let Some(info) = app.update_available.borrow().clone() else { return };
+    if !info.notes.is_empty() {
+        let mut settings = app.settings.borrow_mut();
+        settings.changelog_version = info.version.clone();
+        settings.changelog_notes = info.notes.clone();
+        settings.save();
+    }
     app.window.set_update_busy(true);
     app.window.set_update_error(SharedString::new());
     updater::install_in_background(info, |event| dispatch(Action::Update(event)));
+}
+
+fn dismiss_changelog(app: &Rc<App>) {
+    app.window.set_changelog_version(SharedString::new());
+    app.window.set_changelog_notes(SharedString::new());
+    let mut settings = app.settings.borrow_mut();
+    settings.changelog_version.clear();
+    settings.changelog_notes.clear();
+    settings.save();
 }
 
 /// One of the corner cards is shown: the others wait, so they never pile up
@@ -394,6 +425,7 @@ fn setup_main_window(window: &MainWindow, has_tray: bool) {
     window.on_pause_clicked(|| with_app(toggle_pause));
     window.on_auto_pomodoro_toggled(|| with_app(auto_pomodoro::toggle));
     window.on_update_clicked(|| with_app(install_update));
+    window.on_dismiss_changelog(|| with_app(dismiss_changelog));
 
     // The X hides the window in the notification area instead of quitting.
     // Without a tray icon there would be no way back, so then it quits.

@@ -44,6 +44,7 @@
     <string name="blocking_enabled">●  Blocking is enabled</string>
     <string name="blocking_off_banner">Blocking is off: this phone won\'t lock</string>
     <string name="update_available">Update %1$s available</string>
+    <string name="whats_new_title">What\'s new in %1$s</string>
     <string name="update_action">Update</string>
     <string name="updating">Downloading…</string>
     <string name="update_failed">Update failed: %1$s</string>
