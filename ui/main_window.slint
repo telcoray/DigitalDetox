@@ -104,6 +104,7 @@ component BulletItem inherits HorizontalLayout {
     spacing: 8px;
 
     Label {
+        width: 8px;
         text: "•";
         font-size: 15px;
         color: Theme.muted;
@@ -111,7 +112,8 @@ component BulletItem inherits HorizontalLayout {
     }
 
     Label {
-        horizontal-stretch: 1;
+        // Explicit width so Slint includes every wrapped line in preferred-height for ScrollArea
+        width: 328px;
         text: root.text;
         font-size: 15px;
         color: Theme.muted;
@@ -1028,7 +1030,7 @@ export component MainWindow inherits Window {
 
                 VerticalLayout {
                     padding-top: 8px;
-                    padding-bottom: 4px;
+                    padding-bottom: 14px;
 
                     Label {
                         min-height: 20px;
@@ -1040,32 +1042,36 @@ export component MainWindow inherits Window {
 
                 // "Break after 90 minutes", right above the button so it's seen without scrolling.
                 // Explained in "How does it work?" below.
-                if !root.adding-appointment: Rectangle {
-                    height: 40px;
+                if !root.adding-appointment: VerticalLayout {
+                    padding-bottom: 6px;
 
-                    HorizontalLayout {
-                        alignment: center;
-                        spacing: 10px;
+                    Rectangle {
+                        height: 38px;
 
-                        Label {
-                            text: L.it ? "Pausa dopo 90 minuti" : "Break after 90 minutes";
-                            font-size: 14px;
-                            color: break-touch.has-hover ? Theme.title : Theme.muted;
-                            vertical-alignment: center;
-                        }
-
-                        VerticalLayout {
+                        HorizontalLayout {
                             alignment: center;
+                            spacing: 10px;
 
-                            Switch {
-                                checked: root.break-reminder;
+                            Label {
+                                text: L.it ? "Pausa dopo 90 minuti" : "Break after 90 minutes";
+                                font-size: 14px;
+                                color: break-touch.has-hover ? Theme.title : Theme.muted;
+                                vertical-alignment: center;
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                Switch {
+                                    checked: root.break-reminder;
+                                }
                             }
                         }
-                    }
 
-                    break-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.break-reminder-toggled(); }
+                        break-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.break-reminder-toggled(); }
+                        }
                     }
                 }
 
@@ -1326,6 +1332,7 @@ export component MainWindow inherits Window {
 
             // About the switch on the first screen
             Label {
+                width: 344px;
                 text: L.it
                     ? "Pausa dopo 90 minuti: dopo 90 minuti al PC senza pause, una scheda propone 10 minuti di pausa"
                     : "Break after 90 minutes: after 90 minutes at the PC without a pause, a card offers a 10-minute break";
@@ -1391,6 +1398,7 @@ export component MainWindow inherits Window {
 
             // About the switch on the first screen
             Label {
+                width: 344px;
                 text: L.it
                     ? "Avvia da solo ogni giorno: al primo uso del PC ogni giorno il Pomodoro parte dopo 30 s, anche sui dispositivi abbinati"
                     : "Start on its own each day: when you first use the PC each day, the Pomodoro starts after 30 seconds, on paired devices too";
