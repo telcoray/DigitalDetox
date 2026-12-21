@@ -51,7 +51,10 @@ _Last updated: 2026-12-21_
   lock, the Pomodoro pauses automatically and publishes the pause to paired devices; when Windows
   is unlocked again, it resumes automatically (manual pauses stay paused). Brief UAC prompts (<5 s)
   don't trigger it, and a second locked PC following a remote Pomodoro won't pause it. Covered by 4
-  unit tests; not yet tested on real hardware.
+  unit tests. It never worked up to 2.15.1: `power::desktop_unlocked` only tried to open the input
+  desktop, which still succeeds with Windows 11's lock screen up. **After 2.15.1, not released
+  yet:** it also asks Windows for the session's state (`power::session_locked`). Tested by the
+  user on the PC (2026-12-21): pauses about 5 s after Win+L, resumes on unlock.
 - Android Wi-Fi drop for remote Pomodoro (`WifiDropPolicy.java`, `DetoxService.java`): when a
   phone/tablet is following a Pomodoro started on another device (`!local && !device.equals(author)`)
   and loses its Wi-Fi connection while Wi-Fi is still enabled in Settings (`isWifiEnabled()`, so
@@ -77,7 +80,8 @@ _Last updated: 2026-12-21_
   `src/main.rs`): `power::wake_monitors()` now skips waking displays when Windows is on its
   lock/sign-in screen (`!desktop_unlocked()`), `KeepSystemAwake` pauses `ES_SYSTEM_REQUIRED` while
   locked so PCs/laptops can enter standby normally, and WMI brightness lowering / corner reminders
-  are skipped while locked. Not yet tested on real hardware.
+  are skipped while locked. Relied on the same broken check, so it needs the fix above; not yet
+  tested on real hardware.
 - In-app GitHub Releases updater on Windows and Android (`src/updater.rs`, `Updater.java`):
   - Windows: checks `/releases/latest` via WinHTTP (10 s after startup, then every 12 h); shows an
     update banner in `MainWindow` and an item in the tray menu. Clicking Update downloads the Inno

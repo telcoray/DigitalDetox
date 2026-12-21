@@ -23,6 +23,10 @@ pub fn start() {
 
 pub fn write(message: &str) {
     eprintln!("{message}");
+    // Tests mustn't write into the log of the installed app
+    if cfg!(test) {
+        return;
+    }
     let line = format!("{} {message}\n", chrono::Local::now().format("%H:%M:%S"));
     if let Ok(mut file) = std::fs::OpenOptions::new().append(true).create(true).open(log_path()) {
         let _ = file.write_all(line.as_bytes());

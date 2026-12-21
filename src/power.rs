@@ -9,12 +9,17 @@ use windows::Win32::System::Power::{
     ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, GetPwrCapabilities, SYSTEM_POWER_CAPABILITIES,
     SetThreadExecutionState,
 };
+use windows::Win32::System::RemoteDesktop::{
+    WTS_CURRENT_SESSION, WTS_SESSIONSTATE_LOCK, WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW,
+    WTSSessionInfoEx,
+};
 use windows::Win32::System::StationsAndDesktops::{CloseDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_READOBJECTS, OpenInputDesktop};
 use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetLastInputInfo, INPUT, INPUT_0, INPUT_MOUSE, LASTINPUTINFO, MOUSEEVENTF_MOVE, MOUSEINPUT, SendInput,
 };
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, SC_MONITORPOWER, WM_SYSCOMMAND};
+use windows::core::PWSTR;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 /// True on PCs with Modern Standby (most recent laptops). There, switching the monitor off is
@@ -48,9 +53,28 @@ pub fn idle_time() -> Duration {
     }
 }
 
-/// False while Windows shows its lock screen (or the Ctrl+Alt+Del screen): then the desktop
-/// that receives the input belongs to the system, and this app can't open it
+/// True from Win+L until the user has signed in again. None if Windows doesn't say.
+fn session_locked() -> Option<bool> {
+    let mut buffer = PWSTR::null();
+    let mut size = 0;
+    unsafe {
+        WTSQuerySessionInformationW(None, WTS_CURRENT_SESSION, WTSSessionInfoEx, &mut buffer, &mut size).ok()?;
+        let complete = !buffer.is_null() && size as usize >= size_of::<WTSINFOEXW>();
+        let info = complete.then(|| (buffer.0 as *const WTSINFOEXW).read_unaligned());
+        WTSFreeMemory(buffer.0 as *mut _);
+        let info = info.filter(|info| info.Level == 1)?;
+        Some(info.Data.WTSInfoExLevel1.SessionFlags as u32 == WTS_SESSIONSTATE_LOCK)
+    }
+}
+
+/// False while Windows is locked, or shows a screen of its own such as Ctrl+Alt+Del or a UAC
+/// prompt: then the desktop that receives the input belongs to the system, and this app can't
+/// open it. That alone isn't enough: Windows 11 shows the first page of its lock screen (the
+/// clock) on the user's own desktop, which can still be opened.
 pub fn desktop_unlocked() -> bool {
+    if session_locked() == Some(true) {
+        return false;
+    }
     unsafe {
         match OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_READOBJECTS) {
             Ok(desktop) => {
@@ -132,5 +156,13 @@ pub(crate) fn hwnd_of(window: &winit::window::Window) -> Option<HWND> {
     match handle.as_raw() {
         RawWindowHandle::Win32(handle) => Some(HWND(handle.hwnd.get() as *mut _)),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn windows_says_whether_the_session_is_locked() {
+        assert!(super::session_locked().is_some());
     }
 }
