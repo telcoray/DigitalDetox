@@ -25,6 +25,16 @@ public class LinksTest {
   assertTrue(Links.sharedGroup(Map.of("1","friend","3","child"),links));
   assertFalse(Links.sharedGroup(Map.of(),new JSONArray()));
  }
+ @Test public void ownDevicesComeFirstAndFriendsLast(){
+  List<String> roles=new ArrayList<>(List.of("friend","child","partner","own","parent"));
+  roles.sort(Comparator.comparingInt(Links::order));
+  assertEquals(List.of("own","partner","child","parent","friend"),roles);
+ }
+ @Test public void nicknamesAreTrimmedAndCut(){
+  assertEquals("Anna",Links.nickname("  Anna "));
+  assertEquals("",Links.nickname("   "));
+  assertEquals(Links.MAX_NICKNAME,Links.nickname("a".repeat(100)).length());
+ }
  @Test public void statusFollowsTheRealLock()throws Exception{
   JSONObject detox=new JSONObject().put("kind","detox").put("ends_at",50);
   assertEquals("detox",Links.status(detox,true,50).getString("kind"));

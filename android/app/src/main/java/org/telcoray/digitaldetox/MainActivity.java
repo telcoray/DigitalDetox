@@ -794,6 +794,31 @@ public final class MainActivity extends Activity {
             .show();
     }
 
+    private void renamePeer(String peerId, String ownName) {
+        DetoxService s = service();
+        if (s == null) return;
+        EditText name = new EditText(this);
+        name.setSingleLine();
+        name.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Links.MAX_NICKNAME)});
+        name.setText(s.nameOf(peerId, ownName));
+        name.setHint(ownName);
+        name.selectAll();
+        LinearLayout box = column();
+        box.setPadding(dp(22), dp(8), dp(22), 0);
+        box.addView(name);
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.rename_title)
+            .setMessage(getString(R.string.rename_message, ownName))
+            .setView(box)
+            .setPositiveButton(R.string.save, (d, which) -> {
+                DetoxService now = service();
+                if (now != null) now.rename(peerId, name.getText().toString());
+            })
+            .setNegativeButton(R.string.cancel, null)
+            .show();
+    }
+
     private void enterCode() {
         if (!ready()) return;
         EditText code = numberField("", getString(R.string.six_digit_code_hint), 6);
@@ -1105,13 +1130,13 @@ public final class MainActivity extends Activity {
         long now = SystemClock.elapsedRealtime();
         StringBuilder key = new StringBuilder();
         key.append(s.syncEnabled);
-        for (var entry : s.peers.entrySet()) {
+        for (var entry : s.sortedPeers()) {
             String pid = entry.getKey();
             Long seen = s.seen.get(pid);
             boolean online = seen != null && now - seen < 10000;
             String role = s.roleOf(pid);
             String st = online && !"friend".equals(role) && !"other".equals(role) ? peerStatusText(s.peerShared.get(pid)) : "";
-            key.append('|').append(pid).append(':').append(entry.getValue()).append(':').append(online)
+            key.append('|').append(pid).append(':').append(s.nameOf(pid, entry.getValue())).append(':').append(online)
                 .append(':').append(s.forms.get(pid)).append(':').append(role).append(':').append(st);
         }
         String nextKey = key.toString();
@@ -1120,9 +1145,9 @@ public final class MainActivity extends Activity {
             peers.setVisibility(s.peers.isEmpty() ? View.VISIBLE : View.GONE);
             peers.setText(R.string.no_devices_discovered);
             peersBox.removeAllViews();
-            for (var entry : s.peers.entrySet()) {
+            for (var entry : s.sortedPeers()) {
                 String pid = entry.getKey();
-                String pname = entry.getValue();
+                String pname = s.nameOf(pid, entry.getValue());
                 Long seen = s.seen.get(pid);
                 boolean online = seen != null && now - seen < 10000;
                 String role = s.roleOf(pid);
@@ -1159,6 +1184,8 @@ public final class MainActivity extends Activity {
                 TextView titleView = label("", 16, WHITE);
                 titleView.setText(titleText);
                 infoCol.addView(titleView);
+                // Tap the name to change it
+                infoCol.setOnClickListener(v -> renamePeer(pid, entry.getValue()));
                 String sub = !online ? getString(R.string.status_offline)
                     : !st.isEmpty() ? getString(R.string.status_online_with, st)
                     : getString(R.string.status_online);

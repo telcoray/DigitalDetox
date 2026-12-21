@@ -32,6 +32,11 @@ _Last updated: 2026-12-21_
     and phone (2026-12-21): own devices stay paired and lock together, a friend's detox locks nobody
     else, suggest, enforce with "in detox" shown to the parent, pairing the phone as own again.
     Not tested: the forced new pairing after 2.15.0 roles, and the Partner role.
+- Nicknames for paired devices (user's idea, after 2.15.0, Windows and Android): click or tap a
+  device's name in the Sync list. Kept by device id on this device only and never sent
+  (`Config::nicknames` in sync.json; the "session" prefs on Android), so they survive pairing again
+  but not unpairing or reinstalling the other device. The list is ordered own, partner,
+  parent/child, friend (user's choice). Not yet tested on real devices.
 - Post-update "What's new" changelog with `✓` dismiss (Windows & Android, `src/updater.rs`,
   `src/settings.rs`, `src/main.rs`, `ui/main_window.slint`, `Updater.java`, `MainActivity.java`):
   when clicking Update, saves the GitHub release notes (formatted as clean plain bullets) locally;

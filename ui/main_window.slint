@@ -303,6 +303,7 @@ export struct ScheduledDetox {
 // A paired device in the Sync tab
 export struct SyncDevice {
     id: string,
+    real-name: string,     // what the device calls itself; `name` may be a nickname given here
     name: string,
     online: bool,
     // "desktop", "laptop", "tablet", "phone", or "" if the device hasn't said (older version)
@@ -412,6 +413,11 @@ export component MainWindow inherits Window {
     in-out property <string> action-target-id;
     in-out property <string> action-target-name;
     in-out property <bool> action-target-enforce;
+    // The device being given a nickname, "" for none
+    in-out property <string> rename-id;
+    in-out property <string> rename-real-name;
+    in-out property <string> rename-text;
+    callback rename-device(/* id */ string, /* nickname, "" for its own name */ string);
     in-out property <string> changelog-version;
     in-out property <string> changelog-notes;
     callback dismiss-changelog();
@@ -1134,8 +1140,9 @@ export component MainWindow inherits Window {
                 }
 
                 // The paired devices, with a dot when they're on the network now
-                if root.pairing-mode == 0 && root.action-target-id == "": VerticalLayout {
+                if root.pairing-mode == 0 && root.action-target-id == "" && root.rename-id == "": VerticalLayout {
                     vertical-stretch: 1;
+                    padding-top: 12px;
                     alignment: center;
                     spacing: 12px;
 
@@ -1146,7 +1153,6 @@ export component MainWindow inherits Window {
                     }
 
                     for device in root.sync-devices: HorizontalLayout {
-                        alignment: center;
                         spacing: 10px;
 
                         VerticalLayout {
@@ -1184,32 +1190,47 @@ export component MainWindow inherits Window {
                                 alignment: start;
                                 spacing: 6px;
 
+                                // Click the name to change it
                                 Label {
                                     text: device.name;
                                     font-size: 16px;
-                                    color: Theme.title;
+                                    color: name-touch.has-hover ? Theme.accent : Theme.title;
                                     horizontal-alignment: left;
                                     vertical-alignment: center;
+                                    overflow: elide;
+
+                                    name-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            root.rename-real-name = device.real-name;
+                                            root.rename-text = device.name;
+                                            root.rename-id = device.id;
+                                        }
+                                    }
                                 }
 
-                                if device.role != "": Rectangle {
-                                    height: 18px;
-                                    border-radius: 4px;
-                                    border-width: 1px;
-                                    border-color: Theme.accent;
-                                    background: Theme.accent-soft;
+                                if device.role != "": VerticalLayout {
+                                    alignment: center;
 
-                                    HorizontalLayout {
-                                        padding-left: 6px;
-                                        padding-right: 6px;
+                                    Rectangle {
+                                        height: 18px;
+                                        border-radius: 4px;
+                                        border-width: 1px;
+                                        border-color: Theme.accent;
+                                        background: Theme.accent-soft;
 
-                                        Label {
-                                            y: -1px;
-                                            text: device.role;
-                                            font-size: 11px;
-                                            font-weight: 600;
-                                            color: Theme.title;
-                                            vertical-alignment: center;
+                                        HorizontalLayout {
+                                            padding-left: 6px;
+                                            padding-right: 6px;
+
+                                            Label {
+                                                y: -1px;
+                                                text: device.role;
+                                                font-size: 11px;
+                                                font-weight: 600;
+                                                color: Theme.title;
+                                                vertical-alignment: center;
+                                            }
                                         }
                                     }
                                 }
@@ -1258,6 +1279,82 @@ export component MainWindow inherits Window {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+
+                // A nickname for one of the devices
+                if root.pairing-mode == 0 && root.rename-id != "": VerticalLayout {
+                    vertical-stretch: 1;
+                    alignment: center;
+                    spacing: 12px;
+
+                    Label {
+                        text: L.it ? "Che nome gli dai?" : "What do you want to call it?";
+                        font-size: 16px;
+                        font-weight: 600;
+                        color: Theme.title;
+                    }
+
+                    Rectangle {
+                        height: 40px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.accent;
+                        clip: true;
+
+                        rename-input := TextInput {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            text <=> root.rename-text;
+                            single-line: true;
+                            font-family: Theme.font;
+                            font-size: 16px;
+                            color: Theme.text;
+                            selection-background-color: Theme.accent-soft;
+                            vertical-alignment: center;
+                            accepted => {
+                                root.rename-device(root.rename-id, self.text);
+                                root.rename-id = "";
+                            }
+                            key-pressed(event) => {
+                                if event.text == Key.Escape {
+                                    root.rename-id = "";
+                                    return accept;
+                                }
+                                reject
+                            }
+                            init => {
+                                self.focus();
+                                self.select-all();
+                            }
+                        }
+                    }
+
+                    Label {
+                        text: L.it ? "Lo vedi solo su questo PC. Lascia vuoto per tornare a \{root.rename-real-name}."
+                            : "Only shown on this PC. Leave it empty to go back to \{root.rename-real-name}.";
+                        font-size: 13px;
+                        color: Theme.faint;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        PrimaryButton {
+                            horizontal-stretch: 1;
+                            text: L.it ? "Salva" : "Save";
+                            clicked => {
+                                root.rename-device(root.rename-id, root.rename-text);
+                                root.rename-id = "";
+                            }
+                        }
+
+                        SecondaryButton {
+                            horizontal-stretch: 1;
+                            text: L.it ? "Annulla" : "Cancel";
+                            clicked => { root.rename-id = ""; }
                         }
                     }
                 }

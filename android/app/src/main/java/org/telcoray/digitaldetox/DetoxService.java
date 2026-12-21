@@ -43,6 +43,8 @@ public final class DetoxService extends Service {
  // Other people's devices with their keys, see Links; `roles` has the same devices
  JSONArray links=new JSONArray();
  String sentStatus="";
+ // Names given on this phone to other devices, by id: never sent, kept when a device is paired again
+ JSONObject nicknames=new JSONObject();
  WifiManager.MulticastLock multicast;
  ConnectivityManager.NetworkCallback networkCallback;
  static JSONObject obj(Object... values){JSONObject o=new JSONObject();try{for(int i=0;i<values.length;i+=2)o.put((String)values[i],values[i+1]);}catch(JSONException e){throw new IllegalArgumentException(e);}return o;}
@@ -63,6 +65,7 @@ public final class DetoxService extends Service {
   try{JSONObject rm=new JSONObject(p.getString("roles","{}"));Iterator<String> it=rm.keys();while(it.hasNext()){String k=it.next();roles.put(k,rm.optString(k,"own"));}}catch(Exception ignored){}
   try{if(p.contains("pending"))pending=new JSONObject(p.getString("pending","{}"));}catch(Exception ignored){}
   String savedKey=p.getString("lockKey","");long savedEnd=p.getLong("wallEnd",0);if(savedEnd>Session.now()){lockKey=savedKey;wallEnd=savedEnd;lockUntil=SystemClock.elapsedRealtime()+Math.min(999*60000L,savedEnd-Session.now());}
+  try{nicknames=new JSONObject(p.getString("nicknames","{}"));}catch(Exception ignored){}
   initSync();watchNetwork();handler.post(tick);
  }
  JSONArray broadcastAddresses(){
@@ -130,6 +133,11 @@ public final class DetoxService extends Service {
  }catch(Exception e){status=e.getMessage();}handler.postDelayed(this,1000);}};
  boolean locked(){return lockUntil>SystemClock.elapsedRealtime();}long remaining(){return Math.max(0,lockUntil-SystemClock.elapsedRealtime());}
  String roleOf(String peerId){String r=roles.get(peerId);return r==null?"own":r;}
+ String nameOf(String peer,String own){return nicknames.optString(peer,own==null?"":own);}
+ void rename(String peer,String text){String n=Links.nickname(text);try{if(n.isEmpty())nicknames.remove(peer);else nicknames.put(peer,n);}catch(JSONException ignored){}saveNicknames();}
+ void saveNicknames(){getSharedPreferences("session",0).edit().putString("nicknames",nicknames.toString()).apply();}
+ /** Paired devices (id, own name) in the order of the list */
+ List<Map.Entry<String,String>> sortedPeers(){List<Map.Entry<String,String>> l=new ArrayList<>(peers.entrySet());l.sort(Comparator.comparingInt(e->Links.order(roleOf(e.getKey()))));return l;}
  boolean hasOnlinePeers(){if(!syncEnabled)return false;long now=SystemClock.elapsedRealtime();for(var e:seen.entrySet())if("own".equals(roleOf(e.getKey()))&&e.getValue()!=null&&now-e.getValue()<10000L)return true;return false;}
  boolean noExitLock(){return locked()&&shared.optBoolean("no_exit",false);}
  private String localizePairingError(String msg){
@@ -154,7 +162,7 @@ public final class DetoxService extends Service {
   }
  }
  void event(JSONObject e)throws Exception {String type=e.optString("type");if(type.equals("error")){status=localizePairingError(e.optString("message"));code="";return;}String peer=e.optString("device");if(!peer.isEmpty()){peers.put(peer,e.optString("name"));if(!e.isNull("form")&&e.has("form"))forms.put(peer,e.optString("form"));seen.put(peer,SystemClock.elapsedRealtime());}
-  if(type.equals("paired")){paired(peer,e);syncEnabled=true;code="";status=getString(R.string.paired_with,e.optString("name"));setSync(true);save();}
+  if(type.equals("paired")){paired(peer,e);syncEnabled=true;code="";status=getString(R.string.paired_with,nameOf(peer,e.optString("name")));setSync(true);save();}
   if(type.equals("remote")&&syncEnabled){
    JSONObject s=e.optJSONObject("shared");if(!peer.isEmpty()&&s!=null)peerShared.put(peer,s);
    if("own".equals(e.optString("role"))){
@@ -165,7 +173,7 @@ public final class DetoxService extends Service {
   }
   if(type.equals("request")&&syncEnabled&&!locked()){
    // Whether this device may ask it was already checked by the native worker
-   String fromName=e.optString("from_name","");int mins=Math.max(1,Math.min(180,e.optInt("minutes",10)));boolean enforce=e.optBoolean("enforce",false);
+   String fromName=nameOf(e.optString("from",""),e.optString("from_name",""));int mins=Math.max(1,Math.min(180,e.optInt("minutes",10)));boolean enforce=e.optBoolean("enforce",false);
    if(enforce){dismissSuggestion();publishLocal(obj("kind","detox","ends_at",Session.now()+mins*60000L));}
    else showSuggestion(fromName,mins);
   }
@@ -205,7 +213,7 @@ public final class DetoxService extends Service {
  void join(String c){rpc(obj("op","join","code",c));status=getString(R.string.looking_for_device);}
  void invite(String role){try{if(Vault.load(this)==null){byte[] k=new byte[32];new SecureRandom().nextBytes(k);JSONArray bytes=new JSONArray();for(byte b:k)bytes.put(b&255);JSONObject g=obj("id",new BigInteger(64,new SecureRandom()).toString(),"key",bytes);Vault.save(this,g.toString());rpc(obj("op","group","group",g));}code=rpc(obj("op","invite","role",role==null?"own":role)).optString("code");status=getString(R.string.code_valid_two_min);}catch(Exception e){status=e.getMessage();}}
  void sendRequest(String target,int minutes,boolean enforce){if(nativeReady)rpc(obj("op","request","target",target,"minutes",minutes,"enforce",enforce));}
- void unpair(){if(locked())return;setSync(false);rpc(obj("op","cancel"));rpc(obj("op","group","group",JSONObject.NULL));links=new JSONArray();rpc(obj("op","links","links",links));Vault.clear(this);peers.clear();forms.clear();roles.clear();peerShared.clear();code="";status=getString(R.string.unpaired);save();}
+ void unpair(){if(locked())return;setSync(false);rpc(obj("op","cancel"));rpc(obj("op","group","group",JSONObject.NULL));links=new JSONArray();rpc(obj("op","links","links",links));Vault.clear(this);nicknames=new JSONObject();saveNicknames();peers.clear();forms.clear();roles.clear();peerShared.clear();code="";status=getString(R.string.unpaired);save();}
  @Override public int onStartCommand(Intent i,int f,int id){String a=i==null?null:i.getAction();if(START_DAILY.equals(a)){if(offerUntil>0)startDaily();}else if(NOT_TODAY.equals(a))cancelOffer();
   else if(START_SET_TIME.equals(a)){if(setTime!=null)startSetTime(setTime);}else if(SKIP_SET_TIME.equals(a)){if(setTime!=null)handled(setTime);}
   else if(TAKE_BREAK.equals(a))takeBreak();else if(LATER_BREAK.equals(a))laterBreak();

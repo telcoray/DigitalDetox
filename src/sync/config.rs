@@ -1,6 +1,8 @@
 //! What this device remembers about syncing, in %LOCALAPPDATA%\DigitalDetox\sync.json.
 //! The group key is encrypted with DPAPI, so only this Windows account can read it back.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use windows::Win32::Foundation::{HLOCAL, LocalFree};
 use windows::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CryptProtectData, CryptUnprotectData};
@@ -35,10 +37,16 @@ pub struct Config {
     group_key: Option<String>,
     /// The other devices seen in the group, for the list in the Sync tab
     pub peers: Vec<Peer>,
+    /// Names given here to other devices, by id. Never sent; kept when a device is paired again.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    nicknames: BTreeMap<u64, String>,
     /// Set by `load` if the devices have to be paired again, see `drop_shared_group`
     #[serde(skip)]
     pub pair_again: bool,
 }
+
+/// Longer nicknames are cut
+const MAX_NICKNAME: usize = 30;
 
 impl Config {
     pub fn load() -> Self {
@@ -120,6 +128,34 @@ impl Config {
         self.remember_peer(id, name, None, online);
     }
 
+    /// The name given to it here, or else the one it says it has
+    pub fn display_name<'a>(&'a self, id: u64, name: &'a str) -> &'a str {
+        self.nicknames.get(&id).map_or(name, String::as_str)
+    }
+
+    /// An empty `nickname` goes back to the device's own name
+    pub fn set_nickname(&mut self, id: u64, nickname: &str) {
+        let nickname: String = nickname.trim().chars().take(MAX_NICKNAME).collect();
+        if nickname.is_empty() {
+            self.nicknames.remove(&id);
+        } else {
+            self.nicknames.insert(id, nickname);
+        }
+    }
+
+    /// For the list: your own devices, then partners, parents and children, friends
+    pub fn sorted_peers(&self) -> Vec<&Peer> {
+        let mut peers: Vec<&Peer> = self.peers.iter().collect();
+        peers.sort_by_key(|p| match p.role {
+            Role::Own => 0,
+            Role::Partner => 1,
+            Role::Parent | Role::Child => 2,
+            Role::Friend => 3,
+            Role::Other => 4,
+        });
+        peers
+    }
+
     pub fn is_paired(&self) -> bool {
         self.group_id.is_some() || !self.peers.is_empty()
     }
@@ -128,6 +164,7 @@ impl Config {
     pub fn unpair(&mut self) {
         self.set_group(None);
         self.peers.clear();
+        self.nicknames.clear();
         self.enabled = false;
     }
 
@@ -273,6 +310,35 @@ mod tests {
         assert!(config.links().is_empty() && config.peers[0].role == Role::Own);
         config.unpair();
         assert!(!config.is_paired());
+    }
+
+    #[test]
+    fn nicknames_last_until_unpaired() {
+        let mut config = Config::default();
+        config.remember_peer(1, "HONOR", None, |_| false);
+        assert_eq!(config.display_name(1, "HONOR"), "HONOR");
+        config.set_nickname(1, "  Anna's phone ");
+        let mut config: Config = serde_json::from_slice(&serde_json::to_vec(&config).unwrap()).unwrap();
+        // Paired again with another role
+        config.add_link(&Link { peer: 1, role: Role::Child, group: Group::random() }, "HONOR", |_| false);
+        assert_eq!(config.display_name(1, "HONOR"), "Anna's phone");
+        config.set_nickname(1, " ");
+        assert_eq!(config.display_name(1, "HONOR"), "HONOR");
+        config.set_nickname(1, &"è".repeat(100));
+        assert_eq!(config.display_name(1, "").chars().count(), MAX_NICKNAME);
+        config.unpair();
+        assert_eq!(config.display_name(1, "HONOR"), "HONOR");
+    }
+
+    #[test]
+    fn the_list_goes_from_your_own_devices_to_friends() {
+        let mut config = Config::default();
+        for (id, role) in [(1, Role::Friend), (2, Role::Child), (3, Role::Partner), (4, Role::Parent)] {
+            config.add_link(&Link { peer: id, role, group: Group::random() }, &format!("{id}"), |_| false);
+        }
+        config.remember_peer(5, "PC", None, |_| false);
+        config.remember_peer(6, "Laptop", None, |_| false);
+        assert_eq!(config.sorted_peers().iter().map(|p| p.id).collect::<Vec<_>>(), [5, 6, 3, 2, 4, 1]);
     }
 
     #[test]

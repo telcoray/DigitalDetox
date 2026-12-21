@@ -210,6 +210,8 @@
     <string name="looking_for_device">Looking for the device showing the code…</string>
     <string name="code_valid_two_min">Code valid for two minutes</string>
     <string name="pair_again">For safety after this update, pair your devices again.</string>
+    <string name="rename_title">What do you want to call it?</string>
+    <string name="rename_message">Only shown on this device. Leave it empty to go back to %1$s.</string>
     <string name="unpaired">Unpaired</string>
     <string name="pairing_err_wrong_code">Wrong code. Check it and try again.</string>
     <string name="pairing_err_different_code">The other device entered a different code.</string>

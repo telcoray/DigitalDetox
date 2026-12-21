@@ -22,6 +22,11 @@ final class Links {
    if(!linked)return true;}
   return false;
  }
+ /** For the list: your own devices, then partners, parents and children, friends */
+ static int order(String role){return switch(role){case "own"->0;case "partner"->1;case "parent","child"->2;case "friend"->3;default->4;};}
+ static final int MAX_NICKNAME=30;
+ /** Without spaces around it and not too long; "" means the device's own name */
+ static String nickname(String text){String t=text.trim();return t.codePointCount(0,t.length())<=MAX_NICKNAME?t:t.substring(0,t.offsetByCodePoints(0,MAX_NICKNAME));}
  /** What this phone is doing, for the people whose role lets them see it */
  static JSONObject status(JSONObject shared,boolean locked,long lockEnds)throws JSONException{
   if(shared.optString("kind").equals("pomodoro"))return shared;

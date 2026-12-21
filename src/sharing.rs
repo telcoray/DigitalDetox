@@ -91,6 +91,7 @@ pub fn setup(app: &Rc<App>) {
     window.on_peer_action_clicked(|id, mins, enforce| {
         crate::with_app(|app| send_peer_action(app, &id, mins, enforce));
     });
+    window.on_rename_device(|id, name| crate::with_app(|app| rename(app, &id, &name)));
     window.on_enter_code_clicked(|| {
         crate::with_app(|app| {
             app.window.set_code_text(SharedString::new());
@@ -168,7 +169,7 @@ pub fn on_event(app: &Rc<App>, event: Event) {
                 }
             }
         }
-        Event::Request { from: _, from_name, minutes, enforce } => {
+        Event::Request { from, from_name, minutes, enforce } => {
             // Whether `from` may ask this was already checked (sync/mod.rs)
             if !sharing.config.borrow().enabled || app.session.borrow().is_some() {
                 return;
@@ -187,9 +188,10 @@ pub fn on_event(app: &Rc<App>, event: Event) {
                 } else {
                     format!("Suggests a {minutes}-minute break.")
                 };
+                let name = sharing.config.borrow().display_name(from, &from_name).to_owned();
                 let card = Reminder::ask(
                     Tone::Detox,
-                    &from_name,
+                    &name,
                     &format!("{minutes} min"),
                     &message,
                     (
@@ -228,6 +230,7 @@ pub fn on_event(app: &Rc<App>, event: Event) {
             config.enabled = true;
             config.save();
             let links = config.links();
+            let name = config.display_name(device, &name).to_owned();
             drop(config);
             sharing.seen.borrow_mut().insert(device, Instant::now());
             *sharing.invite_code.borrow_mut() = None;
@@ -393,6 +396,16 @@ fn send_peer_action(app: &Rc<App>, target_id: &str, minutes: i32, enforce: bool)
     }
 }
 
+/// A name for the device used only here; empty for its own one
+fn rename(app: &Rc<App>, id: &str, name: &str) {
+    let Ok(id) = id.parse::<u64>() else { return };
+    let mut config = app.sharing.config.borrow_mut();
+    config.set_nickname(id, name);
+    config.save();
+    drop(config);
+    update_view(app);
+}
+
 fn accept_suggestion(app: &Rc<App>, minutes: u32) {
     dismiss_suggestion(app);
     if app.session.borrow().is_some() {
@@ -542,8 +555,8 @@ pub fn update_view(app: &App) {
     let peer_shared = app.sharing.peer_shared.borrow();
     let mut any_own_online = false;
     let devices: Vec<SyncDevice> = config
-        .peers
-        .iter()
+        .sorted_peers()
+        .into_iter()
         .map(|peer| {
             let online = app.sharing.is_online(peer.id);
             if online && peer.role == Role::Own {
@@ -556,7 +569,8 @@ pub fn update_view(app: &App) {
             };
             SyncDevice {
                 id: peer.id.to_string().into(),
-                name: SharedString::from(peer.name.as_str()),
+                name: config.display_name(peer.id, &peer.name).into(),
+                real_name: peer.name.as_str().into(),
                 online,
                 form: match peer.form {
                     Some(sync::Form::Desktop) => "desktop",
