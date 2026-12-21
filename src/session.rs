@@ -64,18 +64,22 @@ pub struct LockSession {
     // Rc<RefCell<..>>: shared with the timer and the setup code, and mutable from either.
     covers: Rc<RefCell<Vec<CoverWindow>>>,
     _timer: Timer,
-    // Blocks Win, Alt+Tab & co. for as long as the session lives
-    _hook: Option<KeyboardHook>,
+    // Blocks Win, Alt+Tab & co. from when the lock screen appears until the session ends
+    _hook: Rc<RefCell<Option<KeyboardHook>>>,
     // The PC doesn't sleep during the detox while unlocked; paused on the Windows lock screen
     _awake: Rc<RefCell<KeepSystemAwake>>,
     // No taskbar (nor Start button) to click during the detox. Shared with the timer, which
-    // hides it again when Start brings it back.
-    _taskbars: Rc<HiddenTaskbars>,
+    // hides it again when Start brings it back. None until the lock screen appears.
+    _taskbars: Rc<RefCell<Option<HiddenTaskbars>>>,
 }
 
 impl LockSession {
-    /// Shows the lock screen for `duration`. `on_end` is called when the session should be
-    /// closed: shortly after the timer runs out (`COMPLETE_FOR`), or after a confirmed emergency exit.
+    /// Shows the lock screen for `duration`. If Windows itself is locked, the time runs but the
+    /// lock screen only appears once it's unlocked: opening it (winit presses Alt to bring a
+    /// full-screen window to the front) would switch the monitors back on.
+    ///
+    /// `on_end` is called when the session should be closed: shortly after the timer runs out
+    /// (`COMPLETE_FOR`), or after a confirmed emergency exit.
     pub fn start(duration: Duration, kind: SessionKind, on_end: impl Fn() + 'static) -> Result<Self, slint::PlatformError> {
         let on_end: Rc<dyn Fn()> = Rc::new(on_end);
         // Instant is a monotonic clock: unaffected by clock changes or daylight saving time
@@ -158,9 +162,26 @@ impl LockSession {
         let weak = window.as_weak();
         let timer_covers = covers.clone();
         let foreground = ForegroundGuard::default();
-        let taskbars = Rc::new(HiddenTaskbars::hide());
+        let taskbars: Rc<RefCell<Option<HiddenTaskbars>>> = Rc::default();
         let timer_taskbars = taskbars.clone();
-        let awake = Rc::new(RefCell::new(KeepSystemAwake::new(power::desktop_unlocked())));
+        let hook: Rc<RefCell<Option<KeyboardHook>>> = Rc::default();
+        let present = {
+            let weak = window.as_weak();
+            let covers = covers.clone();
+            let taskbars = taskbars.clone();
+            let hook = hook.clone();
+            move || match weak.upgrade() {
+                Some(window) => present(&window, &covers, &taskbars, &hook),
+                None => Ok(()),
+            }
+        };
+        let mut presented = power::desktop_unlocked();
+        if presented {
+            present()?;
+        } else {
+            log!("[session] Windows is locked: the lock screen will appear when it's unlocked");
+        }
+        let awake = Rc::new(RefCell::new(KeepSystemAwake::new(presented)));
         let timer_awake = awake.clone();
         // The monitors as they were last covered; None until the first tick
         let mut layout = None;
@@ -171,11 +192,19 @@ impl LockSession {
             }
             let unlocked = power::desktop_unlocked();
             timer_awake.borrow_mut().set_active(unlocked);
-            if unlocked {
+            if unlocked && !presented {
+                presented = true;
+                log!("[session] Windows was unlocked, showing the lock screen");
+                if let Err(e) = present() {
+                    log!("[session] couldn't show the lock screen: {e}");
+                }
+            } else if unlocked {
                 // Start or another app may have taken the focus (see foreground.rs)
                 foreground.check(window.window());
                 follow_monitor_changes(&window, &mut timer_covers.borrow_mut(), &mut layout);
-                timer_taskbars.keep_hidden();
+                if let Some(taskbars) = timer_taskbars.borrow().as_ref() {
+                    taskbars.keep_hidden();
+                }
             }
             let covers = timer_covers.borrow();
             if update_display(&window, &covers, end, duration) {
@@ -188,37 +217,6 @@ impl LockSession {
                 window.set_more_time_visible(screen.offers_more_time());
             }
         });
-
-        // Right after the lock screen appears, gently dim it and lower the laptop's brightness:
-        // the first signal of "switching off" (skipped if Windows is on its lock screen)
-        let weak = window.as_weak();
-        let dim_covers = covers.clone();
-        Timer::single_shot(Duration::from_millis(500), move || {
-            if let Some(window) = weak.upgrade() {
-                apply_shade(&window, &dim_covers.borrow(), Shade { level: screen::DIM_LEVEL, fade: screen::DIM_FADE });
-                if power::desktop_unlocked() {
-                    brightness::lower();
-                }
-            }
-        });
-
-        // Monitors can only be listed once the native window exists: a zero-delay timer
-        // runs this on the next iteration of the event loop, after `show()` below
-        let weak = window.as_weak();
-        let setup_covers = covers.clone();
-        Timer::single_shot(Duration::ZERO, move || {
-            if let Some(window) = weak.upgrade() {
-                cover_secondary_monitors(&window, &mut setup_covers.borrow_mut());
-            }
-        });
-
-        // If the hook can't be installed the lock screen still works, just without the shortcut blocking
-        let hook = KeyboardHook::install()
-            .inspect_err(|e| log!("Could not install the keyboard hook: {e}"))
-            .ok();
-
-        window.window().set_fullscreen(true);
-        window.show()?;
 
         Ok(Self {
             window,
@@ -241,6 +239,47 @@ impl Drop for LockSession {
         brightness::restore();
         // The fields are dropped right after this: the timer stops and the keyboard hook is removed
     }
+}
+
+/// Opens the lock screen, covers the other monitors and blocks the shortcuts
+fn present(
+    window: &LockWindow,
+    covers: &Rc<RefCell<Vec<CoverWindow>>>,
+    taskbars: &RefCell<Option<HiddenTaskbars>>,
+    hook: &RefCell<Option<KeyboardHook>>,
+) -> Result<(), slint::PlatformError> {
+    *taskbars.borrow_mut() = Some(HiddenTaskbars::hide());
+
+    // Right after the lock screen appears, gently dim it and lower the laptop's brightness:
+    // the first signal of "switching off"
+    let weak = window.as_weak();
+    let dim_covers = covers.clone();
+    Timer::single_shot(Duration::from_millis(500), move || {
+        if let Some(window) = weak.upgrade() {
+            apply_shade(&window, &dim_covers.borrow(), Shade { level: screen::DIM_LEVEL, fade: screen::DIM_FADE });
+            if power::desktop_unlocked() {
+                brightness::lower();
+            }
+        }
+    });
+
+    // Monitors can only be listed once the native window exists: a zero-delay timer
+    // runs this on the next iteration of the event loop, after `show()` below
+    let weak = window.as_weak();
+    let setup_covers = covers.clone();
+    Timer::single_shot(Duration::ZERO, move || {
+        if let Some(window) = weak.upgrade() {
+            cover_secondary_monitors(&window, &mut setup_covers.borrow_mut());
+        }
+    });
+
+    // If the hook can't be installed the lock screen still works, just without the shortcut blocking
+    *hook.borrow_mut() = KeyboardHook::install()
+        .inspect_err(|e| log!("Could not install the keyboard hook: {e}"))
+        .ok();
+
+    window.window().set_fullscreen(true);
+    window.show()
 }
 
 /// Refreshes timer and progress bar on every window. Returns true once the time is up.
@@ -375,7 +414,9 @@ fn keep_focus(window: &LockWindow) {
         if let EventResult::PreventDefault = dpi::follow_scale_factor(window, event) {
             return EventResult::PreventDefault;
         }
-        if matches!(event, winit::event::WindowEvent::Focused(false)) {
+        if matches!(event, winit::event::WindowEvent::Focused(false)) && power::desktop_unlocked() {
+            // (Not when Windows was just locked: focus_window presses a key, which would keep the
+            // monitors on. The countdown tick takes the focus back once it's unlocked.)
             // Deferred to the next loop iteration, so Windows has finished switching windows
             let weak = weak.clone();
             Timer::single_shot(Duration::ZERO, move || {

@@ -80,8 +80,12 @@ _Last updated: 2026-12-21_
   `src/main.rs`): `power::wake_monitors()` now skips waking displays when Windows is on its
   lock/sign-in screen (`!desktop_unlocked()`), `KeepSystemAwake` pauses `ES_SYSTEM_REQUIRED` while
   locked so PCs/laptops can enter standby normally, and WMI brightness lowering / corner reminders
-  are skipped while locked. Relied on the same broken check, so it needs the fix above; not yet
-  tested on real hardware.
+  are skipped while locked. **After 2.15.1, not released yet:** it relied on the same broken
+  check, and opening the lock screen woke the monitors by itself (winit presses Alt to bring a
+  full-screen window to the front). Now a session that starts while Windows is locked only counts
+  the time, and its lock screen opens on unlock (`session::present`). Never call `focus_window` or
+  `SendInput` while locked. Tested by the user on the PC (2026-12-21): monitors stay off when a
+  break starts, both covered on unlock. Not tested: a break that ends while still locked, standby.
 - In-app GitHub Releases updater on Windows and Android (`src/updater.rs`, `Updater.java`):
   - Windows: checks `/releases/latest` via WinHTTP (10 s after startup, then every 12 h); shows an
     update banner in `MainWindow` and an item in the tray menu. Clicking Update downloads the Inno

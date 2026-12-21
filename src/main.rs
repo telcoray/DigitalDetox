@@ -477,7 +477,10 @@ fn show_window(app: &App) {
         if w.is_minimized() == Some(true) {
             w.set_minimized(false);
         }
-        w.focus_window();
+        // This presses a key, which would switch the monitors on while Windows is locked
+        if power::desktop_unlocked() {
+            w.focus_window();
+        }
     });
     force_full_repaint(window);
     update_unlock_preview(window);

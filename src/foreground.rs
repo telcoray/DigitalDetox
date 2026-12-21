@@ -86,7 +86,8 @@ unsafe extern "system" fn on_foreground(
     _thread: u32,
     _time: u32,
 ) {
-    if class_name(hwnd) == SHELL_FLYOUT_CLASS {
+    // Windows' own lock screen has the same class: a key press would only keep the monitors on
+    if class_name(hwnd) == SHELL_FLYOUT_CLASS && crate::power::desktop_unlocked() {
         press_escape();
     }
 }
