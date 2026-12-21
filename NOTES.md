@@ -6,21 +6,22 @@ _Last updated: 2026-12-21_
 
 ## Current state
 
-- Latest release: **v2.15.0** (2026-12-21), published on GitHub with installer, zip and signed
-  APK (Personal Mode pairing roles + Windows Schedule/help layout polish). Winget is still on
+- Latest release: **v2.15.1** (2026-12-21), published on GitHub with installer, zip and signed
+  APK (separate keys for other people's devices, nicknames, tidier Sync list). Winget is still on
   2.14.1 (PR microsoft/winget-pkgs#511628).
 - Personal Mode sync roles & suggest/enforce detox over LAN (Phase 1, Windows & Android,
   `src/sync/protocol.rs`, `src/sync/mod.rs`, `src/sync/config.rs`, `src/sharing.rs`,
   `ui/main_window.slint`, `android/native/src/lib.rs`, `DetoxService.java`, `MainActivity.java`):
   - Pairing supports 4 roles (`own`, `partner`, `child` ↔ `parent`, `friend`), backwards-compatible
     with older versions (`role` optional in `PairReply`, defaults to `own`).
-  - **After 2.15.0, not released yet:** your own devices share one group key; anyone else's device
+  - **Since 2.15.1:** your own devices share one group key; anyone else's device
     is a `Link` with its own key (`protocol::Link`; Windows: `Peer::link_*` in sync.json, Android:
     `Links.java`, in the Vault). In 2.15.0 everyone got the group key, so your other devices took a
     friend's device for yours: their detox locked everything and used up your emergency exits.
     A device that had paired someone else with 2.15.0 leaves its group at the first start and asks
-    to pair again (`Config::drop_shared_group`, `Links.sharedGroup`). To say in the release notes:
-    whoever paired other people with 2.15.0 must update and pair again **all** devices.
+    to pair again (`Config::drop_shared_group`, `Links.sharedGroup`).
+    Whoever paired other people with 2.15.0 must update and pair again **all** devices (it's in
+    the release notes).
   - A link carries only the status the role may see (`friend` is sent Idle), never versions or exits.
     Pairing with someone else no longer leaves your own group. A parent sees an enforced detox.
   - `Message::Request` goes only over a link, is checked in the worker (role, `sent_at` within
@@ -32,7 +33,7 @@ _Last updated: 2026-12-21_
     and phone (2026-12-21): own devices stay paired and lock together, a friend's detox locks nobody
     else, suggest, enforce with "in detox" shown to the parent, pairing the phone as own again.
     The Partner role works too. Not tested: the forced new pairing after 2.15.0 roles.
-- Nicknames for paired devices (user's idea, after 2.15.0, Windows and Android): click or tap a
+- Nicknames for paired devices (user's idea, since 2.15.1, Windows and Android): click or tap a
   device's name in the Sync list. Kept by device id on this device only and never sent
   (`Config::nicknames` in sync.json; the "session" prefs on Android), so they survive pairing again
   but not unpairing or reinstalling the other device. The list is ordered own, partner,
@@ -271,8 +272,8 @@ _Last updated: 2026-12-21_
 
 ## Open / ideas
 
-- Next: publish 2.15.1 with the roles fix and nicknames (2.15.0 with the defect is online), then a testing session on the
-  real devices for the rest of what's marked "not yet tested".
+- Next: a testing session on the real devices for what's marked "not yet tested", starting with
+  the in-app update from 2.15.0 to 2.15.1.
 - Code signing with SignPath: looked into, set aside for now. Until then SmartScreen warns on
   first run.
 - Send the latest version to winget (see above).
