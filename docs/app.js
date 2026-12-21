@@ -36,7 +36,7 @@
         "The lock screen has a circle paced to Buteyko reduced breathing (2 s in, 3 s out, 4 s pause). After a few minutes of idle time the screen goes black and the monitor turns off.",
       f5_title: "Local Wi-Fi Sync",
       f5_body:
-        "Pair your desktop, laptop, phone and tablet once with a 6-digit code. Starting a lock or Pomodoro on one starts it on all of them at the same time. Leaving home Wi-Fi releases a remote Pomodoro on your phone automatically.",
+        "Pair your desktop, laptop, phone and tablet once with a 6-digit code so locks and Pomodoros run together, or pair a Partner, Child or Friend on the same Wi-Fi to suggest or start breaks. Leaving home Wi-Fi releases a remote Pomodoro on your phone automatically.",
       f6_title: "Emergency exit",
       f6_body:
         "Press Ctrl+Shift+X three times on Windows, or tap the timer 5 times and hold 30 seconds on Android. Limited to 7 exits a day across paired devices. Phone calls always work.",
@@ -55,7 +55,7 @@
       sync_eyebrow: "Windows + Android",
       sync_title: "Lock your PC and phone together",
       sync_body:
-        "Locking the PC doesn't help much if you pick up your phone instead. Pair your Windows PC, laptop, Android phone and tablet once on the same Wi-Fi so breaks lock all of them at once.",
+        "Locking the PC doesn't help much if you pick up your phone instead. Pair your Windows PC, laptop, Android phone and tablet once on the same Wi-Fi so breaks lock all of them at once, or pair family and friends with roles (Partner, Child, Friend) to suggest or enforce a detox.",
       sync_li1: "Works only on your local network, with no account or server",
       sync_li2: "SPAKE2 pairing and HMAC-SHA256 signed state messages",
       sync_li3: "Android adds morning locks and a daily strict window",
@@ -128,7 +128,7 @@
         "Sulla schermata di blocco un cerchio segue il ritmo della respirazione ridotta Buteyko (2 s inspira, 3 s espira, 4 s pausa). Dopo qualche minuto di inattività lo schermo diventa nero e si spegne.",
       f5_title: "Sync su Wi-Fi locale",
       f5_body:
-        "Abbina PC, portatile, telefono e tablet una volta sola con un codice a 6 cifre. Avviare un blocco o un Pomodoro su uno lo fa partire su tutti insieme. Uscendo dal Wi-Fi di casa, il telefono si sgancia da solo dal Pomodoro del PC.",
+        "Abbina PC, portatile, telefono e tablet con un codice a 6 cifre così blocchi e Pomodoro partono insieme, oppure abbina Partner, Figlio o Amico sullo stesso Wi-Fi per suggerire o avviare pause. Uscendo dal Wi-Fi di casa, il telefono si sgancia da solo dal Pomodoro del PC.",
       f6_title: "Uscita di emergenza",
       f6_body:
         "Premi Ctrl+Shift+X tre volte su Windows, oppure tocca 5 volte il timer e tieni premuto 30 secondi su Android. Limite di 7 uscite al giorno tra i dispositivi abbinati. Le chiamate funzionano sempre.",
@@ -147,7 +147,7 @@
       sync_eyebrow: "Windows + Android",
       sync_title: "Blocca PC e telefono insieme",
       sync_body:
-        "Bloccare il PC serve a poco se poi prendi in mano il telefono. Abbina PC Windows, portatile, telefono e tablet Android sulla stessa rete Wi-Fi così le pause li bloccano tutti insieme.",
+        "Bloccare il PC serve a poco se poi prendi in mano il telefono. Abbina PC Windows, portatile, telefono e tablet Android sulla stessa rete Wi-Fi così le pause li bloccano tutti insieme, oppure abbina familiari e amici con ruoli (Partner, Figlio, Amico) per suggerire o avviare un detox.",
       sync_li1: "Funziona solo sulla tua rete locale, senza account né server",
       sync_li2: "Abbinamento SPAKE2 e messaggi firmati con HMAC-SHA256",
       sync_li3: "Su Android ci sono anche il blocco mattutino e la fascia rigida giornaliera",
