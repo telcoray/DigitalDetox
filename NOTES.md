@@ -43,7 +43,7 @@ _Last updated: 2026-12-21_
   when clicking Update, saves the GitHub release notes (formatted as clean plain bullets) locally;
   on the first launch of the new version, shows a compact "What's new in vX.Y.Z" card with a `✓`
   button that permanently dismisses it until the next update. Covered by unit tests on both
-  platforms; not yet tested across a live release upgrade.
+  platforms, and tested by the user with a real update.
 - Windows auto-pause/resume Pomodoro on lock screen (`pomodoro::LockPause`,
   `sharing::is_local_author`, `src/main.rs`): when this PC/laptop is leading an active Pomodoro
   (started or resumed here) and Windows stays on its lock/sign-in screen
@@ -85,8 +85,8 @@ _Last updated: 2026-12-21_
     or downloads the portable `.zip` and replaces the `.exe` via a hidden PowerShell helper.
   - Android: checks `/releases/latest` via `HttpURLConnection`, shows a banner across all tabs,
     and streams the signed APK into `PackageInstaller` (prompting Android's native Update dialog).
-  - Both accept only HTTPS downloads from `github.com` / `*.githubusercontent.com`. Not yet tested
-    against a live newer release.
+  - Both accept only HTTPS downloads from `github.com` / `*.githubusercontent.com`. Tested by
+    the user with a real release, on Windows and Android.
 - Italian UI on Windows and Android (after 2.10.0, not yet tested on real devices):
   - Windows (`src/i18n.rs`, Slint `global L`): follows Windows' display language automatically via
     `GetUserDefaultUILanguage()` (works both after the installer and in the portable zip). Italian
@@ -272,8 +272,7 @@ _Last updated: 2026-12-21_
 
 ## Open / ideas
 
-- Next: a testing session on the real devices for what's marked "not yet tested", starting with
-  the in-app update from 2.15.0 to 2.15.1.
+- Next: a testing session on the real devices for what's marked "not yet tested".
 - Code signing with SignPath: looked into, set aside for now. Until then SmartScreen warns on
   first run.
 - Send the latest version to winget (see above).
