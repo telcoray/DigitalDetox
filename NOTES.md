@@ -28,7 +28,10 @@ _Last updated: 2026-12-21_
   - Windows: a Pomodoro interrupted by someone else's detox comes back after the lock. Android
     doesn't resume it (as with any phone-only detox).
   - Packets are signed, not encrypted: someone recording the network could read the status.
-  - Covered by worker tests (`src/sync/mod.rs`) and `LinksTest`; not yet tested on real devices.
+  - Covered by worker tests (`src/sync/mod.rs`) and `LinksTest`. Tested by the user on the PC, laptop
+    and phone (2026-12-21): own devices stay paired and lock together, a friend's detox locks nobody
+    else, suggest, enforce with "in detox" shown to the parent, pairing the phone as own again.
+    Not tested: the forced new pairing after 2.15.0 roles, and the Partner role.
 - Post-update "What's new" changelog with `✓` dismiss (Windows & Android, `src/updater.rs`,
   `src/settings.rs`, `src/main.rs`, `ui/main_window.slint`, `Updater.java`, `MainActivity.java`):
   when clicking Update, saves the GitHub release notes (formatted as clean plain bullets) locally;
@@ -263,8 +266,8 @@ _Last updated: 2026-12-21_
 
 ## Open / ideas
 
-- Next: a testing session on the real devices, starting with the roles fix (own devices still
-  sync without pairing again; a friend's detox locks nobody else; suggest, enforce, status).
+- Next: publish the roles fix (2.15.0 with the defect is online), then a testing session on the
+  real devices for the rest of what's marked "not yet tested".
 - Code signing with SignPath: looked into, set aside for now. Until then SmartScreen warns on
   first run.
 - Send the latest version to winget (see above).
