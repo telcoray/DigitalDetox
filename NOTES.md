@@ -58,12 +58,12 @@ _Last updated: 2026-12-21_
   toggling Wi-Fi off or airplane mode can't be used as a bypass) for 60 s, it stops following it
   locally (`shared = idle`, `version = 0`) without stopping the PC's Pomodoro and without
   interrupting an active lock; re-syncs automatically when returning to the Wi-Fi. Covered by
-  `WifiDropPolicyTest`; not yet tested on real devices.
+  `WifiDropPolicyTest`; tested by the user on the phone.
 - Manual local-only detox option (Windows & Android, `ui/main_window.slint`, `src/sharing.rs`,
   `src/main.rs`, `DetoxService.java`, `MainActivity.java`): when Sync is enabled and at least one
   paired device is online, the Detox tab shows an "Only on this device" switch (off by default) so
-  a manual detox can lock only the current device without syncing to paired peers. Not yet tested on
-  real devices.
+  a manual detox can lock only the current device without syncing to paired peers. Tested by the
+  user.
 - Android "Break after 90 minutes" (Schedule tab, `BreakReminder.java`, `DetoxService.java`,
   `MainActivity.java`): off by default; after 90 min of continuous phone use (reset by 5 min with
   screen off/locked), shows a notification offering a 10-minute break on this phone only
@@ -87,7 +87,7 @@ _Last updated: 2026-12-21_
     and streams the signed APK into `PackageInstaller` (prompting Android's native Update dialog).
   - Both accept only HTTPS downloads from `github.com` / `*.githubusercontent.com`. Tested by
     the user with a real release, on Windows and Android.
-- Italian UI on Windows and Android (after 2.10.0, not yet tested on real devices):
+- Italian UI on Windows and Android (after 2.10.0, tested by the user on both):
   - Windows (`src/i18n.rs`, Slint `global L`): follows Windows' display language automatically via
     `GetUserDefaultUILanguage()` (works both after the installer and in the portable zip). Italian
     on Italian Windows, English otherwise. Covers main window, lock screen, secondary monitor cover,
@@ -134,7 +134,7 @@ _Last updated: 2026-12-21_
   says how many are left, or that none are (no button). Android: replaces 2.11.0's phone-only
   limit of 5 (the old `exit_count` in the "emergency" prefs is no longer read);
   `EmergencyPolicy.remainingToday` reads the shared list, the strict window and the morning
-  no-exit lock still apply. Not yet tested on real devices.
+  no-exit lock still apply. The shared limit was tested by the user.
 - v2.8.1 and v2.8.2 fixed the lock screen when monitors wake up or are reconnected during a lock:
   the lock re-covers every monitor (checked 4 times a second, logged as `[session] monitors changed`)
   and taskbars are looked up again each time, so ones Windows recreates are hidden and restored too.
@@ -177,7 +177,7 @@ _Last updated: 2026-12-21_
   15/30/45/60 min, on this phone only (`publishLocal`); 15- and 30-minute morning locks have no
   emergency exit (`no_exit: true`). It doesn't interrupt a running Pomodoro, but replaces one left
   paused since before 05:00. The daily Pomodoro and set times wait until it's over. Tested in the
-  emulator; not yet on the phone.
+  emulator and by the user on the phone.
 - Android lock screen (BlockService) redesigned like Windows': breathing guide (2/3/4 s, blue
   circle between two rings), light countdown, "Unlocks at", one of Windows' calm messages,
   "Pomodoro break" as title during a break, quiet outlined emergency buttons at the bottom.
