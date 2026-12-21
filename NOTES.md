@@ -6,8 +6,9 @@ _Last updated: 2026-12-21_
 
 ## Current state
 
-- Latest release: **v2.14.1** (2026-12-19), published on GitHub with installer, zip and signed
-  APK, and submitted to winget (PR microsoft/winget-pkgs#511628).
+- Latest release: **v2.15.0** (2026-12-21), published on GitHub with installer, zip and signed
+  APK (Personal Mode pairing roles + Windows Schedule/help layout polish). Winget is still on
+  2.14.1 (PR microsoft/winget-pkgs#511628).
 - Personal Mode sync roles & suggest/enforce detox over LAN (Phase 1, Windows & Android,
   `src/sync/protocol.rs`, `src/sync/mod.rs`, `src/sync/config.rs`, `src/sharing.rs`,
   `ui/main_window.slint`, `android/native/src/lib.rs`, `DetoxService.java`, `MainActivity.java`):
