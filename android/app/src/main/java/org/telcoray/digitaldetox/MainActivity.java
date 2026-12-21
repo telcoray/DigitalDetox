@@ -1157,32 +1157,20 @@ public final class MainActivity extends Activity {
                 item.setGravity(Gravity.CENTER_VERTICAL);
                 item.setPadding(0, dp(6), 0, dp(6));
 
-                android.text.SpannableStringBuilder titleText = new android.text.SpannableStringBuilder();
-                titleText.append("●");
-                titleText.setSpan(new android.text.style.ForegroundColorSpan(online ? GREEN : MUTED),
-                    0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                titleText.append("  ");
+                // Dot and icon in columns of their own, so names and statuses line up under each other
+                TextView dot = label("●", 16, online ? GREEN : MUTED);
+                item.addView(dot, new LinearLayout.LayoutParams(dp(20), -2));
                 int icon = "desktop".equals(form) ? R.drawable.device_desktop : "laptop".equals(form) ? R.drawable.device_laptop
                     : "tablet".equals(form) ? R.drawable.device_tablet : "phone".equals(form) ? R.drawable.device_phone : 0;
-                if (icon != 0) {
-                    android.graphics.drawable.Drawable drawable = getDrawable(icon);
-                    if (drawable != null) {
-                        drawable.setBounds(0, 0, dp(19), dp(19));
-                        int at = titleText.length();
-                        titleText.append("\uFFFC");
-                        titleText.setSpan(new android.text.style.ImageSpan(drawable, android.text.style.DynamicDrawableSpan.ALIGN_CENTER),
-                            at, titleText.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        titleText.append("  ");
-                    }
-                }
-                titleText.append(pname);
+                android.widget.ImageView iconView = new android.widget.ImageView(this);
+                if (icon != 0) iconView.setImageResource(icon);
+                LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(20), dp(20));
+                iconParams.rightMargin = dp(10);
+                item.addView(iconView, iconParams);
+
                 String roleBadge = roleBadgeText(role);
-                if (!roleBadge.isEmpty()) {
-                    titleText.append(" · ").append(roleBadge);
-                }
                 LinearLayout infoCol = column();
-                TextView titleView = label("", 16, WHITE);
-                titleView.setText(titleText);
+                TextView titleView = label(roleBadge.isEmpty() ? pname : pname + " · " + roleBadge, 16, WHITE);
                 infoCol.addView(titleView);
                 // Tap the name to change it
                 infoCol.setOnClickListener(v -> renamePeer(pid, entry.getValue()));
