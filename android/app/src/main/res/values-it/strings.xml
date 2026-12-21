@@ -209,6 +209,7 @@
     <string name="paired_with">Abbinato a %1$s</string>
     <string name="looking_for_device">Cerco il dispositivo che mostra il codice…</string>
     <string name="code_valid_two_min">Codice valido per due minuti</string>
+    <string name="pair_again">Per sicurezza, dopo questo aggiornamento abbina di nuovo i dispositivi.</string>
     <string name="unpaired">Disabbinato</string>
     <string name="pairing_err_wrong_code">Codice errato. Controllalo e riprova.</string>
     <string name="pairing_err_different_code">L\'altro dispositivo ha inserito un codice diverso.</string>

@@ -537,12 +537,14 @@ fn start_lock(app: &Rc<App>, duration: Duration, kind: SessionKind) {
             // A paired device may have started something meanwhile
             sharing::after_lock(&app);
             update_pomodoro_view(&app);
+            sharing::update_view(&app);
         });
     };
 
     match LockSession::start(duration, kind, on_end) {
         Ok(session) => {
             *app.session.borrow_mut() = Some(session);
+            sharing::lock_started(app, duration);
             if let Some(tray) = &app.tray {
                 tray.set_detox_running(true);
             }

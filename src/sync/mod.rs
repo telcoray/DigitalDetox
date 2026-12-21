@@ -8,7 +8,11 @@
 //! Windows Firewall often blocks packets that arrive unasked (on a laptop whose network is set
 //! as public, or when its prompt was dismissed), but it lets through a direct answer to a
 //! broadcast for a few seconds. So whatever a device hears, it answers at once, straight to the
-//! sender: the pairing steps, and its own activity in reply to another device's. Decisions (which activity wins, when to lock) are made on the UI thread
+//! sender: the pairing steps, and its own activity in reply to another device's.
+//!
+//! Your own devices share one group key. Someone else's device (partner, child, friend) is a
+//! `Link` with a key of its own: it's told only what its role may see, and what it says never
+//! reaches your other devices. Decisions (which activity wins, when to lock) are made on the UI thread
 //! in main.rs, which talks to the thread through `Sync` and receives `Event`s.
 
 mod clock;
@@ -28,7 +32,7 @@ pub use clock::now_ms;
 #[allow(unused_imports)]
 pub use clock::offset_ms as clock_offset_ms;
 pub use config::Config;
-pub use protocol::{EXITS_PER_DAY, Exit, Form, Group, Plan, Role, Shared, Version, exits_left, merge_exits, random_code};
+pub use protocol::{EXITS_PER_DAY, Exit, Form, Group, Link, Plan, Role, Shared, Version, exits_left, merge_exits, random_code};
 use protocol::{Message, PORT};
 
 /// How often the current activity is broadcast, so devices that wake up or join catch up
@@ -45,22 +49,26 @@ const KNOWN_FOR: Duration = Duration::from_secs(60);
 /// Something the other devices said, passed on to the UI thread
 #[derive(Clone, Debug)]
 pub enum Event {
-    /// A paired device announced its activity, and the recent emergency exits it knows of
-    Remote { device: u64, name: String, form: Option<Form>, version: Version, shared: Shared, exits: Vec<Exit> },
+    /// A paired device announced its activity. `version` and `exits` (the recent emergency exits
+    /// it knows of) are only set for your own devices: nobody else's activity is followed.
+    Remote { role: Role, device: u64, name: String, form: Option<Form>, version: Version, shared: Shared, exits: Vec<Exit> },
     /// A paired device suggested (`enforce = false`) or enforced (`enforce = true`) a detox on this device
     Request { from: u64, from_name: String, minutes: u32, enforce: bool },
-    /// Pairing succeeded. `group` is set on the device where the code was typed: it joins it.
-    /// `role` is the relationship this device should store for the newly paired peer.
+    /// Pairing succeeded. `role` is what the other device is to this one. With `Own`, `group` is
+    /// set on the device where the code was typed: it joins it. With any other role, `group` is
+    /// the key of the new `Link`, on both devices.
     Paired { device: u64, name: String, group: Option<Group>, role: Role },
     PairingFailed(&'static str),
 }
 
 enum Command {
     Publish(Version, Shared),
+    SetStatus(Shared),
     AddExits(Vec<Exit>),
     SendRequest { target: u64, minutes: u32, enforce: bool },
     SetEnabled(bool),
     SetGroup(Option<Group>),
+    SetLinks(Vec<Link>),
     Invite(String, Role),
     Join(String),
     CancelPairing,
@@ -80,6 +88,7 @@ impl Sync {
         name: String,
         form: Form,
         group: Option<Group>,
+        links: Vec<Link>,
         enabled: bool,
         on_event: impl Fn(Event) + Send + 'static,
     ) -> std::io::Result<Self> {
@@ -93,8 +102,10 @@ impl Sync {
             name,
             form,
             group,
+            links,
             enabled,
             current: None,
+            status: Shared::Idle,
             pairing: Pairing::None,
             broadcast: Vec::new(),
             broadcast_refreshed: None,
@@ -111,6 +122,12 @@ impl Sync {
 
     pub fn publish(&self, version: Version, shared: Shared) {
         let _ = self.commands.send(Command::Publish(version, shared));
+    }
+
+    /// What this device is doing right now, even if it isn't shared (e.g. an enforced detox), for
+    /// the people whose role lets them see it
+    pub fn set_status(&self, status: Shared) {
+        let _ = self.commands.send(Command::SetStatus(status));
     }
 
     /// Emergency exits to tell the paired devices about: used here, or saved from before
@@ -131,7 +148,12 @@ impl Sync {
         let _ = self.commands.send(Command::SetGroup(group));
     }
 
-    /// Waits for a device to type `code`, then gives it the group key and `role`
+    pub fn set_links(&self, links: Vec<Link>) {
+        let _ = self.commands.send(Command::SetLinks(links));
+    }
+
+    /// Waits for a device to type `code`, then gives it `role` and a key: the group's for `Own`,
+    /// a new one for anyone else
     pub fn invite(&self, code: String, role: Role) {
         let _ = self.commands.send(Command::Invite(code, role));
     }
@@ -156,6 +178,8 @@ enum Pairing {
     Inviting {
         code: String,
         role: Role,
+        // The key it will get. None if there's no group yet.
+        offer: Option<Group>,
         until: Instant,
         // Set once a device has answered: a code can be tried only once
         answered: Option<Answered>,
@@ -184,8 +208,12 @@ struct Worker {
     name: String,
     form: Form,
     group: Option<Group>,
+    // Other people's devices
+    links: Vec<Link>,
     enabled: bool,
     current: Option<(Version, Shared)>,
+    // What partners, children and parents are shown
+    status: Shared,
     pairing: Pairing,
     broadcast: Vec<std::net::Ipv4Addr>,
     broadcast_refreshed: Option<Instant>,
@@ -198,6 +226,14 @@ struct Worker {
     exits: Vec<Exit>,
     // Recently handled request IDs, so duplicate UDP copies are ignored
     seen_requests: Vec<u64>,
+}
+
+/// Which key a message came with
+enum Channel {
+    Group,
+    Link(Link),
+    /// Pairing messages have none
+    Pairing,
 }
 
 impl Worker {
@@ -231,16 +267,23 @@ impl Worker {
                 self.current = Some((version, shared));
                 self.announce();
             }
+            Command::SetStatus(status) => {
+                if self.status != status {
+                    self.status = status;
+                    self.announce();
+                }
+            }
             Command::AddExits(exits) => {
                 if protocol::merge_exits(&mut self.exits, &exits, clock::now_ms()) {
                     self.announce();
                 }
             }
             Command::SendRequest { target, minutes, enforce } => {
-                if !self.enabled {
+                let Some(link) = self.links.iter().find(|l| l.peer == target) else { return };
+                if !self.enabled || (enforce && link.role != Role::Child) {
                     return;
                 }
-                let Some(group) = &self.group else { return };
+                let group = &link.group;
                 let packet = protocol::encode_signed(
                     &Message::Request {
                         group: group.id,
@@ -250,6 +293,7 @@ impl Worker {
                         target,
                         minutes: minutes.clamp(1, 180),
                         enforce,
+                        sent_at: clock::system_ms(),
                     },
                     &group.key,
                 );
@@ -266,9 +310,14 @@ impl Worker {
                 self.group = group;
                 self.announce();
             }
+            Command::SetLinks(links) => {
+                self.links = links;
+                self.announce();
+            }
             Command::Invite(code, role) => {
+                let offer = if role == Role::Own { self.group.clone() } else { Some(Group::random()) };
                 self.pairing =
-                    Pairing::Inviting { code, role, until: Instant::now() + CODE_VALID_FOR, answered: None };
+                    Pairing::Inviting { code, role, offer, until: Instant::now() + CODE_VALID_FOR, answered: None };
             }
             Command::Join(code) => {
                 let (state, spake) = protocol::joiner_start(&code);
@@ -291,12 +340,39 @@ impl Worker {
         }
     }
 
+    /// Reads a packet with whichever key it was signed with
+    fn open(&self, packet: &[u8]) -> Option<(Channel, Message)> {
+        if packet.first() == Some(&b'P') {
+            return Some((Channel::Pairing, protocol::decode(packet, None)?));
+        }
+        if let Some(message) = self.group.as_ref().and_then(|g| protocol::decode(packet, Some(&g.key))) {
+            return Some((Channel::Group, message));
+        }
+        self.links
+            .iter()
+            .find_map(|link| Some((Channel::Link(link.clone()), protocol::decode(packet, Some(&link.group.key))?)))
+    }
+
     fn receive(&mut self, packet: &[u8], from: SocketAddr, received_at: u64) -> Option<Event> {
-        let key = self.group.as_ref().map(|g| g.key);
-        match protocol::decode(packet, key.as_ref())? {
+        let (channel, message) = self.open(packet)?;
+        match message {
+            Message::State { group, device, name, shared, reply, form, .. }
+                if let Channel::Link(link) = &channel =>
+            {
+                if group != link.group.id || device != link.peer {
+                    return None;
+                }
+                self.known.insert(from, Instant::now());
+                if !reply {
+                    self.send_to(&self.link_packet(link, true), from);
+                }
+                let role = link.role;
+                Some(Event::Remote { role, device, name, form, version: Version::default(), shared, exits: Vec::new() })
+            }
             Message::State { group, device, name, version, shared, reply, sent_at, form, exits } => {
                 let ours = self.group.as_ref().is_some_and(|g| g.id == group);
-                if !ours || device == self.device {
+                // A device that was paired again as someone else's isn't one of yours any more
+                if !ours || device == self.device || self.links.iter().any(|l| l.peer == device) {
                     return None;
                 }
                 self.known.insert(from, Instant::now());
@@ -312,14 +388,23 @@ impl Worker {
                     // Kept here too, so they reach devices that only hear this one
                     protocol::merge_exits(&mut self.exits, &exits, clock::now_ms());
                 }
-                Some(Event::Remote { device, name, form, version, shared, exits })
+                Some(Event::Remote { role: Role::Own, device, name, form, version, shared, exits })
             }
-            Message::Request { group, id, from: sender, from_name, target, minutes, enforce } => {
-                let ours = self.group.as_ref().is_some_and(|g| g.id == group);
-                if !ours || !self.enabled || sender == self.device || target != self.device {
+            Message::Request { group, id, from: sender, from_name, target, minutes, enforce, sent_at } => {
+                let Channel::Link(link) = &channel else { return None };
+                if group != link.group.id || sender != link.peer || target != self.device || !self.enabled {
                     return None;
                 }
                 if self.seen_requests.contains(&id) {
+                    return None;
+                }
+                let allowed = if enforce {
+                    link.role == Role::Parent
+                } else {
+                    matches!(link.role, Role::Partner | Role::Friend | Role::Parent)
+                };
+                if !allowed || sent_at.abs_diff(received_at) > protocol::REQUEST_VALID_FOR {
+                    log!("[sync] ignored a request from {from_name} (role {:?}, sent at {sent_at})", link.role);
                     return None;
                 }
                 self.seen_requests.push(id);
@@ -334,7 +419,7 @@ impl Worker {
                     return None;
                 }
                 self.known.insert(from, Instant::now());
-                let Pairing::Inviting { code, role, answered, .. } = &self.pairing else { return None };
+                let Pairing::Inviting { code, role, offer, answered, .. } = &self.pairing else { return None };
                 let role = *role;
                 if let Some(a) = answered {
                     // The joiner didn't hear the answer: say it again. Any other device is
@@ -346,7 +431,7 @@ impl Worker {
                     }
                     return None;
                 }
-                let group = self.group.clone()?;
+                let group = offer.clone()?;
                 let answer = protocol::inviter_answer(code, &spake, &group)?;
                 let reply = protocol::encode_pairing(&Message::PairReply {
                     pairing,
@@ -388,20 +473,33 @@ impl Worker {
                             self.send_to(&done, from);
                             self.send(&done);
                         }
-                        self.group = Some(group.clone());
                         self.enabled = true;
                         let peer_role = role.unwrap_or(Role::Own).inverse();
+                        self.links.retain(|l| l.peer != device);
+                        if peer_role == Role::Own {
+                            self.group = Some(group.clone());
+                        } else {
+                            // Your own devices stay as they are
+                            self.links.push(Link { peer: device, role: peer_role, group: group.clone() });
+                        }
                         Some(Event::Paired { device, name: name.clone(), group: Some(group), role: peer_role })
                     }
                     None => Some(Event::PairingFailed("Wrong code. Check it and try again.")),
                 }
             }
             Message::PairDone { pairing, proof } => {
-                let Pairing::Inviting { role, answered: Some(a), .. } = &self.pairing else { return None };
+                let Pairing::Inviting { role, offer, answered: Some(a), .. } = &self.pairing else { return None };
                 if a.pairing != pairing || !protocol::proofs_match(&proof, &a.expected_done) {
                     return None;
                 }
-                let event = Event::Paired { device: a.device, name: a.name.clone(), group: None, role: *role };
+                let role = *role;
+                let device = a.device;
+                let group = if role == Role::Own { None } else { offer.clone() };
+                let event = Event::Paired { device, name: a.name.clone(), group: group.clone(), role };
+                self.links.retain(|l| l.peer != device);
+                if let Some(group) = group {
+                    self.links.push(Link { peer: device, role, group });
+                }
                 self.pairing = Pairing::None;
                 self.enabled = true;
                 self.announce();
@@ -454,6 +552,11 @@ impl Worker {
         if let Some(packet) = self.state_packet(false) {
             self.send(&packet);
         }
+        if self.enabled {
+            for packet in self.links.iter().map(|link| self.link_packet(link, false)).collect::<Vec<_>>() {
+                self.send(&packet);
+            }
+        }
     }
 
     /// Answers another device's announcement with this one's activity, straight to it
@@ -481,6 +584,24 @@ impl Worker {
         Some(protocol::encode_signed(&message, &group.key))
     }
 
+    /// What someone else's device is told. A friend only learns that this one is on. The version
+    /// is always the oldest possible, so an app that knows no roles doesn't follow it either.
+    fn link_packet(&self, link: &Link, reply: bool) -> Vec<u8> {
+        let visible = matches!(link.role, Role::Partner | Role::Child | Role::Parent);
+        let message = Message::State {
+            group: link.group.id,
+            device: self.device,
+            name: self.name.clone(),
+            version: Version::default(),
+            shared: if visible { self.status } else { Shared::Idle },
+            reply,
+            sent_at: Some(clock::system_ms()),
+            form: Some(self.form),
+            exits: Vec::new(),
+        };
+        protocol::encode_signed(&message, &link.group.key)
+    }
+
     fn send_to(&self, packet: &[u8], to: SocketAddr) {
         let _ = self.socket.send_to(packet, to);
     }
@@ -499,5 +620,169 @@ impl Worker {
         for address in &self.broadcast {
             let _ = self.socket.send_to(packet, SocketAddrV4::new(*address, PORT));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FROM: ([u8; 4], u16) = ([127, 0, 0, 1], 9);
+
+    /// A worker that only sends to this PC's discard port
+    fn worker(device: u64, group: Option<&Group>, links: Vec<Link>) -> Worker {
+        Worker {
+            socket: UdpSocket::bind("127.0.0.1:0").unwrap(),
+            device,
+            name: format!("device {device}"),
+            form: Form::Desktop,
+            group: group.cloned(),
+            links,
+            enabled: true,
+            current: Some((Version { time: device, device }, Shared::Idle)),
+            status: Shared::Idle,
+            pairing: Pairing::None,
+            broadcast: Vec::new(),
+            broadcast_refreshed: Some(Instant::now()),
+            known: HashMap::new(),
+            last_announce: None,
+            clocks: clock::Clocks::default(),
+            exits: Vec::new(),
+            seen_requests: Vec::new(),
+        }
+    }
+
+    fn hear(worker: &mut Worker, packet: &[u8]) -> Option<Event> {
+        worker.receive(packet, FROM.into(), clock::system_ms())
+    }
+
+    /// Runs the whole pairing exchange, `inviter` giving `role` to `joiner`
+    fn pair(inviter: &mut Worker, joiner: &mut Worker, role: Role) -> (Event, Event) {
+        inviter.command(Command::Invite("123456".into(), role));
+        joiner.command(Command::Join("123456".into()));
+        let Pairing::Joining { hello, .. } = &joiner.pairing else { panic!() };
+        let hello = hello.clone();
+        assert!(hear(inviter, &hello).is_none());
+        let Pairing::Inviting { answered: Some(answered), .. } = &inviter.pairing else { panic!() };
+        let (pairing, reply, proof) = (answered.pairing, answered.reply.clone(), answered.expected_done.clone());
+        let joined = hear(joiner, &reply).unwrap();
+        let invited = hear(inviter, &protocol::encode_pairing(&Message::PairDone { pairing, proof })).unwrap();
+        (invited, joined)
+    }
+
+    fn request(link: &Link, from: u64, target: u64, enforce: bool, sent_at: u64) -> Vec<u8> {
+        let message = Message::Request {
+            group: link.group.id,
+            id: protocol::random_u64(),
+            from,
+            from_name: "Someone".into(),
+            target,
+            minutes: 15,
+            enforce,
+            sent_at,
+        };
+        protocol::encode_signed(&message, &link.group.key)
+    }
+
+    #[test]
+    fn a_friend_never_reaches_your_other_devices() {
+        let mine = Group::random();
+        let friends = Group::random();
+        let (mut pc, mut laptop) = (worker(1, Some(&mine), vec![]), worker(2, Some(&mine), vec![]));
+        let mut friend = worker(3, Some(&friends), vec![]);
+        let (invited, joined) = pair(&mut pc, &mut friend, Role::Friend);
+        assert!(matches!(invited, Event::Paired { device: 3, role: Role::Friend, group: Some(_), .. }));
+        assert!(matches!(joined, Event::Paired { device: 1, role: Role::Friend, group: Some(_), .. }));
+        // Both keep their own devices
+        assert_eq!(pc.group, Some(mine.clone()));
+        assert_eq!(friend.group, Some(friends));
+
+        // The friend starts a detox, and has used an emergency exit
+        friend.current = Some((Version { time: 100, device: 3 }, Shared::Detox { ends_at: 999 }));
+        friend.status = Shared::Detox { ends_at: 999 };
+        friend.exits = vec![Exit { at: clock::now_ms(), device: 3 }];
+        let shared = friend.state_packet(false).unwrap();
+        let told = friend.link_packet(&friend.links[0], false);
+        for packet in [&shared, &told] {
+            assert!(hear(&mut laptop, packet).is_none());
+        }
+        assert!(hear(&mut pc, &shared).is_none());
+        // The PC learns that the friend is on, and nothing else
+        let Some(Event::Remote { role, version, shared, exits, .. }) = hear(&mut pc, &told) else { panic!() };
+        assert_eq!((role, version, shared), (Role::Friend, Version::default(), Shared::Idle));
+        assert!(exits.is_empty() && pc.exits.is_empty());
+        // Nor does the friend hear the laptop
+        assert!(hear(&mut friend, &laptop.state_packet(false).unwrap()).is_none());
+    }
+
+    #[test]
+    fn your_own_devices_still_share_everything() {
+        let mine = Group::random();
+        let (mut pc, mut phone) = (worker(1, Some(&mine), vec![]), worker(2, None, vec![]));
+        let (invited, joined) = pair(&mut pc, &mut phone, Role::Own);
+        assert!(matches!(invited, Event::Paired { role: Role::Own, group: None, .. }));
+        assert!(matches!(joined, Event::Paired { role: Role::Own, group: Some(_), .. }));
+        assert_eq!(phone.group, Some(mine));
+        assert!(pc.links.is_empty() && phone.links.is_empty());
+        let detox = (Version { time: 100, device: 2 }, Shared::Detox { ends_at: 999 });
+        phone.current = Some(detox);
+        phone.exits = vec![Exit { at: clock::now_ms(), device: 2 }];
+        let Some(Event::Remote { role: Role::Own, version, shared, exits, .. }) =
+            hear(&mut pc, &phone.state_packet(false).unwrap())
+        else {
+            panic!()
+        };
+        assert_eq!((version, shared), detox);
+        assert_eq!(exits, phone.exits);
+    }
+
+    #[test]
+    fn only_a_parent_can_enforce_and_sees_the_result() {
+        let (mut parent, mut child) = (worker(1, None, vec![]), worker(2, None, vec![]));
+        pair(&mut parent, &mut child, Role::Child);
+        assert_eq!((parent.links[0].role, child.links[0].role), (Role::Child, Role::Parent));
+        let now = clock::system_ms();
+        let link = child.links[0].clone();
+        let enforced = request(&link, 1, 2, true, now);
+        assert!(matches!(hear(&mut child, &enforced), Some(Event::Request { from: 1, enforce: true, .. })));
+        // The other copies of the same request
+        assert!(hear(&mut child, &enforced).is_none());
+        child.command(Command::SetStatus(Shared::Detox { ends_at: 999 }));
+        let told = child.link_packet(&child.links[0], false);
+        assert!(matches!(
+            hear(&mut parent, &told),
+            Some(Event::Remote { role: Role::Child, shared: Shared::Detox { ends_at: 999 }, .. })
+        ));
+        // Never the other way round
+        assert!(hear(&mut parent, &request(&link, 2, 1, true, now)).is_none());
+
+        // A partner can suggest, not enforce
+        let (mut a, mut b) = (worker(1, None, vec![]), worker(2, None, vec![]));
+        pair(&mut a, &mut b, Role::Partner);
+        let link = b.links[0].clone();
+        assert!(hear(&mut b, &request(&link, 1, 2, true, now)).is_none());
+        assert!(matches!(hear(&mut b, &request(&link, 1, 2, false, now)), Some(Event::Request { enforce: false, .. })));
+    }
+
+    #[test]
+    fn a_recorded_request_cant_be_sent_again_later() {
+        let link = Link { peer: 1, role: Role::Parent, group: Group::random() };
+        let recorded = request(&link, 1, 2, true, clock::system_ms() - protocol::REQUEST_VALID_FOR - 1000);
+        // Just started, so it has seen no request yet
+        let mut child = worker(2, None, vec![link]);
+        assert!(hear(&mut child, &recorded).is_none());
+    }
+
+    #[test]
+    fn a_device_paired_again_as_someone_elses_is_no_longer_yours() {
+        let mine = Group::random();
+        let (mut pc, mut tablet) = (worker(1, Some(&mine), vec![]), worker(2, Some(&mine), vec![]));
+        assert!(hear(&mut pc, &tablet.state_packet(false).unwrap()).is_some());
+        pair(&mut pc, &mut tablet, Role::Child);
+        assert!(hear(&mut pc, &tablet.state_packet(false).unwrap()).is_none());
+        // And back
+        pair(&mut pc, &mut tablet, Role::Own);
+        assert!(pc.links.is_empty() && tablet.links.is_empty());
+        assert!(hear(&mut pc, &tablet.state_packet(false).unwrap()).is_some());
     }
 }

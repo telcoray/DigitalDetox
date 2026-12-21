@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use windows::Win32::Foundation::{HLOCAL, LocalFree};
 use windows::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CryptProtectData, CryptUnprotectData};
 
-use super::protocol::{self, Form, Group, Role};
+use super::protocol::{self, Form, Group, Link, Role};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Peer {
@@ -17,6 +17,11 @@ pub struct Peer {
     /// Relationship with this peer (defaults to `Own` for existing paired devices)
     #[serde(default)]
     pub role: Role,
+    /// Someone else's device has a key of its own, see `Link` (encrypted like the group's)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    link_id: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    link_key: Option<String>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -30,6 +35,9 @@ pub struct Config {
     group_key: Option<String>,
     /// The other devices seen in the group, for the list in the Sync tab
     pub peers: Vec<Peer>,
+    /// Set by `load` if the devices have to be paired again, see `drop_shared_group`
+    #[serde(skip)]
+    pub pair_again: bool,
 }
 
 impl Config {
@@ -42,7 +50,25 @@ impl Config {
             config.device = protocol::random_u64();
             config.save();
         }
+        if config.drop_shared_group() {
+            log!("[sync] a device of someone else had this group's key (2.15.0): unpaired");
+            config.save();
+        }
         config
+    }
+
+    /// 2.15.0 gave other people's devices the key of your own ones, which then took them for
+    /// yours too. That key can't be taken back, so leave the group: everything is paired again.
+    fn drop_shared_group(&mut self) -> bool {
+        if !self.peers.iter().any(|p| p.role != Role::Own && p.link_id.is_none()) {
+            return false;
+        }
+        self.group_id = None;
+        self.group_key = None;
+        self.peers.retain(|p| p.link_id.is_some());
+        self.enabled = !self.peers.is_empty();
+        self.pair_again = true;
+        true
     }
 
     pub fn save(&self) {
@@ -61,10 +87,55 @@ impl Config {
         Some(Group { id, key })
     }
 
+    /// Other people's devices, with their keys
+    pub fn links(&self) -> Vec<Link> {
+        self.peers
+            .iter()
+            .filter_map(|p| {
+                let key = unprotect(&from_hex(p.link_key.as_deref()?)?)?.try_into().ok()?;
+                Some(Link { peer: p.id, role: p.role, group: Group { id: p.link_id?, key } })
+            })
+            .collect()
+    }
+
+    /// Adds someone else's device. One with the same name and role that isn't `online` is the
+    /// same device reinstalled: replaced.
+    pub fn add_link(&mut self, link: &Link, name: &str, online: impl Fn(u64) -> bool) {
+        self.peers.retain(|p| {
+            p.id != link.peer && (p.link_id.is_none() || p.name != name || p.role != link.role || online(p.id))
+        });
+        self.peers.push(Peer {
+            id: link.peer,
+            name: name.to_owned(),
+            form: None,
+            role: link.role,
+            link_id: Some(link.group.id),
+            link_key: protect(&link.group.key).map(|bytes| to_hex(&bytes)),
+        });
+    }
+
+    /// Adds one of your own devices, which may have been someone else's until now
+    pub fn add_own(&mut self, id: u64, name: &str, online: impl Fn(u64) -> bool) {
+        self.peers.retain(|p| p.id != id || p.link_id.is_none());
+        self.remember_peer(id, name, None, online);
+    }
+
+    pub fn is_paired(&self) -> bool {
+        self.group_id.is_some() || !self.peers.is_empty()
+    }
+
+    /// Forgets every paired device, yours and other people's
+    pub fn unpair(&mut self) {
+        self.set_group(None);
+        self.peers.clear();
+        self.enabled = false;
+    }
+
+    /// Other people's devices stay
     pub fn set_group(&mut self, group: Option<&Group>) {
         self.group_id = group.map(|g| g.id);
         self.group_key = group.and_then(|g| protect(&g.key)).map(|bytes| to_hex(&bytes));
-        self.peers.clear();
+        self.peers.retain(|p| p.link_id.is_some());
     }
 
     /// Adds the device to the list, or updates its name and kind (`form`, kept if the message
@@ -75,7 +146,8 @@ impl Config {
     /// forever. Two devices with the same name that are both on keep their own entries.
     pub fn remember_peer(&mut self, id: u64, name: &str, form: Option<Form>, online: impl Fn(u64) -> bool) -> bool {
         let before = self.peers.len();
-        self.peers.retain(|p| p.id == id || p.name != name || online(p.id));
+        let link = self.peers.iter().any(|p| p.id == id && p.link_id.is_some());
+        self.peers.retain(|p| link || p.id == id || p.link_id.is_some() || p.name != name || online(p.id));
         let mut changed = self.peers.len() != before;
         match self.peers.iter_mut().find(|p| p.id == id) {
             Some(peer) => {
@@ -89,25 +161,11 @@ impl Config {
                 }
             }
             None => {
-                self.peers.push(Peer { id, name: name.to_owned(), form, role: Role::Own });
+                self.peers.push(Peer { id, name: name.to_owned(), form, role: Role::Own, link_id: None, link_key: None });
                 changed = true;
             }
         }
         changed
-    }
-
-    pub fn set_peer_role(&mut self, id: u64, role: Role) -> bool {
-        if let Some(peer) = self.peers.iter_mut().find(|p| p.id == id)
-            && peer.role != role
-        {
-            peer.role = role;
-            return true;
-        }
-        false
-    }
-
-    pub fn peer_role(&self, id: u64) -> Role {
-        self.peers.iter().find(|p| p.id == id).map_or(Role::Own, |p| p.role)
     }
 }
 
@@ -191,5 +249,41 @@ mod tests {
         // A message without it (an older version) doesn't forget it
         assert!(!config.remember_peer(1, "PC", None, never));
         assert_eq!(config.peers[0].form, Some(Form::Desktop));
+    }
+
+    #[test]
+    fn other_peoples_devices_keep_their_own_key() {
+        let mut config = Config::default();
+        config.set_group(Some(&Group::random()));
+        let never = |_| false;
+        config.remember_peer(1, "Phone", None, never);
+        let link = Link { peer: 2, role: Role::Friend, group: Group::random() };
+        config.add_link(&link, "Phone", never);
+        // The same model of phone as yours: neither replaces the other
+        config.remember_peer(2, "Phone", Some(Form::Phone), never);
+        config.remember_peer(1, "Phone", Some(Form::Phone), never);
+        assert_eq!(config.peers.len(), 2);
+        let mut config: Config = serde_json::from_slice(&serde_json::to_vec(&config).unwrap()).unwrap();
+        assert!(!config.drop_shared_group());
+        assert_eq!(config.links(), [link]);
+        // Joining another group of your own devices keeps it
+        config.set_group(Some(&Group::random()));
+        assert_eq!(config.links().len(), 1);
+        config.add_own(2, "Phone", never);
+        assert!(config.links().is_empty() && config.peers[0].role == Role::Own);
+        config.unpair();
+        assert!(!config.is_paired());
+    }
+
+    #[test]
+    fn a_group_shared_with_someone_else_by_2_15_0_is_left() {
+        let json = r#"{"device":1,"enabled":true,"group_id":5,"group_key":"00","peers":[{"id":2,"name":"Laptop"},{"id":3,"name":"Phone","role":"friend"}]}"#;
+        let mut config: Config = serde_json::from_str(json).unwrap();
+        assert!(config.drop_shared_group());
+        assert!(!config.is_paired() && !config.enabled && config.pair_again);
+        // With only your own devices nothing changes
+        let mut config: Config = serde_json::from_str(&json.replace("friend", "own")).unwrap();
+        assert!(!config.drop_shared_group());
+        assert_eq!(config.peers.len(), 2);
     }
 }

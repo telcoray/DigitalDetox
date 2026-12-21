@@ -40,6 +40,9 @@ public final class DetoxService extends Service {
  final Set<Network> wifiNetworks=new HashSet<>();
  final Map<String,String> peers=new LinkedHashMap<>();final Map<String,String> forms=new HashMap<>();final Map<String,Long> seen=new HashMap<>();
  final Map<String,String> roles=new HashMap<>();final Map<String,JSONObject> peerShared=new HashMap<>();
+ // Other people's devices with their keys, see Links; `roles` has the same devices
+ JSONArray links=new JSONArray();
+ String sentStatus="";
  WifiManager.MulticastLock multicast;
  ConnectivityManager.NetworkCallback networkCallback;
  static JSONObject obj(Object... values){JSONObject o=new JSONObject();try{for(int i=0;i<values.length;i+=2)o.put((String)values[i],values[i+1]);}catch(JSONException e){throw new IllegalArgumentException(e);}return o;}
@@ -96,7 +99,17 @@ public final class DetoxService extends Service {
    save();send(shared);
   }
  }
- void initSync(){try{String g=Vault.load(this);JSONObject r=rpc(obj("op","init","device",device,"name",Build.MANUFACTURER+" "+Build.MODEL,"form",getResources().getConfiguration().smallestScreenWidthDp>=600?"tablet":"phone","addresses",broadcastAddresses(),"group",g==null?JSONObject.NULL:new JSONObject(g),"enabled",syncEnabled));nativeReady=!r.has("error");
+ /** Reads other people's devices. After 2.15.0, which gave them your own devices' key, leaves the group: everything is paired again. */
+ void loadLinks()throws Exception{
+  String saved=Vault.loadLinks(this);links=saved==null?new JSONArray():new JSONArray(saved);
+  if(Links.sharedGroup(roles,links)){Vault.clearGroup(this);syncEnabled=links.length()>0;status=getString(R.string.pair_again);}
+  roles.clear();for(int i=0;i<links.length();i++){JSONObject l=links.getJSONObject(i);roles.put(l.getString("peer"),l.getString("role"));peers.put(l.getString("peer"),l.optString("name"));}
+  save();
+ }
+ void saveLinks(JSONArray changed)throws Exception{links=changed;Vault.saveLinks(this,links.toString());rpc(obj("op","links","links",links));}
+ Set<String> online(){Set<String> on=new HashSet<>();long now=SystemClock.elapsedRealtime();for(var e:seen.entrySet())if(now-e.getValue()<10000L)on.add(e.getKey());return on;}
+ void sendStatus()throws JSONException{if(!nativeReady)return;JSONObject s=Links.status(shared,locked(),wallEnd);if(!s.toString().equals(sentStatus)){sentStatus=s.toString();rpc(obj("op","status","shared",s));}}
+ void initSync(){try{loadLinks();String g=Vault.load(this);JSONObject r=rpc(obj("op","init","device",device,"name",Build.MANUFACTURER+" "+Build.MODEL,"form",getResources().getConfiguration().smallestScreenWidthDp>=600?"tablet":"phone","addresses",broadcastAddresses(),"group",g==null?JSONObject.NULL:new JSONObject(g),"links",links,"enabled",syncEnabled));nativeReady=!r.has("error");
    if(nativeReady){sendState();rpc(obj("op","exits","exits",exits));WifiManager w=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);multicast=w.createMulticastLock("digital-detox-sync");multicast.setReferenceCounted(false);if(syncEnabled)multicast.acquire();}
   }catch(Exception e){status=getString(R.string.pairing_needs_setup,e.getMessage());syncEnabled=false;}}
  Notification notification(String text){PendingIntent pi=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);return new Notification.Builder(this,"session").setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(getString(R.string.app_name)).setContentText(text).setContentIntent(pi).setOngoing(true).build();}
@@ -112,6 +125,7 @@ public final class DetoxService extends Service {
   if(!checkMorning()){checkDaily();checkSchedule();checkBreakReminder();}
   if(lockUntil==0&&p.locked()&&!p.key().equals(escaped)&&p.remaining()>=5000&&BlockService.instance!=null){lockKey=p.key();wallEnd=now+Math.min(p.remaining(),999*60000L);lockUntil=SystemClock.elapsedRealtime()+(wallEnd-now);save();}
   if(BlockService.instance!=null)BlockService.instance.refresh();
+  sendStatus();
   getSystemService(NotificationManager.class).notify(1,notification(locked()?getString(R.string.notif_detox,Session.time(remaining())):shared.optString("kind").equals("pomodoro")?getString(R.string.notif_pomodoro,Session.time(p.remaining())):syncEnabled?getString(R.string.notif_sync_enabled):getString(R.string.notif_ready)));
  }catch(Exception e){status=e.getMessage();}handler.postDelayed(this,1000);}};
  boolean locked(){return lockUntil>SystemClock.elapsedRealtime();}long remaining(){return Math.max(0,lockUntil-SystemClock.elapsedRealtime());}
@@ -127,24 +141,33 @@ public final class DetoxService extends Service {
    default -> msg;
   };
  }
+ /** Your own device joins (or gives) the group; someone else's gets a link, and your own devices stay as they are */
+ void paired(String peer,JSONObject e)throws Exception{
+  String role=e.optString("role","own");JSONObject group=e.optJSONObject("group");
+  if("own".equals(role)){
+   if(group!=null){Vault.save(this,group.toString());peers.keySet().removeIf(p->!p.equals(peer)&&!roles.containsKey(p));}
+   roles.remove(peer);saveLinks(Links.without(links,peer));
+  }else if(group!=null){
+   Set<String> on=online();JSONArray before=links;saveLinks(Links.with(links,peer,e.optString("name"),role,group,on));
+   for(int i=0;i<before.length();i++){String old=before.getJSONObject(i).optString("peer");if(!old.equals(peer)&&Links.without(links,old).length()==links.length()){roles.remove(old);peers.remove(old);}}
+   roles.put(peer,role);
+  }
+ }
  void event(JSONObject e)throws Exception {String type=e.optString("type");if(type.equals("error")){status=localizePairingError(e.optString("message"));code="";return;}String peer=e.optString("device");if(!peer.isEmpty()){peers.put(peer,e.optString("name"));if(!e.isNull("form")&&e.has("form"))forms.put(peer,e.optString("form"));seen.put(peer,SystemClock.elapsedRealtime());}
-  if(type.equals("paired")){if(!e.isNull("group"))Vault.save(this,e.getJSONObject("group").toString());if(!peer.isEmpty())roles.put(peer,e.optString("role","own"));syncEnabled=true;code="";status=getString(R.string.paired_with,e.optString("name"));setSync(true);save();}
+  if(type.equals("paired")){paired(peer,e);syncEnabled=true;code="";status=getString(R.string.paired_with,e.optString("name"));setSync(true);save();}
   if(type.equals("remote")&&syncEnabled){
    JSONObject s=e.optJSONObject("shared");if(!peer.isEmpty()&&s!=null)peerShared.put(peer,s);
-   if("own".equals(roleOf(peer))){
+   if("own".equals(e.optString("role"))){
     mergeExits(e.optJSONArray("exits"));
     long t=e.optLong("time");String d=e.optString("author","0");
     if(s!=null&&(t>version||(t==version&&new BigInteger(d).compareTo(new BigInteger(author))>0))){version=t;author=d;local=false;if(locked())pending=s;else shared=s;send(s);save();}
    }
   }
   if(type.equals("request")&&syncEnabled&&!locked()){
-   String from=e.optString("from","");String fromName=e.optString("from_name","");int mins=Math.max(1,Math.min(180,e.optInt("minutes",10)));boolean enforce=e.optBoolean("enforce",false);
-   String role=roleOf(from);
-   if(enforce){
-    if("parent".equals(role))publishLocal(obj("kind","detox","ends_at",Session.now()+mins*60000L));
-   }else if("partner".equals(role)||"friend".equals(role)||"parent".equals(role)||"own".equals(role)){
-    showSuggestion(fromName,mins);
-   }
+   // Whether this device may ask it was already checked by the native worker
+   String fromName=e.optString("from_name","");int mins=Math.max(1,Math.min(180,e.optInt("minutes",10)));boolean enforce=e.optBoolean("enforce",false);
+   if(enforce){dismissSuggestion();publishLocal(obj("kind","detox","ends_at",Session.now()+mins*60000L));}
+   else showSuggestion(fromName,mins);
   }
  }
  void showSuggestion(String fromName,int mins){
@@ -182,7 +205,7 @@ public final class DetoxService extends Service {
  void join(String c){rpc(obj("op","join","code",c));status=getString(R.string.looking_for_device);}
  void invite(String role){try{if(Vault.load(this)==null){byte[] k=new byte[32];new SecureRandom().nextBytes(k);JSONArray bytes=new JSONArray();for(byte b:k)bytes.put(b&255);JSONObject g=obj("id",new BigInteger(64,new SecureRandom()).toString(),"key",bytes);Vault.save(this,g.toString());rpc(obj("op","group","group",g));}code=rpc(obj("op","invite","role",role==null?"own":role)).optString("code");status=getString(R.string.code_valid_two_min);}catch(Exception e){status=e.getMessage();}}
  void sendRequest(String target,int minutes,boolean enforce){if(nativeReady)rpc(obj("op","request","target",target,"minutes",minutes,"enforce",enforce));}
- void unpair(){if(locked())return;setSync(false);rpc(obj("op","cancel"));rpc(obj("op","group","group",JSONObject.NULL));Vault.clear(this);peers.clear();forms.clear();roles.clear();peerShared.clear();code="";status=getString(R.string.unpaired);save();}
+ void unpair(){if(locked())return;setSync(false);rpc(obj("op","cancel"));rpc(obj("op","group","group",JSONObject.NULL));links=new JSONArray();rpc(obj("op","links","links",links));Vault.clear(this);peers.clear();forms.clear();roles.clear();peerShared.clear();code="";status=getString(R.string.unpaired);save();}
  @Override public int onStartCommand(Intent i,int f,int id){String a=i==null?null:i.getAction();if(START_DAILY.equals(a)){if(offerUntil>0)startDaily();}else if(NOT_TODAY.equals(a))cancelOffer();
   else if(START_SET_TIME.equals(a)){if(setTime!=null)startSetTime(setTime);}else if(SKIP_SET_TIME.equals(a)){if(setTime!=null)handled(setTime);}
   else if(TAKE_BREAK.equals(a))takeBreak();else if(LATER_BREAK.equals(a))laterBreak();

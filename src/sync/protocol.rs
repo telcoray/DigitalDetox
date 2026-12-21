@@ -164,7 +164,8 @@ pub struct Version {
     pub device: u64,
 }
 
-/// The secret shared by all paired devices
+/// A secret shared by paired devices: one for all of your own, and a separate one for each
+/// device of someone else (see `Link`)
 #[derive(Clone, PartialEq)]
 pub struct Group {
     pub id: u64,
@@ -185,6 +186,19 @@ impl Group {
         Self { id: random_u64(), key }
     }
 }
+
+/// Someone else's device paired with this one (any role but `Own`). It has its own key, never
+/// your own devices' one: they don't hear it, and it can't hear or be mistaken for one of them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Link {
+    pub peer: u64,
+    pub role: Role,
+    pub group: Group,
+}
+
+/// A request older than this (or this far in the future) is ignored, so one recorded on the
+/// network can't be sent again later
+pub const REQUEST_VALID_FOR: u64 = 2 * 60 * 1000;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -210,7 +224,7 @@ pub enum Message {
         exits: Vec<Exit>,
     },
     /// A targeted detox suggestion (`enforce = false`) or enforcement (`enforce = true`) sent
-    /// to one specific paired device, signed with the group key.
+    /// to someone else's device, signed with the key of their `Link`.
     Request {
         group: u64,
         id: u64,
@@ -220,6 +234,9 @@ pub enum Message {
         minutes: u32,
         #[serde(default)]
         enforce: bool,
+        /// The sender's own clock. 2.15.0 leaves it out: its requests are refused as too old.
+        #[serde(default)]
+        sent_at: u64,
     },
     /// Pairing, step 1 (the device where the code was typed): its half of the key exchange
     PairHello { pairing: u64, device: u64, name: String, spake: Vec<u8> },
@@ -505,6 +522,7 @@ mod tests {
             target: 2,
             minutes: 15,
             enforce: false,
+            sent_at: 1000,
         };
         let packet = encode_signed(&req, &group.key);
         assert_eq!(decode(&packet, Some(&group.key)), Some(req));

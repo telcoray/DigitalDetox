@@ -14,13 +14,21 @@ _Last updated: 2026-12-21_
   `ui/main_window.slint`, `android/native/src/lib.rs`, `DetoxService.java`, `MainActivity.java`):
   - Pairing supports 4 roles (`own`, `partner`, `child` ↔ `parent`, `friend`), backwards-compatible
     with older versions (`role` optional in `PairReply`, defaults to `own`).
-  - Only `own` peers auto-sync Detox/Pomodoro and share emergency exits.
-  - `partner` and `child`/`parent` show live Digital Detox status (`in Pomodoro`, `paused`, `in detox`);
-    `friend` keeps status private (`online`/`offline` only).
-  - Signed `Message::Request` lets `partner`/`friend` suggest a break (blue Accept/Later card on
-    Windows, notification on Android) and lets a `parent` enforce a local detox on a `child` device.
-  - Covered by protocol unit tests on both Windows and `android/native`; not yet tested on real
-    devices.
+  - **After 2.15.0, not released yet:** your own devices share one group key; anyone else's device
+    is a `Link` with its own key (`protocol::Link`; Windows: `Peer::link_*` in sync.json, Android:
+    `Links.java`, in the Vault). In 2.15.0 everyone got the group key, so your other devices took a
+    friend's device for yours: their detox locked everything and used up your emergency exits.
+    A device that had paired someone else with 2.15.0 leaves its group at the first start and asks
+    to pair again (`Config::drop_shared_group`, `Links.sharedGroup`). To say in the release notes:
+    whoever paired other people with 2.15.0 must update and pair again **all** devices.
+  - A link carries only the status the role may see (`friend` is sent Idle), never versions or exits.
+    Pairing with someone else no longer leaves your own group. A parent sees an enforced detox.
+  - `Message::Request` goes only over a link, is checked in the worker (role, `sent_at` within
+    2 minutes of this device's clock, repeated ids), and is refused from 2.15.0 (no `sent_at`).
+  - Windows: a Pomodoro interrupted by someone else's detox comes back after the lock. Android
+    doesn't resume it (as with any phone-only detox).
+  - Packets are signed, not encrypted: someone recording the network could read the status.
+  - Covered by worker tests (`src/sync/mod.rs`) and `LinksTest`; not yet tested on real devices.
 - Post-update "What's new" changelog with `✓` dismiss (Windows & Android, `src/updater.rs`,
   `src/settings.rs`, `src/main.rs`, `ui/main_window.slint`, `Updater.java`, `MainActivity.java`):
   when clicking Update, saves the GitHub release notes (formatted as clean plain bullets) locally;
@@ -241,6 +249,8 @@ _Last updated: 2026-12-21_
 
 ## Decisions
 
+- Fewer releases (user agreed, 2026-12-21, after 8 in about a week): group changes together, and
+  test what's marked "not yet tested" on the real devices before publishing or adding features.
 - `AGENTS.md`, `CLAUDE.md` and `NOTES.md` are committed, so every agent (and every worktree) sees
   the same rules and state. `ROADMAP.md` stays local only.
 
@@ -253,6 +263,8 @@ _Last updated: 2026-12-21_
 
 ## Open / ideas
 
+- Next: a testing session on the real devices, starting with the roles fix (own devices still
+  sync without pairing again; a friend's detox locks nobody else; suggest, enforce, status).
 - Code signing with SignPath: looked into, set aside for now. Until then SmartScreen warns on
   first run.
 - Send the latest version to winget (see above).

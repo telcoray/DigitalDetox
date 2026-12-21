@@ -139,7 +139,7 @@ Further down in the same tab, **Break after 90 minutes** offers a 10-minute brea
 
 From then on, a detox or a Pomodoro started on either device starts on both, and **Stop Pomodoro** stops both. A device that was asleep or switched off catches up when it's back. Turn **Sync with paired devices** off on a device to leave it out for a while.
 
-The code itself never travels over the network, and everything the devices send each other is signed with a key only they have. The first time, Windows Firewall asks to let Digital Detox use the network: allow it on private networks. The emergency exit unlocks only the device it's used on.
+The code itself never travels over the network, and everything the devices send each other is signed with a key only they have. Someone else's device (Partner, Child or Friend) gets a separate key, so it never hears or affects your other devices. The first time, Windows Firewall asks to let Digital Detox use the network: allow it on private networks. The emergency exit unlocks only the device it's used on.
 
 ### Emergency exit
 

@@ -209,6 +209,7 @@
     <string name="paired_with">Paired with %1$s</string>
     <string name="looking_for_device">Looking for the device showing the code…</string>
     <string name="code_valid_two_min">Code valid for two minutes</string>
+    <string name="pair_again">For safety after this update, pair your devices again.</string>
     <string name="unpaired">Unpaired</string>
     <string name="pairing_err_wrong_code">Wrong code. Check it and try again.</string>
     <string name="pairing_err_different_code">The other device entered a different code.</string>

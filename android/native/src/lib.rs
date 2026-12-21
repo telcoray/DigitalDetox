@@ -68,6 +68,21 @@ fn group(value: &Value) -> Result<Option<sync::Group>, String> {
     Ok(Some(sync::Group { id: number(&value["id"])?, key }))
 }
 
+/// `[{"peer": "...", "role": "friend", "group": {"id": ..., "key": ...}}]`, other people's devices
+fn links(value: &Value) -> Result<Vec<sync::Link>, String> {
+    let items = value.as_array().map(Vec::as_slice).unwrap_or_default();
+    items
+        .iter()
+        .map(|link| {
+            Ok(sync::Link {
+                peer: number(&link["peer"])?,
+                role: serde_json::from_value(link["role"].clone()).map_err(|e| e.to_string())?,
+                group: group(&link["group"])?.ok_or("missing key")?,
+            })
+        })
+        .collect()
+}
+
 /// `[{"at": ms, "device": "..."}]`, the emergency exits as Java keeps them
 fn exits_to_json(exits: &[sync::Exit]) -> Value {
     exits.iter().map(|e| json!({ "at": e.at, "device": e.device.to_string() })).collect()
@@ -83,8 +98,9 @@ fn exits_from_json(value: &Value) -> Vec<sync::Exit> {
 
 fn event_to_json(event: sync::Event) -> Value {
     match event {
-        sync::Event::Remote { device, name, form, version, shared, exits } => json!({
+        sync::Event::Remote { role, device, name, form, version, shared, exits } => json!({
             "type": "remote",
+            "role": role,
             "device": device.to_string(),
             "name": name,
             "form": form,
@@ -127,6 +143,7 @@ fn handle(request: Value) -> Result<Value, String> {
                 // "phone" or "tablet", decided by Java from the screen size
                 serde_json::from_value(request["form"].clone()).unwrap_or(sync::Form::Phone),
                 group(&request["group"])?,
+                links(&request["links"])?,
                 request["enabled"].as_bool().unwrap_or(false),
                 move |event| {
                     let _ = sender.send(event);
@@ -163,9 +180,14 @@ fn handle(request: Value) -> Result<Value, String> {
             let shared = serde_json::from_value(request["shared"].clone()).map_err(|e| e.to_string())?;
             engine.net.publish(version, shared);
         }
+        // What the phone is doing, shared or not, for the people allowed to see it
+        "status" => {
+            engine.net.set_status(serde_json::from_value(request["shared"].clone()).map_err(|e| e.to_string())?);
+        }
         "exits" => engine.net.add_exits(exits_from_json(&request["exits"])),
         "enable" => engine.net.set_enabled(request["enabled"].as_bool().unwrap_or(false)),
         "group" => engine.net.set_group(group(&request["group"])?),
+        "links" => engine.net.set_links(links(&request["links"])?),
         "join" => {
             let code = request["code"].as_str().ok_or("missing code")?;
             if code.len() != 6 || !code.bytes().all(|c| c.is_ascii_digit()) {
