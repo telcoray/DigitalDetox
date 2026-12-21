@@ -28,7 +28,7 @@ pub use clock::now_ms;
 #[allow(unused_imports)]
 pub use clock::offset_ms as clock_offset_ms;
 pub use config::Config;
-pub use protocol::{EXITS_PER_DAY, Exit, Form, Group, Plan, Shared, Version, exits_left, merge_exits, random_code};
+pub use protocol::{EXITS_PER_DAY, Exit, Form, Group, Plan, Role, Shared, Version, exits_left, merge_exits, random_code};
 use protocol::{Message, PORT};
 
 /// How often the current activity is broadcast, so devices that wake up or join catch up
@@ -47,17 +47,21 @@ const KNOWN_FOR: Duration = Duration::from_secs(60);
 pub enum Event {
     /// A paired device announced its activity, and the recent emergency exits it knows of
     Remote { device: u64, name: String, form: Option<Form>, version: Version, shared: Shared, exits: Vec<Exit> },
+    /// A paired device suggested (`enforce = false`) or enforced (`enforce = true`) a detox on this device
+    Request { from: u64, from_name: String, minutes: u32, enforce: bool },
     /// Pairing succeeded. `group` is set on the device where the code was typed: it joins it.
-    Paired { device: u64, name: String, group: Option<Group> },
+    /// `role` is the relationship this device should store for the newly paired peer.
+    Paired { device: u64, name: String, group: Option<Group>, role: Role },
     PairingFailed(&'static str),
 }
 
 enum Command {
     Publish(Version, Shared),
     AddExits(Vec<Exit>),
+    SendRequest { target: u64, minutes: u32, enforce: bool },
     SetEnabled(bool),
     SetGroup(Option<Group>),
-    Invite(String),
+    Invite(String, Role),
     Join(String),
     CancelPairing,
     // Android calls this when Wi-Fi changes so the new broadcast addresses take effect at once
@@ -98,6 +102,7 @@ impl Sync {
             last_announce: None,
             clocks: clock::Clocks::default(),
             exits: Vec::new(),
+            seen_requests: Vec::new(),
         };
         std::thread::spawn(move || worker.run(receiver, on_event));
         log!("[sync] listening on UDP port {PORT}");
@@ -113,6 +118,11 @@ impl Sync {
         let _ = self.commands.send(Command::AddExits(exits));
     }
 
+    /// Suggests (`enforce = false`) or enforces (`enforce = true`) a detox on one specific peer
+    pub fn send_request(&self, target: u64, minutes: u32, enforce: bool) {
+        let _ = self.commands.send(Command::SendRequest { target, minutes: minutes.clamp(1, 180), enforce });
+    }
+
     pub fn set_enabled(&self, enabled: bool) {
         let _ = self.commands.send(Command::SetEnabled(enabled));
     }
@@ -121,9 +131,9 @@ impl Sync {
         let _ = self.commands.send(Command::SetGroup(group));
     }
 
-    /// Waits for a device to type `code`, then gives it the group key
-    pub fn invite(&self, code: String) {
-        let _ = self.commands.send(Command::Invite(code));
+    /// Waits for a device to type `code`, then gives it the group key and `role`
+    pub fn invite(&self, code: String, role: Role) {
+        let _ = self.commands.send(Command::Invite(code, role));
     }
 
     /// Looks for the device showing `code` and joins its group
@@ -145,6 +155,7 @@ enum Pairing {
     None,
     Inviting {
         code: String,
+        role: Role,
         until: Instant,
         // Set once a device has answered: a code can be tried only once
         answered: Option<Answered>,
@@ -185,6 +196,8 @@ struct Worker {
     clocks: clock::Clocks,
     // The recent emergency exits known here, passed on with every announcement
     exits: Vec<Exit>,
+    // Recently handled request IDs, so duplicate UDP copies are ignored
+    seen_requests: Vec<u64>,
 }
 
 impl Worker {
@@ -223,6 +236,28 @@ impl Worker {
                     self.announce();
                 }
             }
+            Command::SendRequest { target, minutes, enforce } => {
+                if !self.enabled {
+                    return;
+                }
+                let Some(group) = &self.group else { return };
+                let packet = protocol::encode_signed(
+                    &Message::Request {
+                        group: group.id,
+                        id: protocol::random_u64(),
+                        from: self.device,
+                        from_name: self.name.clone(),
+                        target,
+                        minutes: minutes.clamp(1, 180),
+                        enforce,
+                    },
+                    &group.key,
+                );
+                // Broadcasts can get lost on Wi-Fi: send a few copies (receiver deduplicates by id)
+                for _ in 0..3 {
+                    self.send(&packet);
+                }
+            }
             Command::SetEnabled(enabled) => {
                 self.enabled = enabled;
                 self.announce();
@@ -231,8 +266,9 @@ impl Worker {
                 self.group = group;
                 self.announce();
             }
-            Command::Invite(code) => {
-                self.pairing = Pairing::Inviting { code, until: Instant::now() + CODE_VALID_FOR, answered: None };
+            Command::Invite(code, role) => {
+                self.pairing =
+                    Pairing::Inviting { code, role, until: Instant::now() + CODE_VALID_FOR, answered: None };
             }
             Command::Join(code) => {
                 let (state, spake) = protocol::joiner_start(&code);
@@ -278,12 +314,28 @@ impl Worker {
                 }
                 Some(Event::Remote { device, name, form, version, shared, exits })
             }
+            Message::Request { group, id, from: sender, from_name, target, minutes, enforce } => {
+                let ours = self.group.as_ref().is_some_and(|g| g.id == group);
+                if !ours || !self.enabled || sender == self.device || target != self.device {
+                    return None;
+                }
+                if self.seen_requests.contains(&id) {
+                    return None;
+                }
+                self.seen_requests.push(id);
+                if self.seen_requests.len() > 32 {
+                    self.seen_requests.remove(0);
+                }
+                self.known.insert(from, Instant::now());
+                Some(Event::Request { from: sender, from_name, minutes: minutes.clamp(1, 180), enforce })
+            }
             Message::PairHello { pairing, device, name, spake } => {
                 if device == self.device {
                     return None;
                 }
                 self.known.insert(from, Instant::now());
-                let Pairing::Inviting { code, answered, .. } = &self.pairing else { return None };
+                let Pairing::Inviting { code, role, answered, .. } = &self.pairing else { return None };
+                let role = *role;
                 if let Some(a) = answered {
                     // The joiner didn't hear the answer: say it again. Any other device is
                     // ignored: a code can be tried only once.
@@ -303,6 +355,7 @@ impl Worker {
                     spake: answer.spake,
                     group: answer.group,
                     proof: answer.proof,
+                    role: (role != Role::Own).then_some(role),
                 });
                 if let Pairing::Inviting { answered, .. } = &mut self.pairing {
                     *answered = Some(Answered {
@@ -319,7 +372,7 @@ impl Worker {
                 None
             }
             reply @ Message::PairReply { .. } => {
-                let Message::PairReply { pairing, device, ref name, .. } = reply else { return None };
+                let Message::PairReply { pairing, device, ref name, role, .. } = reply else { return None };
                 if !matches!(&self.pairing, Pairing::Joining { id, .. } if *id == pairing) {
                     return None;
                 }
@@ -337,17 +390,18 @@ impl Worker {
                         }
                         self.group = Some(group.clone());
                         self.enabled = true;
-                        Some(Event::Paired { device, name: name.clone(), group: Some(group) })
+                        let peer_role = role.unwrap_or(Role::Own).inverse();
+                        Some(Event::Paired { device, name: name.clone(), group: Some(group), role: peer_role })
                     }
                     None => Some(Event::PairingFailed("Wrong code. Check it and try again.")),
                 }
             }
             Message::PairDone { pairing, proof } => {
-                let Pairing::Inviting { answered: Some(a), .. } = &self.pairing else { return None };
+                let Pairing::Inviting { role, answered: Some(a), .. } = &self.pairing else { return None };
                 if a.pairing != pairing || !protocol::proofs_match(&proof, &a.expected_done) {
                     return None;
                 }
-                let event = Event::Paired { device: a.device, name: a.name.clone(), group: None };
+                let event = Event::Paired { device: a.device, name: a.name.clone(), group: None, role: *role };
                 self.pairing = Pairing::None;
                 self.enabled = true;
                 self.announce();

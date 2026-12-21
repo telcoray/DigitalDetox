@@ -27,7 +27,9 @@ public final class DetoxService extends Service {
  JSONArray exits=new JSONArray();
  // While the daily Pomodoro's notification counts down (elapsedRealtime), else 0
  long offerUntil;
- static final String START_DAILY="start_daily", NOT_TODAY="not_today", START_SET_TIME="start_set_time", SKIP_SET_TIME="skip_set_time", TAKE_BREAK="take_break", LATER_BREAK="later_break";
+ static final String START_DAILY="start_daily", NOT_TODAY="not_today", START_SET_TIME="start_set_time", SKIP_SET_TIME="skip_set_time", TAKE_BREAK="take_break", LATER_BREAK="later_break", ACCEPT_SUGGESTION="accept_suggestion", DISMISS_SUGGESTION="dismiss_suggestion";
+ // Pending detox suggestion from a Partner/Friend (notification ID 5)
+ int pendingSuggestionMinutes;
  // The set time (Schedule tab) whose warning is showing, else null
  Schedule.Due setTime;
  // "Break after 90 minutes" (Schedule tab), see BreakReminder
@@ -37,6 +39,7 @@ public final class DetoxService extends Service {
  final WifiDropPolicy wifiDrop=new WifiDropPolicy();
  final Set<Network> wifiNetworks=new HashSet<>();
  final Map<String,String> peers=new LinkedHashMap<>();final Map<String,String> forms=new HashMap<>();final Map<String,Long> seen=new HashMap<>();
+ final Map<String,String> roles=new HashMap<>();final Map<String,JSONObject> peerShared=new HashMap<>();
  WifiManager.MulticastLock multicast;
  ConnectivityManager.NetworkCallback networkCallback;
  static JSONObject obj(Object... values){JSONObject o=new JSONObject();try{for(int i=0;i<values.length;i+=2)o.put((String)values[i],values[i+1]);}catch(JSONException e){throw new IllegalArgumentException(e);}return o;}
@@ -54,6 +57,7 @@ public final class DetoxService extends Service {
   syncEnabled=p.getBoolean("sync",false);version=p.getLong("version",0);author=p.getString("author","0");escaped=p.getString("escaped","");local=p.getBoolean("local",false);
   try{shared=new JSONObject(p.getString("shared","{\"kind\":\"idle\"}"));}catch(Exception e){shared=obj("kind","idle");}
   try{exits=new JSONArray(p.getString("exits","[]"));}catch(Exception e){exits=new JSONArray();}
+  try{JSONObject rm=new JSONObject(p.getString("roles","{}"));Iterator<String> it=rm.keys();while(it.hasNext()){String k=it.next();roles.put(k,rm.optString(k,"own"));}}catch(Exception ignored){}
   try{if(p.contains("pending"))pending=new JSONObject(p.getString("pending","{}"));}catch(Exception ignored){}
   String savedKey=p.getString("lockKey","");long savedEnd=p.getLong("wallEnd",0);if(savedEnd>Session.now()){lockKey=savedKey;wallEnd=savedEnd;lockUntil=SystemClock.elapsedRealtime()+Math.min(999*60000L,savedEnd-Session.now());}
   initSync();watchNetwork();handler.post(tick);
@@ -111,7 +115,8 @@ public final class DetoxService extends Service {
   getSystemService(NotificationManager.class).notify(1,notification(locked()?getString(R.string.notif_detox,Session.time(remaining())):shared.optString("kind").equals("pomodoro")?getString(R.string.notif_pomodoro,Session.time(p.remaining())):syncEnabled?getString(R.string.notif_sync_enabled):getString(R.string.notif_ready)));
  }catch(Exception e){status=e.getMessage();}handler.postDelayed(this,1000);}};
  boolean locked(){return lockUntil>SystemClock.elapsedRealtime();}long remaining(){return Math.max(0,lockUntil-SystemClock.elapsedRealtime());}
- boolean hasOnlinePeers(){if(!syncEnabled)return false;long now=SystemClock.elapsedRealtime();for(Long t:seen.values())if(t!=null&&now-t<10000L)return true;return false;}
+ String roleOf(String peerId){String r=roles.get(peerId);return r==null?"own":r;}
+ boolean hasOnlinePeers(){if(!syncEnabled)return false;long now=SystemClock.elapsedRealtime();for(var e:seen.entrySet())if("own".equals(roleOf(e.getKey()))&&e.getValue()!=null&&now-e.getValue()<10000L)return true;return false;}
  boolean noExitLock(){return locked()&&shared.optBoolean("no_exit",false);}
  private String localizePairingError(String msg){
   return switch(msg){
@@ -123,10 +128,39 @@ public final class DetoxService extends Service {
   };
  }
  void event(JSONObject e)throws Exception {String type=e.optString("type");if(type.equals("error")){status=localizePairingError(e.optString("message"));code="";return;}String peer=e.optString("device");if(!peer.isEmpty()){peers.put(peer,e.optString("name"));if(!e.isNull("form")&&e.has("form"))forms.put(peer,e.optString("form"));seen.put(peer,SystemClock.elapsedRealtime());}
-  if(type.equals("paired")){if(!e.isNull("group"))Vault.save(this,e.getJSONObject("group").toString());syncEnabled=true;code="";status=getString(R.string.paired_with,e.optString("name"));setSync(true);save();}
-  if(type.equals("remote")&&syncEnabled)mergeExits(e.optJSONArray("exits"));
-  if(type.equals("remote")&&syncEnabled){long t=e.optLong("time");String d=e.optString("author","0");if(t>version||(t==version&&new BigInteger(d).compareTo(new BigInteger(author))>0)){JSONObject s=e.getJSONObject("shared");version=t;author=d;local=false;if(locked())pending=s;else shared=s;send(s);save();}}
+  if(type.equals("paired")){if(!e.isNull("group"))Vault.save(this,e.getJSONObject("group").toString());if(!peer.isEmpty())roles.put(peer,e.optString("role","own"));syncEnabled=true;code="";status=getString(R.string.paired_with,e.optString("name"));setSync(true);save();}
+  if(type.equals("remote")&&syncEnabled){
+   JSONObject s=e.optJSONObject("shared");if(!peer.isEmpty()&&s!=null)peerShared.put(peer,s);
+   if("own".equals(roleOf(peer))){
+    mergeExits(e.optJSONArray("exits"));
+    long t=e.optLong("time");String d=e.optString("author","0");
+    if(s!=null&&(t>version||(t==version&&new BigInteger(d).compareTo(new BigInteger(author))>0))){version=t;author=d;local=false;if(locked())pending=s;else shared=s;send(s);save();}
+   }
+  }
+  if(type.equals("request")&&syncEnabled&&!locked()){
+   String from=e.optString("from","");String fromName=e.optString("from_name","");int mins=Math.max(1,Math.min(180,e.optInt("minutes",10)));boolean enforce=e.optBoolean("enforce",false);
+   String role=roleOf(from);
+   if(enforce){
+    if("parent".equals(role))publishLocal(obj("kind","detox","ends_at",Session.now()+mins*60000L));
+   }else if("partner".equals(role)||"friend".equals(role)||"parent".equals(role)||"own".equals(role)){
+    showSuggestion(fromName,mins);
+   }
+  }
  }
+ void showSuggestion(String fromName,int mins){
+  pendingSuggestionMinutes=mins;
+  PendingIntent accept=PendingIntent.getService(this,7,new Intent(this,DetoxService.class).setAction(ACCEPT_SUGGESTION),PendingIntent.FLAG_IMMUTABLE);
+  PendingIntent dismiss=PendingIntent.getService(this,8,new Intent(this,DetoxService.class).setAction(DISMISS_SUGGESTION),PendingIntent.FLAG_IMMUTABLE);
+  PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
+  getSystemService(NotificationManager.class).notify(5,new Notification.Builder(this,"daily").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+   .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC)
+   .setContentTitle(getString(R.string.notif_suggest_title,fromName,mins))
+   .setContentText(getString(R.string.notif_suggest_body,mins)).setContentIntent(open)
+   .setAutoCancel(true).addAction(new Notification.Action.Builder(null,getString(R.string.action_accept),accept).build())
+   .addAction(new Notification.Action.Builder(null,getString(R.string.action_later),dismiss).build()).build());
+ }
+ void acceptSuggestion(){int mins=pendingSuggestionMinutes;dismissSuggestion();if(mins>0&&!locked())publishLocal(obj("kind","detox","ends_at",Session.now()+mins*60000L));}
+ void dismissSuggestion(){pendingSuggestionMinutes=0;getSystemService(NotificationManager.class).cancel(5);}
  void send(JSONObject s){if(nativeReady)rpc(obj("op","publish","time",version,"device",author,"shared",s));}
  void sendState(){if(!local)send(pending==null?shared:pending);}
  void publish(JSONObject s){if(locked())return;shared=s;pending=null;version=Session.now();author=device;escaped="";local=false;save();sendState();}
@@ -134,7 +168,7 @@ public final class DetoxService extends Service {
  void publishLocal(JSONObject s){if(locked())return;shared=s;pending=null;escaped="";local=true;save();}
  /** A change to the current session (pause, stop): shared only if the session was */
  void update(JSONObject s){if(local)publishLocal(s);else publish(s);}
- void save(){getSharedPreferences("session",0).edit().putString("shared",shared.toString()).putString("pending",pending==null?null:pending.toString()).putLong("version",version).putString("author",author).putBoolean("sync",syncEnabled).putString("escaped",escaped).putLong("wallEnd",wallEnd).putString("lockKey",lockKey).putBoolean("local",local).putString("exits",exits.toString()).commit();}
+ void save(){JSONObject rm=new JSONObject();try{for(var e:roles.entrySet())rm.put(e.getKey(),e.getValue());}catch(Exception ignored){}getSharedPreferences("session",0).edit().putString("shared",shared.toString()).putString("pending",pending==null?null:pending.toString()).putLong("version",version).putString("author",author).putBoolean("sync",syncEnabled).putString("escaped",escaped).putLong("wallEnd",wallEnd).putString("lockKey",lockKey).putBoolean("local",local).putString("exits",exits.toString()).putString("roles",rm.toString()).commit();}
  int exitsLeft(){return Session.exitsLeft(exits,MorningLock.dayStart(java.time.LocalDateTime.now()));}
  /** Exits a paired device knows of: kept, so the daily limit counts them (merged as on Windows) */
  void mergeExits(JSONArray add){if(add==null||add.length()==0)return;JSONObject r=rpc(obj("op","merge_exits","known",exits,"new",add,"now",Session.now()));JSONArray merged=r.optJSONArray("exits");if(r.optBoolean("changed")&&merged!=null){exits=merged;save();}}
@@ -146,11 +180,13 @@ public final class DetoxService extends Service {
   escaped=lockKey;lockUntil=0;wallEnd=0;lockKey="";if(pending!=null){shared=pending;pending=null;}save();if(BlockService.instance!=null)BlockService.instance.refresh();return true;}
  void setSync(boolean enabled){if(locked())return;syncEnabled=enabled;rpc(obj("op","enable","enabled",enabled));if(multicast!=null){if(enabled&&!multicast.isHeld())multicast.acquire();if(!enabled&&multicast.isHeld())multicast.release();}save();}
  void join(String c){rpc(obj("op","join","code",c));status=getString(R.string.looking_for_device);}
- void invite(){try{if(Vault.load(this)==null){byte[] k=new byte[32];new SecureRandom().nextBytes(k);JSONArray bytes=new JSONArray();for(byte b:k)bytes.put(b&255);JSONObject g=obj("id",new BigInteger(64,new SecureRandom()).toString(),"key",bytes);Vault.save(this,g.toString());rpc(obj("op","group","group",g));}code=rpc(obj("op","invite")).optString("code");status=getString(R.string.code_valid_two_min);}catch(Exception e){status=e.getMessage();}}
- void unpair(){if(locked())return;setSync(false);rpc(obj("op","cancel"));rpc(obj("op","group","group",JSONObject.NULL));Vault.clear(this);peers.clear();forms.clear();code="";status=getString(R.string.unpaired);}
+ void invite(String role){try{if(Vault.load(this)==null){byte[] k=new byte[32];new SecureRandom().nextBytes(k);JSONArray bytes=new JSONArray();for(byte b:k)bytes.put(b&255);JSONObject g=obj("id",new BigInteger(64,new SecureRandom()).toString(),"key",bytes);Vault.save(this,g.toString());rpc(obj("op","group","group",g));}code=rpc(obj("op","invite","role",role==null?"own":role)).optString("code");status=getString(R.string.code_valid_two_min);}catch(Exception e){status=e.getMessage();}}
+ void sendRequest(String target,int minutes,boolean enforce){if(nativeReady)rpc(obj("op","request","target",target,"minutes",minutes,"enforce",enforce));}
+ void unpair(){if(locked())return;setSync(false);rpc(obj("op","cancel"));rpc(obj("op","group","group",JSONObject.NULL));Vault.clear(this);peers.clear();forms.clear();roles.clear();peerShared.clear();code="";status=getString(R.string.unpaired);save();}
  @Override public int onStartCommand(Intent i,int f,int id){String a=i==null?null:i.getAction();if(START_DAILY.equals(a)){if(offerUntil>0)startDaily();}else if(NOT_TODAY.equals(a))cancelOffer();
   else if(START_SET_TIME.equals(a)){if(setTime!=null)startSetTime(setTime);}else if(SKIP_SET_TIME.equals(a)){if(setTime!=null)handled(setTime);}
   else if(TAKE_BREAK.equals(a))takeBreak();else if(LATER_BREAK.equals(a))laterBreak();
+  else if(ACCEPT_SUGGESTION.equals(a))acceptSuggestion();else if(DISMISS_SUGGESTION.equals(a))dismissSuggestion();
   return START_STICKY;}
 
  // "Break after 90 minutes" (Schedule tab): offers a 10-minute local break after 90 min of continuous use

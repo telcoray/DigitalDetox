@@ -93,10 +93,18 @@ fn event_to_json(event: sync::Event) -> Value {
             "shared": shared,
             "exits": exits_to_json(&exits),
         }),
-        sync::Event::Paired { device, name, group } => json!({
+        sync::Event::Request { from, from_name, minutes, enforce } => json!({
+            "type": "request",
+            "from": from.to_string(),
+            "from_name": from_name,
+            "minutes": minutes,
+            "enforce": enforce,
+        }),
+        sync::Event::Paired { device, name, group, role } => json!({
             "type": "paired",
             "device": device.to_string(),
             "name": name,
+            "role": role,
             "group": group.map(|g| json!({ "id": g.id.to_string(), "key": g.key.to_vec() })),
         }),
         sync::Event::PairingFailed(reason) => json!({ "type": "error", "message": reason }),
@@ -165,9 +173,16 @@ fn handle(request: Value) -> Result<Value, String> {
             }
             engine.net.join(code.into());
         }
+        "request" => {
+            let target = number(&request["target"])?;
+            let minutes = request["minutes"].as_u64().ok_or("missing minutes")? as u32;
+            let enforce = request["enforce"].as_bool().unwrap_or(false);
+            engine.net.send_request(target, minutes, enforce);
+        }
         "invite" => {
             let code = sync::random_code();
-            engine.net.invite(code.clone());
+            let role: sync::Role = serde_json::from_value(request["role"].clone()).unwrap_or(sync::Role::Own);
+            engine.net.invite(code.clone(), role);
             return Ok(json!({ "code": code }));
         }
         "cancel" => engine.net.cancel_pairing(),

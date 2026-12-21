@@ -12,10 +12,11 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use slint::{ModelRc, SharedString, VecModel};
+use slint::{ModelRc, SharedString, Timer, VecModel};
 
+use crate::reminder::{Reminder, Tone};
 use crate::session::SessionKind;
-use crate::sync::{self, Config, Event, Exit, Group, Shared, Version};
+use crate::sync::{self, Config, Event, Exit, Group, Role, Shared, Version};
 use crate::{Action, App, SyncDevice, i18n, time_format};
 
 /// A device counts as online if it was heard from this recently (it announces every 3 s)
@@ -42,6 +43,12 @@ pub struct Sharing {
     apply_after_lock: Cell<bool>,
     // When each paired device was last heard from
     seen: RefCell<HashMap<u64, Instant>>,
+    // Last reported activity per peer, for status display (never shown for Friend)
+    peer_shared: RefCell<HashMap<u64, Shared>>,
+    // Active corner card for an incoming detox suggestion
+    suggestion_card: RefCell<Option<Reminder>>,
+    // Code currently shown while inviting, so changing the role chip keeps the same code
+    invite_code: RefCell<Option<String>>,
     pairing: Cell<Pairing>,
 }
 
@@ -53,8 +60,15 @@ impl Sharing {
             current: Cell::new((Version::default(), Shared::Idle)),
             apply_after_lock: Cell::new(false),
             seen: RefCell::default(),
+            peer_shared: RefCell::default(),
+            suggestion_card: RefCell::default(),
+            invite_code: RefCell::default(),
             pairing: Cell::new(Pairing::None),
         }
+    }
+
+    pub fn card_shown(&self) -> bool {
+        self.suggestion_card.borrow().is_some()
     }
 
     fn is_online(&self, device: u64) -> bool {
@@ -67,6 +81,10 @@ pub fn setup(app: &Rc<App>) {
     let window = &app.window;
     window.on_sync_toggled(|| crate::with_app(toggle));
     window.on_pair_clicked(|| crate::with_app(invite));
+    window.on_pairing_role_changed(|idx| crate::with_app(|app| update_invite_role(app, idx)));
+    window.on_peer_action_clicked(|id, mins, enforce| {
+        crate::with_app(|app| send_peer_action(app, &id, mins, enforce));
+    });
     window.on_enter_code_clicked(|| {
         crate::with_app(|app| {
             app.window.set_code_text(SharedString::new());
@@ -111,16 +129,18 @@ pub fn on_event(app: &Rc<App>, event: Event) {
     match event {
         Event::Remote { device, name, form, version, shared, exits } => {
             sharing.seen.borrow_mut().insert(device, Instant::now());
+            sharing.peer_shared.borrow_mut().insert(device, shared);
             let mut config = sharing.config.borrow_mut();
             if config.remember_peer(device, &name, form, |id| sharing.is_online(id)) {
                 config.save();
             }
             let enabled = config.enabled;
+            let role = config.peer_role(device);
             drop(config);
-            if enabled {
+            if enabled && role == Role::Own {
                 remember_exits(app, &exits);
             }
-            if enabled && version > sharing.current.get().0 {
+            if enabled && role == Role::Own && version > sharing.current.get().0 {
                 log!("[sync] following {name}: {shared:?}");
                 sharing.current.set((version, shared));
                 // Passed on as is, so a device that only hears this one catches up too
@@ -134,18 +154,72 @@ pub fn on_event(app: &Rc<App>, event: Event) {
                 }
             }
         }
-        Event::Paired { device, name, group } => {
-            log!("[sync] paired with {name}");
+        Event::Request { from, from_name, minutes, enforce } => {
+            let config = sharing.config.borrow();
+            let enabled = config.enabled;
+            let role = config.peer_role(from);
+            drop(config);
+            if !enabled || app.session.borrow().is_some() {
+                return;
+            }
+            if enforce {
+                // Only a paired `Parent` device may enforce a detox on this PC
+                if role != Role::Parent {
+                    log!("[sync] ignored enforce request from {from_name} (role {role:?})");
+                    return;
+                }
+                log!("[sync] enforced detox ({minutes} min) from {from_name}");
+                crate::stop_pomodoro(app);
+                crate::start_lock(app, Duration::from_secs(minutes as u64 * 60), SessionKind::Detox);
+            } else if matches!(role, Role::Partner | Role::Friend | Role::Parent | Role::Own) {
+                if crate::card_shown(app) {
+                    return;
+                }
+                log!("[sync] detox suggestion ({minutes} min) from {from_name}");
+                let message = if i18n::is_italian() {
+                    format!("Ti propone una pausa di {minutes} minuti.")
+                } else {
+                    format!("Suggests a {minutes}-minute break.")
+                };
+                let card = Reminder::ask(
+                    Tone::Detox,
+                    &from_name,
+                    &format!("{minutes} min"),
+                    &message,
+                    (
+                        i18n::pick("Accept", "Accetta"),
+                        move || {
+                            Timer::single_shot(Duration::ZERO, move || {
+                                crate::with_app(|app| accept_suggestion(app, minutes));
+                            });
+                        },
+                    ),
+                    (
+                        i18n::pick("Later", "Più tardi"),
+                        || {
+                            Timer::single_shot(Duration::ZERO, || crate::with_app(dismiss_suggestion));
+                        },
+                    ),
+                );
+                if let Ok(card) = card {
+                    *app.sharing.suggestion_card.borrow_mut() = Some(card);
+                }
+            }
+        }
+        Event::Paired { device, name, group, role } => {
+            log!("[sync] paired with {name} as {role:?}");
             let mut config = sharing.config.borrow_mut();
             if let Some(group) = &group {
                 // The device where the code was typed joins the other's group
                 config.set_group(Some(group));
             }
             config.remember_peer(device, &name, None, |id| sharing.is_online(id));
+            config.set_peer_role(device, role);
             config.enabled = true;
             config.save();
             drop(config);
             sharing.seen.borrow_mut().insert(device, Instant::now());
+            *sharing.invite_code.borrow_mut() = None;
             if let Some(net) = sharing.net.borrow().as_ref() {
                 if group.is_some() {
                     net.set_group(group);
@@ -244,6 +318,15 @@ pub fn toggle(app: &Rc<App>) {
     update_view(app);
 }
 
+fn role_from_index(idx: i32) -> Role {
+    match idx {
+        1 => Role::Partner,
+        2 => Role::Child,
+        3 => Role::Friend,
+        _ => Role::Own,
+    }
+}
+
 /// "Pair a device": shows a code to type on the other device
 fn invite(app: &Rc<App>) {
     let mut config = app.sharing.config.borrow_mut();
@@ -258,13 +341,56 @@ fn invite(app: &Rc<App>) {
         return;
     }
     let code = sync::random_code();
+    let role = role_from_index(app.window.get_pairing_role());
+    *app.sharing.invite_code.borrow_mut() = Some(code.clone());
     if let Some(net) = app.sharing.net.borrow().as_ref() {
         net.set_group(Some(group));
-        net.invite(code.clone());
+        net.invite(code.clone(), role);
     }
     // Shown as "482 913", easier to read and type
     app.window.set_pairing_code(format!("{} {}", &code[..3], &code[3..]).into());
     set_pairing(app, Pairing::ShowingCode, "");
+}
+
+fn update_invite_role(app: &Rc<App>, idx: i32) {
+    if app.sharing.pairing.get() != Pairing::ShowingCode {
+        return;
+    }
+    if let Some(code) = app.sharing.invite_code.borrow().clone()
+        && let Some(net) = app.sharing.net.borrow().as_ref()
+    {
+        net.invite(code, role_from_index(idx));
+    }
+}
+
+fn send_peer_action(app: &Rc<App>, target_id: &str, minutes: i32, enforce: bool) {
+    let Ok(target) = target_id.parse::<u64>() else { return };
+    if minutes <= 0 {
+        return;
+    }
+    if let Some(net) = app.sharing.net.borrow().as_ref() {
+        net.send_request(target, minutes as u32, enforce);
+        let msg = if enforce {
+            if i18n::is_italian() { format!("Detox inviato ({minutes} min)") } else { format!("Detox sent ({minutes} min)") }
+        } else if i18n::is_italian() {
+            format!("Proposta inviata ({minutes} min)")
+        } else {
+            format!("Suggestion sent ({minutes} min)")
+        };
+        app.window.set_pairing_status(msg.into());
+    }
+}
+
+fn accept_suggestion(app: &Rc<App>, minutes: u32) {
+    dismiss_suggestion(app);
+    if app.session.borrow().is_some() {
+        return;
+    }
+    crate::start_lock(app, Duration::from_secs(minutes as u64 * 60), SessionKind::Detox);
+}
+
+fn dismiss_suggestion(app: &Rc<App>) {
+    app.sharing.suggestion_card.borrow_mut().take();
 }
 
 /// The code from the other device has been typed
@@ -345,28 +471,65 @@ fn set_pairing(app: &App, pairing: Pairing, status: &str) {
     }
 }
 
+fn role_label(role: Role) -> &'static str {
+    match role {
+        Role::Own | Role::Other => "",
+        Role::Partner => "Partner",
+        Role::Child => i18n::pick("Child", "Figlio"),
+        Role::Parent => i18n::pick("Parent", "Genitore"),
+        Role::Friend => i18n::pick("Friend", "Amico"),
+    }
+}
+
+fn peer_status(shared: Option<Shared>) -> &'static str {
+    match shared {
+        Some(Shared::Detox { ends_at }) if ends_at > time_format::now_ms() => i18n::pick("in detox", "in detox"),
+        Some(Shared::Pomodoro { paused_at: Some(_), .. }) => i18n::pick("paused", "in pausa"),
+        Some(Shared::Pomodoro { .. }) => i18n::pick("in Pomodoro", "in Pomodoro"),
+        _ => "",
+    }
+}
+
 /// Refreshes the Sync tab and the tray menu
 pub fn update_view(app: &App) {
     let config = app.sharing.config.borrow();
+    let peer_shared = app.sharing.peer_shared.borrow();
+    let mut any_own_online = false;
     let devices: Vec<SyncDevice> = config
         .peers
         .iter()
-        .map(|peer| SyncDevice {
-            name: SharedString::from(peer.name.as_str()),
-            online: app.sharing.is_online(peer.id),
-            form: match peer.form {
-                Some(sync::Form::Desktop) => "desktop",
-                Some(sync::Form::Laptop) => "laptop",
-                Some(sync::Form::Tablet) => "tablet",
-                Some(sync::Form::Phone) => "phone",
-                Some(sync::Form::Other) | None => "",
+        .map(|peer| {
+            let online = app.sharing.is_online(peer.id);
+            if online && peer.role == Role::Own {
+                any_own_online = true;
             }
-            .into(),
+            let status = if online && !matches!(peer.role, Role::Friend | Role::Other) {
+                peer_status(peer_shared.get(&peer.id).copied())
+            } else {
+                ""
+            };
+            SyncDevice {
+                id: peer.id.to_string().into(),
+                name: SharedString::from(peer.name.as_str()),
+                online,
+                form: match peer.form {
+                    Some(sync::Form::Desktop) => "desktop",
+                    Some(sync::Form::Laptop) => "laptop",
+                    Some(sync::Form::Tablet) => "tablet",
+                    Some(sync::Form::Phone) => "phone",
+                    Some(sync::Form::Other) | None => "",
+                }
+                .into(),
+                role: role_label(peer.role).into(),
+                status: status.into(),
+                can_suggest: config.enabled && online && matches!(peer.role, Role::Partner | Role::Friend),
+                can_enforce: config.enabled && online && peer.role == Role::Child,
+            }
         })
         .collect();
     let has_group = config.group().is_some();
     let paired = has_group && !devices.is_empty();
-    let any_online = config.enabled && devices.iter().any(|d| d.online);
+    let any_online = config.enabled && any_own_online;
     let window = &app.window;
     window.set_sync_paired(paired);
     window.set_sync_has_group(has_group);

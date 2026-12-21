@@ -49,7 +49,8 @@ public final class MainActivity extends Activity {
     private TextView access, unlock, countdown, phase, rounds, peers, pairingCode, syncStatus;
     private Button pause, stop, startPomodoro, sync, changeTimes, fromButton, strictWindowButton;
     private TextView planSummary, dailyHint, strictExitsLeft;
-    private LinearLayout planEditor, blockingBanner, updateBanner, changelogBanner, localOnlyRow;
+    private LinearLayout planEditor, blockingBanner, updateBanner, changelogBanner, localOnlyRow, peersBox;
+    private String lastPeersKey = "";
     private android.widget.Switch localOnlySwitch;
     private TextView updateText;
     private Button updateButton;
@@ -740,8 +741,10 @@ public final class MainActivity extends Activity {
         LinearLayout page = page(getString(R.string.sync_title), getString(R.string.sync_subtitle));
         LinearLayout card = card(page);
         add(card, label(getString(R.string.paired_devices), 16, WHITE), 0);
-        peers = label(getString(R.string.no_paired_online), 17, MUTED);
-        add(card, peers, 12);
+        peers = label(getString(R.string.no_paired_online), 16, MUTED);
+        add(card, peers, 10);
+        peersBox = column();
+        add(card, peersBox, 6);
         sync = button(getString(R.string.enable_sync), PANEL, this::toggleSync);
         add(card, sync, 14);
         pairingCode = label("", 34, BLUE);
@@ -750,13 +753,45 @@ public final class MainActivity extends Activity {
         add(card, pairingCode, 12);
         syncStatus = label("", 14, MUTED);
         add(card, syncStatus, 8);
-        add(page, button(getString(R.string.pair_a_device), BLUE, () -> {
-            if (ready()) confirm(getString(R.string.confirm_pair_phone), getString(R.string.continue_action), () -> {
-                if (ready()) service().invite();
-            });
-        }), 14);
+        add(page, button(getString(R.string.pair_a_device), BLUE, this::chooseRoleAndPair), 14);
         add(page, button(getString(R.string.enter_a_code), PANEL, this::enterCode), 8);
         return page;
+    }
+
+    private void chooseRoleAndPair() {
+        if (!ready()) return;
+        String[] labels = {
+            getString(R.string.role_own),
+            getString(R.string.role_partner),
+            getString(R.string.role_child),
+            getString(R.string.role_friend),
+        };
+        String[] keys = {"own", "partner", "child", "friend"};
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.choose_role_title)
+            .setItems(labels, (d, which) -> {
+                if (ready()) service().invite(keys[which]);
+            })
+            .setNegativeButton(R.string.cancel, null)
+            .show();
+    }
+
+    private void choosePeerDuration(String peerId, String peerName, boolean enforce) {
+        int[] choices = enforce ? new int[]{5, 15, 30, 60} : new int[]{5, 10, 15, 30};
+        String[] items = new String[choices.length];
+        for (int i = 0; i < choices.length; i++) items[i] = getString(R.string.minutes_short, choices[i]);
+        new AlertDialog.Builder(this)
+            .setTitle(getString(enforce ? R.string.enforce_detox_title : R.string.suggest_break_title, peerName))
+            .setItems(items, (d, which) -> {
+                DetoxService s = service();
+                if (s != null) {
+                    int mins = choices[which];
+                    s.sendRequest(peerId, mins, enforce);
+                    toast(getString(enforce ? R.string.detox_sent : R.string.suggestion_sent, mins));
+                }
+            })
+            .setNegativeButton(R.string.cancel, null)
+            .show();
     }
 
     private void enterCode() {
@@ -1067,33 +1102,98 @@ public final class MainActivity extends Activity {
         pairingCode.setVisibility(s.code.isEmpty() ? View.GONE : View.VISIBLE);
         syncStatus.setText(s.status);
         syncStatus.setVisibility(s.status.isEmpty() ? View.GONE : View.VISIBLE);
-        android.text.SpannableStringBuilder list = new android.text.SpannableStringBuilder();
         long now = SystemClock.elapsedRealtime();
+        StringBuilder key = new StringBuilder();
+        key.append(s.syncEnabled);
         for (var entry : s.peers.entrySet()) {
-            if (list.length() > 0) list.append("\n");
-            Long seen = s.seen.get(entry.getKey());
+            String pid = entry.getKey();
+            Long seen = s.seen.get(pid);
             boolean online = seen != null && now - seen < 10000;
-            int start = list.length();
-            list.append("●");
-            list.setSpan(new android.text.style.ForegroundColorSpan(online ? GREEN : MUTED),
-                start, list.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            list.append("  ");
-            // What kind of device it is, if it said (older versions don't)
-            String form = s.forms.get(entry.getKey());
-            int icon = "desktop".equals(form) ? R.drawable.device_desktop : "laptop".equals(form) ? R.drawable.device_laptop
-                : "tablet".equals(form) ? R.drawable.device_tablet : "phone".equals(form) ? R.drawable.device_phone : 0;
-            if (icon != 0) {
-                android.graphics.drawable.Drawable drawable = getDrawable(icon);
-                drawable.setBounds(0, 0, dp(19), dp(19));
-                int at = list.length();
-                list.append("￼");
-                list.setSpan(new android.text.style.ImageSpan(drawable, android.text.style.DynamicDrawableSpan.ALIGN_CENTER),
-                    at, list.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                list.append("  ");
-            }
-            list.append(entry.getValue()).append(getString(online ? R.string.device_online : R.string.device_offline));
+            String role = s.roleOf(pid);
+            String st = online && !"friend".equals(role) && !"other".equals(role) ? peerStatusText(s.peerShared.get(pid)) : "";
+            key.append('|').append(pid).append(':').append(entry.getValue()).append(':').append(online)
+                .append(':').append(s.forms.get(pid)).append(':').append(role).append(':').append(st);
         }
-        peers.setText(list.length() == 0 ? getString(R.string.no_devices_discovered) : list);
+        String nextKey = key.toString();
+        if (!nextKey.equals(lastPeersKey)) {
+            lastPeersKey = nextKey;
+            peers.setVisibility(s.peers.isEmpty() ? View.VISIBLE : View.GONE);
+            peers.setText(R.string.no_devices_discovered);
+            peersBox.removeAllViews();
+            for (var entry : s.peers.entrySet()) {
+                String pid = entry.getKey();
+                String pname = entry.getValue();
+                Long seen = s.seen.get(pid);
+                boolean online = seen != null && now - seen < 10000;
+                String role = s.roleOf(pid);
+                String form = s.forms.get(pid);
+                String st = online && !"friend".equals(role) && !"other".equals(role) ? peerStatusText(s.peerShared.get(pid)) : "";
+                LinearLayout item = row();
+                item.setGravity(Gravity.CENTER_VERTICAL);
+                item.setPadding(0, dp(6), 0, dp(6));
+
+                android.text.SpannableStringBuilder titleText = new android.text.SpannableStringBuilder();
+                titleText.append("●");
+                titleText.setSpan(new android.text.style.ForegroundColorSpan(online ? GREEN : MUTED),
+                    0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                titleText.append("  ");
+                int icon = "desktop".equals(form) ? R.drawable.device_desktop : "laptop".equals(form) ? R.drawable.device_laptop
+                    : "tablet".equals(form) ? R.drawable.device_tablet : "phone".equals(form) ? R.drawable.device_phone : 0;
+                if (icon != 0) {
+                    android.graphics.drawable.Drawable drawable = getDrawable(icon);
+                    if (drawable != null) {
+                        drawable.setBounds(0, 0, dp(19), dp(19));
+                        int at = titleText.length();
+                        titleText.append("\uFFFC");
+                        titleText.setSpan(new android.text.style.ImageSpan(drawable, android.text.style.DynamicDrawableSpan.ALIGN_CENTER),
+                            at, titleText.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        titleText.append("  ");
+                    }
+                }
+                titleText.append(pname);
+                String roleBadge = roleBadgeText(role);
+                if (!roleBadge.isEmpty()) {
+                    titleText.append(" · ").append(roleBadge);
+                }
+                LinearLayout infoCol = column();
+                TextView titleView = label("", 16, WHITE);
+                titleView.setText(titleText);
+                infoCol.addView(titleView);
+                String sub = !online ? getString(R.string.status_offline)
+                    : !st.isEmpty() ? getString(R.string.status_online_with, st)
+                    : getString(R.string.status_online);
+                infoCol.addView(label(sub, 13, MUTED));
+                item.addView(infoCol, new LinearLayout.LayoutParams(0, -2, 1));
+
+                boolean canSuggest = s.syncEnabled && online && ("partner".equals(role) || "friend".equals(role));
+                boolean canEnforce = s.syncEnabled && online && "child".equals(role);
+                if (canSuggest || canEnforce) {
+                    Button act = button(getString(canEnforce ? R.string.action_detox : R.string.action_suggest),
+                        0xff253951, () -> choosePeerDuration(pid, pname, canEnforce));
+                    act.setBackground(ripple(0xff253951, 10, BLUE));
+                    item.addView(act, new LinearLayout.LayoutParams(-2, dp(38)));
+                }
+                peersBox.addView(item);
+            }
+        }
+    }
+
+    private String roleBadgeText(String role) {
+        return switch (role) {
+            case "partner" -> getString(R.string.role_partner_short);
+            case "child" -> getString(R.string.role_child_short);
+            case "parent" -> getString(R.string.role_parent_short);
+            case "friend" -> getString(R.string.role_friend_short);
+            default -> "";
+        };
+    }
+
+    private String peerStatusText(JSONObject sh) {
+        if (sh == null) return "";
+        String kind = sh.optString("kind", "");
+        if ("detox".equals(kind) && sh.optLong("ends_at", 0) > Session.now()) return getString(R.string.peer_in_detox);
+        if ("pomodoro".equals(kind)) return getString(sh.has("paused_at") ? R.string.peer_paused : R.string.peer_in_pomodoro);
+        return "";
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {

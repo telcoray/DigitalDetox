@@ -302,10 +302,17 @@ export struct ScheduledDetox {
 
 // A paired device in the Sync tab
 export struct SyncDevice {
+    id: string,
     name: string,
     online: bool,
     // "desktop", "laptop", "tablet", "phone", or "" if the device hasn't said (older version)
     form: string,
+    // "" for Own devices, else localized role badge ("Partner", "Figlio", "Genitore", "Amico")
+    role: string,
+    // Visible Digital Detox state (e.g. "in Pomodoro", "in detox"); always "" for Friend
+    status: string,
+    can-suggest: bool,
+    can-enforce: bool,
 }
 
 export component MainWindow inherits Window {
@@ -394,11 +401,17 @@ export component MainWindow inherits Window {
     callback break-reminder-toggled();
     callback sync-toggled();
     callback pair-clicked();
+    callback pairing-role-changed(int);
+    callback peer-action-clicked(string, int, bool);
     callback enter-code-clicked();
     callback join-code(string);
     callback cancel-pairing();
     callback unpair-clicked();
     callback update-clicked();
+    in-out property <int> pairing-role: 0;
+    in-out property <string> action-target-id;
+    in-out property <string> action-target-name;
+    in-out property <bool> action-target-enforce;
     in-out property <string> changelog-version;
     in-out property <string> changelog-notes;
     callback dismiss-changelog();
@@ -1121,7 +1134,7 @@ export component MainWindow inherits Window {
                 }
 
                 // The paired devices, with a dot when they're on the network now
-                if root.pairing-mode == 0: VerticalLayout {
+                if root.pairing-mode == 0 && root.action-target-id == "": VerticalLayout {
                     vertical-stretch: 1;
                     alignment: center;
                     spacing: 12px;
@@ -1162,19 +1175,125 @@ export component MainWindow inherits Window {
                             }
                         }
 
-                        Label {
-                            text: device.name;
-                            font-size: 18px;
-                            color: Theme.title;
-                            vertical-alignment: center;
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            spacing: 1px;
+
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 6px;
+
+                                Label {
+                                    text: device.name;
+                                    font-size: 16px;
+                                    color: Theme.title;
+                                    horizontal-alignment: left;
+                                    vertical-alignment: center;
+                                }
+
+                                if device.role != "": Rectangle {
+                                    height: 18px;
+                                    border-radius: 4px;
+                                    border-width: 1px;
+                                    border-color: Theme.accent;
+                                    background: Theme.accent-soft;
+
+                                    HorizontalLayout {
+                                        padding-left: 6px;
+                                        padding-right: 6px;
+
+                                        Label {
+                                            y: -1px;
+                                            text: device.role;
+                                            font-size: 11px;
+                                            font-weight: 600;
+                                            color: Theme.title;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+
+                            Label {
+                                text: !device.online ? "offline"
+                                    : device.status != "" ? "online · \{device.status}"
+                                    : "online";
+                                font-size: 13px;
+                                color: Theme.faint;
+                                horizontal-alignment: left;
+                            }
                         }
 
-                        Label {
-                            text: device.online ? "online" : "offline";
-                            font-size: 14px;
-                            color: Theme.faint;
-                            vertical-alignment: center;
+                        if device.can-suggest || device.can-enforce: VerticalLayout {
+                            alignment: center;
+
+                            Rectangle {
+                                height: 28px;
+                                border-radius: 7px;
+                                border-width: 1px;
+                                border-color: Theme.accent;
+                                background: peer-act-touch.pressed ? #3498DB77 : peer-act-touch.has-hover ? #3498DB55 : Theme.accent-soft;
+
+                                HorizontalLayout {
+                                    padding-left: 10px;
+                                    padding-right: 10px;
+
+                                    Label {
+                                        y: -1px;
+                                        text: device.can-enforce ? "Detox" : (L.it ? "Proponi" : "Suggest");
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        color: Theme.text;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                peer-act-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.action-target-id = device.id;
+                                        root.action-target-name = device.name;
+                                        root.action-target-enforce = device.can-enforce;
+                                    }
+                                }
+                            }
                         }
+                    }
+                }
+
+                // Inline duration picker for suggesting or enforcing a detox on a peer
+                if root.pairing-mode == 0 && root.action-target-id != "": VerticalLayout {
+                    vertical-stretch: 1;
+                    alignment: center;
+                    spacing: 12px;
+
+                    Label {
+                        text: root.action-target-enforce
+                            ? (L.it ? "Avvia detox su \{root.action-target-name}" : "Start detox on \{root.action-target-name}")
+                            : (L.it ? "Proponi pausa a \{root.action-target-name}" : "Suggest a break to \{root.action-target-name}");
+                        font-size: 16px;
+                        font-weight: 600;
+                        color: Theme.title;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        for mins in (root.action-target-enforce ? [5, 15, 30, 60] : [5, 10, 15, 30]): PresetChip {
+                            label: "\{mins} min";
+                            selected: false;
+                            clicked => {
+                                root.peer-action-clicked(root.action-target-id, mins, root.action-target-enforce);
+                                root.action-target-id = "";
+                            }
+                        }
+                    }
+
+                    SecondaryButton {
+                        text: L.it ? "Annulla" : "Cancel";
+                        clicked => { root.action-target-id = ""; }
                     }
                 }
 
@@ -1182,19 +1301,35 @@ export component MainWindow inherits Window {
                 if root.pairing-mode == 1: VerticalLayout {
                     vertical-stretch: 1;
                     alignment: center;
-                    spacing: 6px;
+                    spacing: 8px;
 
                     Label {
                         text: root.pairing-code;
-                        font-size: 64px;
+                        font-size: 56px;
                         font-weight: 100;
                         color: Theme.text;
                     }
 
                     Label {
                         text: L.it ? "Inserisci questo codice sull'altro dispositivo" : "Enter this code on the other device";
-                        font-size: 15px;
+                        font-size: 14px;
                         color: Theme.muted;
+                    }
+
+                    HorizontalLayout {
+                        padding-top: 6px;
+                        spacing: 6px;
+
+                        for role-name[idx] in (L.it ? ["Mio", "Partner", "Figlio", "Amico"] : ["Mine", "Partner", "Child", "Friend"]): PresetChip {
+                            height: 32px;
+                            font-size: 13px;
+                            label: role-name;
+                            selected: root.pairing-role == idx;
+                            clicked => {
+                                root.pairing-role = idx;
+                                root.pairing-role-changed(idx);
+                            }
+                        }
                     }
                 }
 

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use windows::Win32::Foundation::{HLOCAL, LocalFree};
 use windows::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CryptProtectData, CryptUnprotectData};
 
-use super::protocol::{self, Form, Group};
+use super::protocol::{self, Form, Group, Role};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Peer {
@@ -14,6 +14,9 @@ pub struct Peer {
     /// Not known until it's heard from with a version that sends it
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub form: Option<Form>,
+    /// Relationship with this peer (defaults to `Own` for existing paired devices)
+    #[serde(default)]
+    pub role: Role,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -86,11 +89,25 @@ impl Config {
                 }
             }
             None => {
-                self.peers.push(Peer { id, name: name.to_owned(), form });
+                self.peers.push(Peer { id, name: name.to_owned(), form, role: Role::Own });
                 changed = true;
             }
         }
         changed
+    }
+
+    pub fn set_peer_role(&mut self, id: u64, role: Role) -> bool {
+        if let Some(peer) = self.peers.iter_mut().find(|p| p.id == id)
+            && peer.role != role
+        {
+            peer.role = role;
+            return true;
+        }
+        false
+    }
+
+    pub fn peer_role(&self, id: u64) -> Role {
+        self.peers.iter().find(|p| p.id == id).map_or(Role::Own, |p| p.role)
     }
 }
 

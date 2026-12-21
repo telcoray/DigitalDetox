@@ -2,12 +2,24 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-21_
 
 ## Current state
 
 - Latest release: **v2.14.1** (2026-12-19), published on GitHub with installer, zip and signed
   APK, and submitted to winget (PR microsoft/winget-pkgs#511628).
+- Personal Mode sync roles & suggest/enforce detox over LAN (Phase 1, Windows & Android,
+  `src/sync/protocol.rs`, `src/sync/mod.rs`, `src/sync/config.rs`, `src/sharing.rs`,
+  `ui/main_window.slint`, `android/native/src/lib.rs`, `DetoxService.java`, `MainActivity.java`):
+  - Pairing supports 4 roles (`own`, `partner`, `child` ↔ `parent`, `friend`), backwards-compatible
+    with older versions (`role` optional in `PairReply`, defaults to `own`).
+  - Only `own` peers auto-sync Detox/Pomodoro and share emergency exits.
+  - `partner` and `child`/`parent` show live Digital Detox status (`in Pomodoro`, `paused`, `in detox`);
+    `friend` keeps status private (`online`/`offline` only).
+  - Signed `Message::Request` lets `partner`/`friend` suggest a break (blue Accept/Later card on
+    Windows, notification on Android) and lets a `parent` enforce a local detox on a `child` device.
+  - Covered by protocol unit tests on both Windows and `android/native`; not yet tested on real
+    devices.
 - Post-update "What's new" changelog with `✓` dismiss (Windows & Android, `src/updater.rs`,
   `src/settings.rs`, `src/main.rs`, `ui/main_window.slint`, `Updater.java`, `MainActivity.java`):
   when clicking Update, saves the GitHub release notes (formatted as clean plain bullets) locally;

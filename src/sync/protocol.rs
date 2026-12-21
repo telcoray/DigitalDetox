@@ -77,6 +77,37 @@ impl Plan {
     }
 }
 
+/// Relationship with a paired device: determines sync permissions and status visibility.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    /// Another device of your own: full two-way sync of Detox, Pomodoro and emergency exits.
+    #[default]
+    Own,
+    /// Sees break/focus status; can suggest a detox (Accept / Later).
+    Partner,
+    /// Sees break/focus status; you can enforce a detox on this device.
+    Child,
+    /// Stored on the child's device for the inviter who picked `Child`: can enforce a detox here.
+    Parent,
+    /// Status stays private; can suggest a detox (Accept / Later).
+    Friend,
+    /// Unknown role from a future version: treated safely with no automatic sync or enforce.
+    #[serde(other)]
+    Other,
+}
+
+impl Role {
+    /// The role the joining device stores for the inviter when the inviter chose `self`.
+    pub fn inverse(self) -> Self {
+        match self {
+            Self::Child => Self::Parent,
+            Self::Parent => Self::Child,
+            other => other,
+        }
+    }
+}
+
 /// What kind of device it is, for its icon in the list of paired devices
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -178,10 +209,32 @@ pub enum Message {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         exits: Vec<Exit>,
     },
+    /// A targeted detox suggestion (`enforce = false`) or enforcement (`enforce = true`) sent
+    /// to one specific paired device, signed with the group key.
+    Request {
+        group: u64,
+        id: u64,
+        from: u64,
+        from_name: String,
+        target: u64,
+        minutes: u32,
+        #[serde(default)]
+        enforce: bool,
+    },
     /// Pairing, step 1 (the device where the code was typed): its half of the key exchange
     PairHello { pairing: u64, device: u64, name: String, spake: Vec<u8> },
     /// Step 2 (the device showing the code): its half, and the group encrypted with the new key
-    PairReply { pairing: u64, device: u64, name: String, spake: Vec<u8>, group: Vec<u8>, proof: Vec<u8> },
+    PairReply {
+        pairing: u64,
+        device: u64,
+        name: String,
+        spake: Vec<u8>,
+        group: Vec<u8>,
+        proof: Vec<u8>,
+        /// Role the inviter chose for the joining device. Older versions leave it out (`Own`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        role: Option<Role>,
+    },
     /// Step 3: proof that the code was right, so the inviter can add the device to its list
     PairDone { pairing: u64, proof: Vec<u8> },
 }
@@ -211,11 +264,11 @@ pub fn decode(packet: &[u8], key: Option<&[u8; 32]>) -> Option<Message> {
             check.update(signed);
             check.verify_slice(tag).ok()?;
             let message: Message = serde_json::from_slice(&signed[1..]).ok()?;
-            matches!(message, Message::State { .. }).then_some(message)
+            matches!(message, Message::State { .. } | Message::Request { .. }).then_some(message)
         }
         b'P' => {
             let message: Message = serde_json::from_slice(&packet[1..]).ok()?;
-            (!matches!(message, Message::State { .. })).then_some(message)
+            (!matches!(message, Message::State { .. } | Message::Request { .. })).then_some(message)
         }
         _ => None,
     }
@@ -365,6 +418,7 @@ mod tests {
             spake: answer.spake,
             group: answer.group,
             proof: answer.proof,
+            role: None,
         };
         let (received, done) = joiner_finish(joiner, &reply)?;
         assert!(proofs_match(&done, &answer.expected_done));
@@ -427,5 +481,35 @@ mod tests {
     fn versions_order_by_time_then_device() {
         assert!(Version { time: 2, device: 1 } > Version { time: 1, device: 9 });
         assert!(Version { time: 2, device: 2 } > Version { time: 2, device: 1 });
+    }
+
+    #[test]
+    fn roles_invert_and_tolerate_unknown() {
+        assert_eq!(Role::Own.inverse(), Role::Own);
+        assert_eq!(Role::Partner.inverse(), Role::Partner);
+        assert_eq!(Role::Child.inverse(), Role::Parent);
+        assert_eq!(Role::Parent.inverse(), Role::Child);
+        assert_eq!(Role::Friend.inverse(), Role::Friend);
+        let future: Role = serde_json::from_str(r#""manager""#).unwrap();
+        assert_eq!(future, Role::Other);
+    }
+
+    #[test]
+    fn signed_requests_round_trip_and_require_key() {
+        let group = Group::random();
+        let req = Message::Request {
+            group: group.id,
+            id: 42,
+            from: 1,
+            from_name: "Desktop".into(),
+            target: 2,
+            minutes: 15,
+            enforce: false,
+        };
+        let packet = encode_signed(&req, &group.key);
+        assert_eq!(decode(&packet, Some(&group.key)), Some(req));
+        let wrong = Group::random();
+        assert_eq!(decode(&packet, Some(&wrong.key)), None);
+        assert_eq!(decode(&packet, None), None);
     }
 }

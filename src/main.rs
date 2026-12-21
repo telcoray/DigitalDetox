@@ -372,6 +372,7 @@ fn card_shown(app: &App) -> bool {
     app.offer.borrow().is_some()
         || app.break_reminder.card_shown()
         || app.schedule.card_shown()
+        || app.sharing.card_shown()
         || app.pomodoro.borrow().as_ref().is_some_and(|run| run.reminder.is_some())
 }
 
