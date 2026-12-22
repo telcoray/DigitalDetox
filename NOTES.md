@@ -302,7 +302,8 @@ _Last updated: 2026-12-22_
 
 ## Open / ideas
 
-- Next: release 2.15.2, when the user says so (everything new in it was tried, except the
+- Next: publish 2.15.2, when the user says so: the draft on GitHub is ready, with its files and
+  notes (2026-12-22). Then update the "not released yet" marks here (everything new in it was tried, except the
   90-minute break being on in a new installation on a real device). Then the rest marked
   "not yet tested".
 - Code signing with SignPath: looked into, set aside for now. Until then SmartScreen warns on
