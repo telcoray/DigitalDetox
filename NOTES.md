@@ -2,7 +2,7 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 ## Current state
 
@@ -85,7 +85,10 @@ _Last updated: 2026-12-21_
   full-screen window to the front). Now a session that starts while Windows is locked only counts
   the time, and its lock screen opens on unlock (`session::present`). Never call `focus_window` or
   `SendInput` while locked. Tested by the user on the PC (2026-12-21): monitors stay off when a
-  break starts, both covered on unlock. Not tested: a break that ends while still locked, standby.
+  break starts, both covered on unlock; a break that ends while still locked keeps them off and
+  shows no lock screen on unlock (2026-12-22). On the laptop (sleep after 3 min, locked, detox from
+  the PC) the screen went off and the lock screen came back with the time left on waking it; whether
+  it really slept, rather than only turning the screen off, wasn't checked.
 - In-app GitHub Releases updater on Windows and Android (`src/updater.rs`, `Updater.java`):
   - Windows: checks `/releases/latest` via WinHTTP (10 s after startup, then every 12 h); shows an
     update banner in `MainWindow` and an item in the tray menu. Clicking Update downloads the Inno
@@ -117,9 +120,11 @@ _Last updated: 2026-12-21_
   `testDebugUnitTest` and `lintDebug`, plus `cargo test` and `cargo clippy -D warnings` on
   `android/native`.
 - Corner reminder card (`ui/reminder.slint`, `src/reminder.rs`): added a tomato-red duration badge
-  (e.g. `15 min`, `5 min`) next to the heading, and fixed a Win32 bug where `WS_EX_APPWINDOW` was
-  left set alongside `WS_EX_TOOLWINDOW`, causing the reminder card to show a dead taskbar button.
-  Not yet tested on real hardware.
+  (e.g. `15 min`, `5 min`) next to the heading (confirmed by the user, 2026-12-22). **After 2.15.1,
+  not released yet:** the card no longer has a taskbar button nor takes the focus. Slint creates the
+  native window only on the next turn of the event loop, so `with_winit_window` right after `show`
+  silently does nothing; the card now waits for it (`reminder::set_up_when_created`). Checked with
+  `--preview-card` (window styles and focus); not yet confirmed by the user in a real Pomodoro.
 - Android blocking-off warning banner (`MainActivity.java`): shown right below the tab bar on all
   four tabs whenever the Accessibility service isn't running, with a quick "Set up blocking" button.
   Not yet tested on real devices.

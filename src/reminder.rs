@@ -4,8 +4,8 @@
 
 use std::time::Duration;
 
-use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::platform::windows::WindowExtWindows;
+use slint::winit_030::{WinitWindowAccessor, winit};
 use slint::{ComponentHandle, Timer};
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::HiDpi::{GetDpiForSystem, GetDpiForWindow};
@@ -24,6 +24,9 @@ const SIZE: (f32, f32) = (340.0, 88.0);
 const HEIGHT_WITH_BUTTONS: f32 = 132.0;
 /// Distance from the edges of the screen (and from the taskbar), in logical pixels
 const MARGIN: f32 = 12.0;
+/// How often, and how many times, to check whether the native window exists yet (2 s in all)
+const CREATION_RETRY: Duration = Duration::from_millis(10);
+const CREATION_TRIES: u32 = 200;
 
 /// Visual accent of the card: Pomodoro red or Detox/Schedule blue
 #[derive(Clone, Copy)]
@@ -97,44 +100,61 @@ impl Reminder {
             window.window().set_position(slint::PhysicalPosition::new(x, y));
         }
         window.show()?;
-        window.window().with_winit_window(|w| {
-            w.set_skip_taskbar(true);
-            let Some(hwnd) = hwnd_of(w) else { return };
-            unsafe {
-                // No taskbar button (WS_EX_APPWINDOW would override WS_EX_TOOLWINDOW if left set),
-                // and clicking it doesn't make it the active window.
-                let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-                let style = (style & !(WS_EX_APPWINDOW.0 as isize)) | (WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0) as isize;
-                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style);
-                let _ = SetWindowPos(
-                    hwnd,
-                    None,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
-                );
-                // Shown again so the new styles apply, this time without activating it
-                let _ = ShowWindow(hwnd, SW_HIDE);
-                let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-                // If showing it took the focus anyway, give it back
-                if GetForegroundWindow() == hwnd && !previous.is_invalid() {
-                    let _ = SetForegroundWindow(previous);
-                }
-            }
-            move_to_corner(hwnd);
-        });
-        // The window may still be resized for the monitor's scale right after it appears:
-        // place it again once that has happened
-        let weak = window.as_weak();
-        Timer::single_shot(Duration::from_millis(200), move || {
-            if let Some(window) = weak.upgrade() {
-                window.window().with_winit_window(|w| hwnd_of(w).map(move_to_corner));
-            }
-        });
+        set_up_when_created(window.as_weak(), previous, CREATION_TRIES);
         Ok(Self(window))
     }
+}
+
+/// Slint only creates the native window on the next turn of the event loop, so right after
+/// `show` there is nothing to set up yet: try again shortly until it exists.
+fn set_up_when_created(weak: slint::Weak<ReminderWindow>, previous: HWND, tries: u32) {
+    // Gone if the card was closed in the meantime
+    let Some(window) = weak.upgrade() else { return };
+    if window.window().with_winit_window(|w| set_up(w, previous)).is_none() {
+        if tries == 0 {
+            log!("[pomodoro] the card's window was never created");
+            return;
+        }
+        Timer::single_shot(CREATION_RETRY, move || set_up_when_created(weak, previous, tries - 1));
+        return;
+    }
+    // The window may still be resized for the monitor's scale right after it appears:
+    // place it again once that has happened
+    Timer::single_shot(Duration::from_millis(200), move || {
+        if let Some(window) = weak.upgrade() {
+            window.window().with_winit_window(|w| hwnd_of(w).map(move_to_corner));
+        }
+    });
+}
+
+/// Takes the card off the taskbar, stops it from taking the focus and puts it in the corner
+fn set_up(w: &winit::window::Window, previous: HWND) {
+    w.set_skip_taskbar(true);
+    let Some(hwnd) = hwnd_of(w) else { return };
+    unsafe {
+        // No taskbar button (WS_EX_APPWINDOW would override WS_EX_TOOLWINDOW if left set),
+        // and clicking it doesn't make it the active window.
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let style = (style & !(WS_EX_APPWINDOW.0 as isize)) | (WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0) as isize;
+        // Hidden while the styles change: the taskbar only looks at them when a window is shown
+        let _ = ShowWindow(hwnd, SW_HIDE);
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style);
+        let _ = SetWindowPos(
+            hwnd,
+            None,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+        );
+        let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        // If showing it took the focus anyway, give it back
+        if GetForegroundWindow() == hwnd && !previous.is_invalid() {
+            let _ = SetForegroundWindow(previous);
+        }
+    }
+    move_to_corner(hwnd);
 }
 
 impl Drop for Reminder {
