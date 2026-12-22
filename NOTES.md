@@ -116,7 +116,7 @@ _Last updated: 2026-12-22_
 - Android Wi-Fi network change detection (`DetoxService.watchNetwork`, native `"addresses"` op,
   `Sync::refresh_network`): updates broadcast addresses and re-announces immediately when Wi-Fi
   connects, disconnects or changes IP. User tested (2026-12-22): with Wi-Fi off the phone shows
-  offline after about 10 s, as intended; coming back online not confirmed yet.
+  offline after about 10 s, as intended, and comes back online by itself.
 - Android countdown notifications (`daily` channel): explicit vibration, `CATEGORY_REMINDER` and
   `VISIBILITY_PUBLIC` (keeping `session` silent); Settings → Notifications now opens Android's
   notification channel settings once `POST_NOTIFICATIONS` is granted (helpful on Honor to enable
@@ -128,9 +128,8 @@ _Last updated: 2026-12-22_
   (e.g. `15 min`, `5 min`) next to the heading (confirmed by the user, 2026-12-22). **After 2.15.1,
   not released yet:** the card no longer has a taskbar button nor takes the focus. Slint creates the
   native window only on the next turn of the event loop, so `with_winit_window` right after `show`
-  silently does nothing; the card now waits for it (`reminder::set_up_when_created`). The user
-  confirmed there's no taskbar button any more (2026-12-22); the focus was only checked by the
-  agent, with `--preview-card`.
+  silently does nothing; the card now waits for it (`reminder::set_up_when_created`). Tested by the
+  user (2026-12-22): no taskbar button, and typing goes on undisturbed when the card appears.
 - Android blocking-off warning banner (`MainActivity.java`): shown right below the tab bar on all
   four tabs whenever the Accessibility service isn't running, with a quick "Set up blocking" button.
   Tested by the user on the phone (2026-12-22).
