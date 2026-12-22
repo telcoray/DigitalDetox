@@ -6,8 +6,9 @@ _Last updated: 2026-12-22_
 
 ## Current state
 
-- Latest release: **v2.15.1** (2026-12-21), published on GitHub with installer, zip and signed
-  APK (separate keys for other people's devices, nicknames, tidier Sync list). Winget is still on
+- Latest release: **v2.15.2** (2026-12-22), published on GitHub with installer, zip and signed
+  APK (Pomodoro pauses with the Windows lock, quieter corner card and Android notification, break
+  after 90 minutes on by default in new installs). Winget is still on
   2.14.1 (PR microsoft/winget-pkgs#511628).
 - Personal Mode sync roles & suggest/enforce detox over LAN (Phase 1, Windows & Android,
   `src/sync/protocol.rs`, `src/sync/mod.rs`, `src/sync/config.rs`, `src/sharing.rs`,
@@ -52,8 +53,8 @@ _Last updated: 2026-12-22_
   is unlocked again, it resumes automatically (manual pauses stay paused). Brief UAC prompts (<5 s)
   don't trigger it, and a second locked PC following a remote Pomodoro won't pause it. Covered by 4
   unit tests. It never worked up to 2.15.1: `power::desktop_unlocked` only tried to open the input
-  desktop, which still succeeds with Windows 11's lock screen up. **After 2.15.1, not released
-  yet:** it also asks Windows for the session's state (`power::session_locked`). Tested by the
+  desktop, which still succeeds with Windows 11's lock screen up. **Since 2.15.2:**
+  it also asks Windows for the session's state (`power::session_locked`). Tested by the
   user on the PC (2026-12-21): pauses about 5 s after Win+L, resumes on unlock.
 - Android Wi-Fi drop for remote Pomodoro (`WifiDropPolicy.java`, `DetoxService.java`): when a
   phone/tablet is following a Pomodoro started on another device (`!local && !device.equals(author)`)
@@ -72,16 +73,16 @@ _Last updated: 2026-12-22_
   off/locked), shows a notification offering a 10-minute break on this phone only
   (`publishLocal`), with "Take a break" / "Later" (snooze 15 min). Covered by `BreakReminderTest`;
   the notice, "Later" (back after 15 min) and the 10-minute lock work on the user's tablet
-  (2026-12-22). **After 2.15.1, not released yet:** on by default for new
+  (2026-12-22). **Since 2.15.2:** on by default for new
   installs only (user's choice, 2026-12-22), on Android (`firstInstallTime == lastUpdateTime`,
   decided once and saved) and Windows (`Settings::new_install`, when there's no settings.json).
   Updates keep what they had. On the user's tablet it went unseen because notifications were off.
 - Android asks for notifications once, the first time the app is opened, also after an update
-  (`MainActivity.askForNotificationsOnce`; **after 2.15.1, not released yet**, user's choice,
+  (`MainActivity.askForNotificationsOnce`; since 2.15.2, user's choice,
   2026-12-22). Before, only Settings → Notifications asked, so on Android 13+ the notices could
   stay off unnoticed. Tested in the emulator: appears on a new install, allowing and refusing work,
   and it doesn't come back.
-- Android status notification (user's request, 2026-12-22; **after 2.15.1, not released yet**): with
+- Android status notification (user's request, 2026-12-22; since 2.15.2): with
   nothing going on it can be swiped away (Android 13+) and stays away, because it's posted only when
   its text changes (`DetoxService.showStatus`); a detox or a Pomodoro brings it back with the
   countdown. Android requires it for the foreground service. Tested by the user on a real device
@@ -94,7 +95,7 @@ _Last updated: 2026-12-22_
   `src/main.rs`): `power::wake_monitors()` now skips waking displays when Windows is on its
   lock/sign-in screen (`!desktop_unlocked()`), `KeepSystemAwake` pauses `ES_SYSTEM_REQUIRED` while
   locked so PCs/laptops can enter standby normally, and WMI brightness lowering / corner reminders
-  are skipped while locked. **After 2.15.1, not released yet:** it relied on the same broken
+  are skipped while locked. **Since 2.15.2:** it relied on the same broken
   check, and opening the lock screen woke the monitors by itself (winit presses Alt to bring a
   full-screen window to the front). Now a session that starts while Windows is locked only counts
   the time, and its lock screen opens on unlock (`session::present`). Never call `focus_window` or
@@ -136,8 +137,8 @@ _Last updated: 2026-12-22_
   `testDebugUnitTest` and `lintDebug`, plus `cargo test` and `cargo clippy -D warnings` on
   `android/native`.
 - Corner reminder card (`ui/reminder.slint`, `src/reminder.rs`): added a tomato-red duration badge
-  (e.g. `15 min`, `5 min`) next to the heading (confirmed by the user, 2026-12-22). **After 2.15.1,
-  not released yet:** the card no longer has a taskbar button nor takes the focus. Slint creates the
+  (e.g. `15 min`, `5 min`) next to the heading (confirmed by the user, 2026-12-22). **Since 2.15.2:**
+  the card no longer has a taskbar button nor takes the focus. Slint creates the
   native window only on the next turn of the event loop, so `with_winit_window` right after `show`
   silently does nothing; the card now waits for it (`reminder::set_up_when_created`). Tested by the
   user (2026-12-22): no taskbar button, and typing goes on undisturbed when the card appears.
@@ -227,7 +228,7 @@ _Last updated: 2026-12-22_
     (bitmask in settings.json, Monday = bit 0; older entries default to every day); a corner card counts
     down the last minute ("Start now" / "Skip"), then locks. This PC only, skipped during a
     Pomodoro or while Windows is locked, not fired after sleeping through it (> 2 min late).
-  - "Break after 90 minutes" (break_reminder.rs, on by default for new installs after 2.15.1): after 90 min of use (5 min
+  - "Break after 90 minutes" (break_reminder.rs, on by default for new installs since 2.15.2): after 90 min of use (5 min
     without input, sleep, a lock or a Pomodoro reset it) a card offers a 10-minute break
     ("Take a break" / "Later" = again in 15 min). This PC only.
   - User's choices (2026-11-19): 90 → 10 min, 1-minute warning then lock, this PC only, own tab.
@@ -302,10 +303,8 @@ _Last updated: 2026-12-22_
 
 ## Open / ideas
 
-- Next: publish 2.15.2, when the user says so: the draft on GitHub is ready, with its files and
-  notes (2026-12-22). Then update the "not released yet" marks here (everything new in it was tried, except the
-  90-minute break being on in a new installation on a real device). Then the rest marked
-  "not yet tested".
+- Next: test the rest marked "not yet tested", and the 90-minute break being on in a new
+  installation of 2.15.2 on a real device.
 - Code signing with SignPath: looked into, set aside for now. Until then SmartScreen warns on
   first run.
 - Send the latest version to winget (see above).
