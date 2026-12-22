@@ -83,8 +83,8 @@ _Last updated: 2026-12-22_
 - Android status notification (user's request, 2026-12-22; **after 2.15.1, not released yet**): with
   nothing going on it can be swiped away (Android 13+) and stays away, because it's posted only when
   its text changes (`DetoxService.showStatus`); a detox or a Pomodoro brings it back with the
-  countdown. Android requires it for the foreground service. Tested in the emulator that it stays
-  away and the service keeps running; its return with a detox not tested yet.
+  countdown. Android requires it for the foreground service. Tested by the user on a real device
+  (2026-12-22): it stays away, and is back and can be swiped away again after a detox from the PC.
 - GitHub Pages landing page (`docs/`): static HTML/CSS/JS showcase with IT/EN auto-detection +
   toggle, live Buteyko breathing preview, interactive screenshot switcher, and automatic latest
   release download links via the GitHub API. Ready to enable under GitHub Settings → Pages
@@ -301,7 +301,8 @@ _Last updated: 2026-12-22_
 
 ## Open / ideas
 
-- Next: a testing session on the real devices for what's marked "not yet tested".
+- Next: release 2.15.2. The user is first waiting to see the Android notice after 90 minutes on the
+  tablet (its notifications were off before, 2026-12-22). Then the rest marked "not yet tested".
 - Code signing with SignPath: looked into, set aside for now. Until then SmartScreen warns on
   first run.
 - Send the latest version to winget (see above).
