@@ -1,11 +1,17 @@
 package org.telcoray.digitaldetox;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 public final class BreakReminderTest {
+    @Test public void onByDefaultOnlyForNewInstalls() {
+        assertTrue(BreakReminder.newInstall(1_000L, 1_000L));
+        assertFalse(BreakReminder.newInstall(1_000L, 2_000L));
+    }
+
     private static long min(long m) { return m * 60_000L; }
 
     @Test public void formatsHoursAndMinutes() {

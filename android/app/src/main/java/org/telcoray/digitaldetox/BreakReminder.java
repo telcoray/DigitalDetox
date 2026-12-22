@@ -2,6 +2,8 @@ package org.telcoray.digitaldetox;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 
 /**
  * "Break after 90 minutes" (Schedule tab): after 90 minutes of phone use without a 5-minute
@@ -16,7 +18,25 @@ final class BreakReminder {
 
     private BreakReminder() {}
 
-    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("break_reminder", 0); }
+    private static SharedPreferences prefs(Context c) {
+        SharedPreferences p = c.getSharedPreferences("break_reminder", 0);
+        // Decided once, the first time it's needed: a later update must not change it
+        if (!p.contains("on")) p.edit().putBoolean("on", newInstall(c)).apply();
+        return p;
+    }
+
+    /** On by default for new installs only: whoever updates and never turned it on keeps it off */
+    private static boolean newInstall(Context c) {
+        try {
+            PackageInfo info = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return newInstall(info.firstInstallTime, info.lastUpdateTime);
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** Pure, for the tests: never updated since it was installed */
+    static boolean newInstall(long firstInstall, long lastUpdate) { return firstInstall == lastUpdate; }
 
     static boolean on(Context c) { return prefs(c).getBoolean("on", false); }
 

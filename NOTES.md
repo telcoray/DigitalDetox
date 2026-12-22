@@ -68,10 +68,13 @@ _Last updated: 2026-12-22_
   a manual detox can lock only the current device without syncing to paired peers. Tested by the
   user.
 - Android "Break after 90 minutes" (Schedule tab, `BreakReminder.java`, `DetoxService.java`,
-  `MainActivity.java`): off by default; after 90 min of continuous phone use (reset by 5 min with
-  screen off/locked), shows a notification offering a 10-minute break on this phone only
+  `MainActivity.java`): after 90 min of continuous phone use (reset by 5 min with screen
+  off/locked), shows a notification offering a 10-minute break on this phone only
   (`publishLocal`), with "Take a break" / "Later" (snooze 15 min). Covered by `BreakReminderTest`;
-  not yet tested on real devices.
+  not yet tested on real devices. **After 2.15.1, not released yet:** on by default for new
+  installs only (user's choice, 2026-12-22), on Android (`firstInstallTime == lastUpdateTime`,
+  decided once and saved) and Windows (`Settings::new_install`, when there's no settings.json).
+  Updates keep what they had.
 - GitHub Pages landing page (`docs/`): static HTML/CSS/JS showcase with IT/EN auto-detection +
   toggle, live Buteyko breathing preview, interactive screenshot switcher, and automatic latest
   release download links via the GitHub API. Ready to enable under GitHub Settings → Pages
@@ -108,10 +111,12 @@ _Last updated: 2026-12-22_
     picks Italian or English based on the device's system language.
 - Pomodoro presets (`15 / 3`, `25 / 5`, `50 / 10` with 9 / 15 / 30 min long break, 4 rounds, no
   total limit) inside "Change times" on both Windows and Android (fills the fields, saved with
-  Save). Not yet tested on real devices.
+  Save). Not yet tested on real devices, except that the PC and laptop follow times changed on the
+  phone (user, 2026-12-22).
 - Android Wi-Fi network change detection (`DetoxService.watchNetwork`, native `"addresses"` op,
   `Sync::refresh_network`): updates broadcast addresses and re-announces immediately when Wi-Fi
-  connects, disconnects or changes IP. Not yet tested on real devices.
+  connects, disconnects or changes IP. User tested (2026-12-22): with Wi-Fi off the phone shows
+  offline after about 10 s, as intended; coming back online not confirmed yet.
 - Android countdown notifications (`daily` channel): explicit vibration, `CATEGORY_REMINDER` and
   `VISIBILITY_PUBLIC` (keeping `session` silent); Settings → Notifications now opens Android's
   notification channel settings once `POST_NOTIFICATIONS` is granted (helpful on Honor to enable
@@ -128,7 +133,7 @@ _Last updated: 2026-12-22_
   agent, with `--preview-card`.
 - Android blocking-off warning banner (`MainActivity.java`): shown right below the tab bar on all
   four tabs whenever the Accessibility service isn't running, with a quick "Set up blocking" button.
-  Not yet tested on real devices.
+  Tested by the user on the phone (2026-12-22).
 - Android emergency exit friction & escape-hatch hardening (`EmergencyPolicy.java`, `BlockService.java`,
   `DetoxService.java`, `MainActivity.java`): emergency exit is hidden behind 5 taps on the lock-screen
   countdown timer, requires a continuous 30-second hold (progress bar) followed by a 5-second
@@ -205,13 +210,14 @@ _Last updated: 2026-12-22_
   `adb install -r app\build\outputs\apk\debug\app-debug.apk`. Its Sync can't reach the LAN.
 - Android, after that (not yet tested): days of the week for the daily Pomodoro, and a Schedule
   tab like Windows' (up to 4 set times with days, notification a minute before with Start now /
-  Skip, then a detox on this phone only, `publishLocal`; skipped during a Pomodoro).
+  Skip, then a detox on this phone only, `publishLocal`; skipped during a Pomodoro). Set times
+  tested by the user on the phone (2026-12-22); the days for the daily Pomodoro not yet.
 - New Schedule tab (tabs are now 0 Detox, 1 Pomodoro, 2 Schedule, 3 Sync), since 2.9.0:
   - set times (schedule.rs): up to 4 detoxes, e.g. 13:00 for 30 min, each on chosen weekdays
     (bitmask in settings.json, Monday = bit 0; older entries default to every day); a corner card counts
     down the last minute ("Start now" / "Skip"), then locks. This PC only, skipped during a
     Pomodoro or while Windows is locked, not fired after sleeping through it (> 2 min late).
-  - "Break after 90 minutes" (break_reminder.rs, off by default): after 90 min of use (5 min
+  - "Break after 90 minutes" (break_reminder.rs, on by default for new installs after 2.15.1): after 90 min of use (5 min
     without input, sleep, a lock or a Pomodoro reset it) a card offers a 10-minute break
     ("Take a break" / "Later" = again in 15 min). This PC only.
   - User's choices (2026-11-19): 90 → 10 min, 1-minute warning then lock, this PC only, own tab.

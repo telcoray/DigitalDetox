@@ -50,10 +50,17 @@ fn every_day() -> u8 {
 
 impl Settings {
     pub fn load() -> Self {
-        std::fs::read(path())
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-            .unwrap_or_default()
+        match std::fs::read(path()) {
+            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Self::new_install(),
+            Err(_) => Self::default(),
+        }
+    }
+
+    /// Nothing saved yet. The 90-minute break is on from the start only here: settings saved by
+    /// an earlier version keep what they had.
+    fn new_install() -> Self {
+        Self { break_reminder: true, ..Self::default() }
     }
 
     pub fn save(&self) {
@@ -68,4 +75,21 @@ impl Settings {
 
 fn path() -> std::path::PathBuf {
     crate::log::data_dir().join("settings.json")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn break_reminder_is_on_for_new_installs_only() {
+        assert!(Settings::new_install().break_reminder);
+        // Saved before the option existed, or with it off
+        for saved in ["{}", r#"{"break_reminder": false}"#] {
+            assert!(!serde_json::from_str::<Settings>(saved).unwrap().break_reminder);
+        }
+        // The new default survives being saved
+        let json = serde_json::to_string(&Settings::new_install()).unwrap();
+        assert!(serde_json::from_str::<Settings>(&json).unwrap().break_reminder);
+    }
 }

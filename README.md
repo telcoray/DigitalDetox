@@ -18,7 +18,7 @@
 - **Pick a duration** from 1 to 999 minutes, or use the quick presets (5, 15, 25, 45, 60 min), and see right away when it will end
 - **Pomodoro mode**: 25 minutes of focus with the PC free, then the screen locks for a 5-minute break (15 minutes after every 4th round). Includes quick presets (15/3, 25/5, 50/10) or custom times, and can stop by itself after a number of rounds. A small reminder appears in the corner a minute before each break, and the tray icon shows how long is left. It can also start by itself the first time you use the PC each day, and automatically pauses and resumes when you lock/unlock Windows (`Win+L`)
 - **Set times**: lock the PC at the times and on the days you choose, e.g. at 13:00 for 30 minutes on weekdays, with a minute's notice
-- **Break after 90 minutes** (optional): after 90 minutes of continuous use on Windows or Android, offers a 10-minute break
+- **Break after 90 minutes** (on by default, can be turned off): after 90 minutes of continuous use on Windows or Android, offers a 10-minute break
 - **Sync your devices**: pair your PC, laptop, phone and tablet once with a 6-digit code, and a detox or a Pomodoro started on one starts on the others too, with the breaks locking all of them at the same moment, even if their clocks are a few seconds apart. You can also pair other people's devices on the same Wi-Fi with a role: **Partner** (see status and suggest breaks), **Child** (see status and start a detox), or **Friend** (suggest breaks while keeping status private). Click or tap a device's name to give it one you'll recognize. On Android, leaving your home Wi-Fi (onto mobile data) stops following a remote Pomodoro after a minute and re-syncs automatically when you return. It works on your local network only, with no account or server
 - **Full-screen lock** that stays on top until the timer ends, with a countdown, progress bar and unlock time
 - **The screen switches off gradually**: it dims as soon as the detox starts (on laptops the brightness drops to the minimum), turns black after three minutes without input, and on desktop PCs the monitor is switched off a couple of minutes later. Press **+5 minutes** to keep it on for longer, move the mouse to see the timer again, or press **Turn off screen** to go dark right away. Everything comes back at the end.
@@ -125,7 +125,7 @@ Turn on **Start on its own each day**, above the button or in the tray menu, and
 
 Open the **Schedule** tab, click **Add a time**, type the time (e.g. 13:00) and how many minutes, pick the days of the week, then click **Save**. On those days, a minute before that time, a card in the corner counts down: click **Start now** to lock right away, or **Skip** to let it go this time. Set times lock this PC only, and are skipped during a Pomodoro, which has breaks of its own.
 
-Further down in the same tab, **Break after 90 minutes** offers a 10-minute break after 90 minutes at the PC without a pause (stepping away for 5 minutes counts as one). Click **Take a break** to lock the screen, or **Later** to be asked again in 15 minutes.
+Further down in the same tab, **Break after 90 minutes** offers a 10-minute break after 90 minutes at the PC without a pause (stepping away for 5 minutes counts as one). Click **Take a break** to lock the screen, or **Later** to be asked again in 15 minutes. It's on by default in new installations.
 
 <br clear="right" />
 
