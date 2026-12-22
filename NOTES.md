@@ -95,9 +95,9 @@ _Last updated: 2026-12-22_
   `src/main.rs`): `power::wake_monitors()` now skips waking displays when Windows is on its
   lock/sign-in screen (`!desktop_unlocked()`), `KeepSystemAwake` pauses `ES_SYSTEM_REQUIRED` while
   locked so PCs/laptops can enter standby normally, and WMI brightness lowering / corner reminders
-  are skipped while locked. **Since 2.15.2:** it relied on the same broken
+  are skipped while locked. **Up to 2.15.1** it relied on the same broken
   check, and opening the lock screen woke the monitors by itself (winit presses Alt to bring a
-  full-screen window to the front). Now a session that starts while Windows is locked only counts
+  full-screen window to the front). Since 2.15.2 a session that starts while Windows is locked only counts
   the time, and its lock screen opens on unlock (`session::present`). Never call `focus_window` or
   `SendInput` while locked. Tested by the user on the PC (2026-12-21): monitors stay off when a
   break starts, both covered on unlock; a break that ends while still locked keeps them off and
