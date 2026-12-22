@@ -87,8 +87,8 @@ _Last updated: 2026-12-22_
   `SendInput` while locked. Tested by the user on the PC (2026-12-21): monitors stay off when a
   break starts, both covered on unlock; a break that ends while still locked keeps them off and
   shows no lock screen on unlock (2026-12-22). On the laptop (sleep after 3 min, locked, detox from
-  the PC) the screen went off and the lock screen came back with the time left on waking it; whether
-  it really slept, rather than only turning the screen off, wasn't checked.
+  the PC) it entered modern standby during the detox (event 506 in the System log), and the lock
+  screen came back with the time left on waking it.
 - In-app GitHub Releases updater on Windows and Android (`src/updater.rs`, `Updater.java`):
   - Windows: checks `/releases/latest` via WinHTTP (10 s after startup, then every 12 h); shows an
     update banner in `MainWindow` and an item in the tray menu. Clicking Update downloads the Inno
@@ -123,8 +123,9 @@ _Last updated: 2026-12-22_
   (e.g. `15 min`, `5 min`) next to the heading (confirmed by the user, 2026-12-22). **After 2.15.1,
   not released yet:** the card no longer has a taskbar button nor takes the focus. Slint creates the
   native window only on the next turn of the event loop, so `with_winit_window` right after `show`
-  silently does nothing; the card now waits for it (`reminder::set_up_when_created`). Checked with
-  `--preview-card` (window styles and focus); not yet confirmed by the user in a real Pomodoro.
+  silently does nothing; the card now waits for it (`reminder::set_up_when_created`). The user
+  confirmed there's no taskbar button any more (2026-12-22); the focus was only checked by the
+  agent, with `--preview-card`.
 - Android blocking-off warning banner (`MainActivity.java`): shown right below the tab bar on all
   four tabs whenever the Accessibility service isn't running, with a quick "Set up blocking" button.
   Not yet tested on real devices.
