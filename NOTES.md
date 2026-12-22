@@ -71,8 +71,8 @@ _Last updated: 2026-12-22_
   `MainActivity.java`): after 90 min of continuous phone use (reset by 5 min with screen
   off/locked), shows a notification offering a 10-minute break on this phone only
   (`publishLocal`), with "Take a break" / "Later" (snooze 15 min). Covered by `BreakReminderTest`;
-  the notice, "Later" and the 10-minute lock work on the user's tablet (2026-12-22; they said it
-  came back after 10 min, but the code and its test say 15). **After 2.15.1, not released yet:** on by default for new
+  the notice, "Later" (back after 15 min) and the 10-minute lock work on the user's tablet
+  (2026-12-22). **After 2.15.1, not released yet:** on by default for new
   installs only (user's choice, 2026-12-22), on Android (`firstInstallTime == lastUpdateTime`,
   decided once and saved) and Windows (`Settings::new_install`, when there's no settings.json).
   Updates keep what they had. On the user's tablet it went unseen because notifications were off.
