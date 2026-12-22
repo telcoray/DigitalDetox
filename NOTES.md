@@ -78,9 +78,13 @@ _Last updated: 2026-12-22_
 - Android asks for notifications once, the first time the app is opened, also after an update
   (`MainActivity.askForNotificationsOnce`; **after 2.15.1, not released yet**, user's choice,
   2026-12-22). Before, only Settings → Notifications asked, so on Android 13+ the notices could
-  stay off unnoticed. Emulator: the request appears on a new install and doesn't come back after a
-  refusal; allowing it isn't tested yet. The user finds the permanent status notification
-  redundant: Android requires it for the foreground service, and `tick` posts it again every second.
+  stay off unnoticed. Tested in the emulator: appears on a new install, allowing and refusing work,
+  and it doesn't come back.
+- Android status notification (user's request, 2026-12-22; **after 2.15.1, not released yet**): with
+  nothing going on it can be swiped away (Android 13+) and stays away, because it's posted only when
+  its text changes (`DetoxService.showStatus`); a detox or a Pomodoro brings it back with the
+  countdown. Android requires it for the foreground service. Tested in the emulator that it stays
+  away and the service keeps running; its return with a detox not tested yet.
 - GitHub Pages landing page (`docs/`): static HTML/CSS/JS showcase with IT/EN auto-detection +
   toggle, live Buteyko breathing preview, interactive screenshot switcher, and automatic latest
   release download links via the GitHub API. Ready to enable under GitHub Settings → Pages
