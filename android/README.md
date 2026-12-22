@@ -51,7 +51,8 @@ exempt, and the overlay provides a delayed, confirmed emergency exit, up to 7 a 
 paired devices (shared through Sync, as on Windows). Exiting does not unlock other paired devices. Optional device administration requests no wipe/password policies.
 To uninstall, finish or exit the session and deactivate Digital Detox in Device admin apps.
 
-Enable notifications. On HONOR, allow Auto-launch, Secondary launch and Run in background
+Allow notifications when the app asks, the first time it opens (or later in Settings →
+Notifications). On HONOR, allow Auto-launch, Secondary launch and Run in background
 under App launch/manual management and review battery optimization. Menu labels vary by OS.
 Android may require allowing restricted settings before enabling accessibility for a sideloaded APK.
 

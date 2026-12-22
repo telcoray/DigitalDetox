@@ -74,7 +74,13 @@ _Last updated: 2026-12-22_
   not yet tested on real devices. **After 2.15.1, not released yet:** on by default for new
   installs only (user's choice, 2026-12-22), on Android (`firstInstallTime == lastUpdateTime`,
   decided once and saved) and Windows (`Settings::new_install`, when there's no settings.json).
-  Updates keep what they had.
+  Updates keep what they had. On the user's tablet it went unseen because notifications were off.
+- Android asks for notifications once, the first time the app is opened, also after an update
+  (`MainActivity.askForNotificationsOnce`; **after 2.15.1, not released yet**, user's choice,
+  2026-12-22). Before, only Settings → Notifications asked, so on Android 13+ the notices could
+  stay off unnoticed. Emulator: the request appears on a new install and doesn't come back after a
+  refusal; allowing it isn't tested yet. The user finds the permanent status notification
+  redundant: Android requires it for the foreground service, and `tick` posts it again every second.
 - GitHub Pages landing page (`docs/`): static HTML/CSS/JS showcase with IT/EN auto-detection +
   toggle, live Buteyko breathing preview, interactive screenshot switcher, and automatic latest
   release download links via the GitHub API. Ready to enable under GitHub Settings → Pages

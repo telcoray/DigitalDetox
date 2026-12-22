@@ -136,6 +136,25 @@ public final class MainActivity extends Activity {
         select(state == null ? 0 : state.getInt("tab"));
         startForegroundService(new Intent(this, DetoxService.class));
         checkForUpdates();
+        askForNotificationsOnce();
+    }
+
+    private boolean notificationsMissing() {
+        return Build.VERSION.SDK_INT >= 33
+            && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * Android 13+ shows no notifications until the app asks: without them the break after 90
+     * minutes and the warning before a set time go unseen. Asked once, the first time the app is
+     * opened (also after an update); Settings → Notifications can ask again.
+     */
+    private void askForNotificationsOnce() {
+        android.content.SharedPreferences prefs = getSharedPreferences("notifications", 0);
+        if (!notificationsMissing() || prefs.getBoolean("asked", false)) return;
+        prefs.edit().putBoolean("asked", true).apply();
+        requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
     }
 
     private void addChangelogBannerIfPending(LinearLayout stack) {
@@ -950,9 +969,7 @@ public final class MainActivity extends Activity {
             switch (which) {
                 case 0 -> blockingPermission();
                 case 1 -> {
-                    if (Build.VERSION.SDK_INT >= 33
-                            && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    if (notificationsMissing()) {
                         requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
                     } else {
                         startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
