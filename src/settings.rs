@@ -52,15 +52,26 @@ impl Settings {
     pub fn load() -> Self {
         match std::fs::read(path()) {
             Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Self::new_install(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let settings = Self::new_install();
+                // Saved now, or every start until the first change would count as the first day
+                settings.save();
+                settings
+            }
             Err(_) => Self::default(),
         }
     }
 
-    /// Nothing saved yet. The 90-minute break is on from the start only here: settings saved by
-    /// an earlier version keep what they had.
+    /// Nothing saved yet. The 90-minute break and the daily Pomodoro are on from the start only
+    /// here: settings saved by an earlier version keep what they had. The Pomodoro begins
+    /// tomorrow, not right after installing.
     fn new_install() -> Self {
-        Self { break_reminder: true, ..Self::default() }
+        Self {
+            break_reminder: true,
+            auto_pomodoro: true,
+            auto_pomodoro_day: crate::auto_pomodoro::today(),
+            ..Self::default()
+        }
     }
 
     pub fn save(&self) {
@@ -82,14 +93,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn break_reminder_is_on_for_new_installs_only() {
-        assert!(Settings::new_install().break_reminder);
+    fn break_reminder_and_daily_pomodoro_are_on_for_new_installs_only() {
+        let new = Settings::new_install();
+        assert!(new.break_reminder && new.auto_pomodoro);
+        // Not on the day it was installed
+        assert_eq!(new.auto_pomodoro_day, crate::auto_pomodoro::today());
         // Saved before the option existed, or with it off
-        for saved in ["{}", r#"{"break_reminder": false}"#] {
-            assert!(!serde_json::from_str::<Settings>(saved).unwrap().break_reminder);
+        for saved in ["{}", r#"{"break_reminder": false, "auto_pomodoro": false}"#] {
+            let settings = serde_json::from_str::<Settings>(saved).unwrap();
+            assert!(!settings.break_reminder && !settings.auto_pomodoro);
         }
         // The new default survives being saved
         let json = serde_json::to_string(&Settings::new_install()).unwrap();
-        assert!(serde_json::from_str::<Settings>(&json).unwrap().break_reminder);
+        let settings = serde_json::from_str::<Settings>(&json).unwrap();
+        assert!(settings.break_reminder && settings.auto_pomodoro);
     }
 }

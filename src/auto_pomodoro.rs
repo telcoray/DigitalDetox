@@ -51,7 +51,7 @@ pub fn toggle(app: &Rc<App>) {
     }
 }
 
-fn today() -> String {
+pub fn today() -> String {
     day_of(chrono::Local::now().naive_local())
 }
 
