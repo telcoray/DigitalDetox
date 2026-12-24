@@ -353,13 +353,13 @@ public final class MainActivity extends Activity {
         style.run();
     }
 
-    // 2-hour strict window (08:00–18:00) with no emergency exit, plus daily limit counter
+    // Optional 2-hour strict window (08:00–18:00) with no emergency exit, plus daily limit counter
     private void strictWindowCard(LinearLayout page) {
         LinearLayout card = card(page);
         add(card, label(getString(R.string.strict_window_title), 16, WHITE), 0);
         LinearLayout pickRow = row();
         pickRow.addView(label(getString(R.string.strict_window_label), 15, MUTED), new LinearLayout.LayoutParams(0, -2, 1));
-        strictWindowButton = button("", BG, () -> chooseStrictWindow(null));
+        strictWindowButton = button("", BG, this::chooseStrictWindow);
         pickRow.addView(strictWindowButton, new LinearLayout.LayoutParams(dp(146), -2));
         add(card, pickRow, 10);
         strictExitsLeft = label("", 14, WHITE);
@@ -378,34 +378,43 @@ public final class MainActivity extends Activity {
             strictWindowButton.setText(EmergencyPolicy.strictWindowText(startHour));
             strictWindowButton.setBackground(ripple(0xff253951, 13, BLUE));
         } else {
-            strictWindowButton.setText(R.string.strict_window_choose);
-            strictWindowButton.setBackground(ripple(0xff471c25, 13, RED));
+            strictWindowButton.setText(R.string.strict_window_off);
+            strictWindowButton.setBackground(ripple(BG, 13, BLUE));
         }
         strictWindowButton.setAlpha(canChange ? 1f : 0.6f);
         int remaining = EmergencyPolicy.remainingToday(this, now);
         strictExitsLeft.setText(getString(R.string.emergency_exits_left, remaining, EmergencyPolicy.MAX_DAILY_EXITS));
     }
 
-    private void chooseStrictWindow(Runnable afterPick) {
+    /** Says so if it can't be changed now */
+    private boolean canChangeStrictWindow() {
         boolean locked = service() != null && service().locked();
-        if (!EmergencyPolicy.canChangeStrictWindow(this, locked, java.time.LocalDateTime.now())) {
-            toast(getString(R.string.strict_window_locked_error));
-            return;
-        }
+        boolean can = EmergencyPolicy.canChangeStrictWindow(this, locked, java.time.LocalDateTime.now());
+        if (!can) toast(getString(R.string.strict_window_locked_error));
+        return can;
+    }
+
+    private void chooseStrictWindow() {
+        if (!canChangeStrictWindow()) return;
         int count = EmergencyPolicy.STRICT_MAX_START_HOUR - EmergencyPolicy.STRICT_MIN_START_HOUR + 1;
-        String[] labels = new String[count];
+        // "Off" first, then the hours
+        String[] labels = new String[count + 1];
+        labels[0] = getString(R.string.strict_window_off);
         int current = EmergencyPolicy.strictStartHour(this);
-        int checked = EmergencyPolicy.isStrictHourValid(current) ? current - EmergencyPolicy.STRICT_MIN_START_HOUR : -1;
+        int checked = EmergencyPolicy.isStrictHourValid(current) ? current - EmergencyPolicy.STRICT_MIN_START_HOUR + 1 : 0;
         for (int i = 0; i < count; i++) {
-            labels[i] = EmergencyPolicy.strictWindowText(EmergencyPolicy.STRICT_MIN_START_HOUR + i);
+            labels[i + 1] = EmergencyPolicy.strictWindowText(EmergencyPolicy.STRICT_MIN_START_HOUR + i);
         }
         new AlertDialog.Builder(this)
             .setTitle(R.string.strict_window_pick_title)
             .setSingleChoiceItems(labels, checked, (d, which) -> {
-                EmergencyPolicy.setStrictStartHour(this, EmergencyPolicy.STRICT_MIN_START_HOUR + which);
+                // The window may have begun while this was open
+                if (canChangeStrictWindow()) {
+                    EmergencyPolicy.setStrictStartHour(this,
+                        which == 0 ? EmergencyPolicy.UNSET : EmergencyPolicy.STRICT_MIN_START_HOUR + which - 1);
+                }
                 updateStrictCard();
                 d.dismiss();
-                if (afterPick != null) afterPick.run();
             })
             .setNegativeButton(R.string.cancel, null)
             .show();
@@ -426,11 +435,6 @@ public final class MainActivity extends Activity {
         add(card, rounds, 16);
         startPomodoro = button(getString(R.string.start_pomodoro), RED, () -> {
             if (!ready()) return;
-            if (!EmergencyPolicy.hasStrictWindow(this)) {
-                toast(getString(R.string.strict_window_required));
-                chooseStrictWindow(() -> startPomodoro.performClick());
-                return;
-            }
             confirm(getString(R.string.confirm_start_pomodoro), getString(R.string.start),
                 () -> publish(DetoxService.obj("kind", "pomodoro", "start", Session.now(), "plan", PomodoroSettings.plan(this))));
         });
@@ -864,11 +868,6 @@ public final class MainActivity extends Activity {
         int value = duration();
         if (value < 1) {
             minutes.setError(getString(R.string.enter_minutes_error));
-            return;
-        }
-        if (!EmergencyPolicy.hasStrictWindow(this)) {
-            toast(getString(R.string.strict_window_required));
-            chooseStrictWindow(this::startDetox);
             return;
         }
         DetoxService s = service();

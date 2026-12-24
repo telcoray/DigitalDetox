@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_description">Digital Detox mostra una schermata di blocco durante le sessioni che avvii o consenti tramite Sync con i dispositivi abbinati. Osserva solo il nome dell\'app in primo piano, non il testo sullo schermo né ciò che scrivi. Le chiamate restano disponibili. È presente un\'uscita di emergenza fuori dalla fascia protetta di 2 ore che scegli, fino a 7 volte al giorno tra i dispositivi abbinati. Puoi revocare questo permesso nelle impostazioni di Android.</string>
+    <string name="accessibility_description">Digital Detox mostra una schermata di blocco durante le sessioni che avvii o consenti tramite Sync con i dispositivi abbinati. Osserva solo il nome dell\'app in primo piano, non il testo sullo schermo né ciò che scrivi. Le chiamate restano disponibili. È presente un\'uscita di emergenza fuori dalla fascia protetta di 2 ore, se ne scegli una, fino a 7 volte al giorno tra i dispositivi abbinati. Puoi revocare questo permesso nelle impostazioni di Android.</string>
 
     <!-- Common -->
     <string name="app_name">Digital Detox</string>
@@ -64,10 +64,9 @@
     <!-- Strict window & emergency exit policy -->
     <string name="strict_window_title">Nessuna uscita di emergenza</string>
     <string name="strict_window_label">Fascia di 2 ore</string>
-    <string name="strict_window_choose">Scegli 2 ore</string>
+    <string name="strict_window_off">Disattivata</string>
     <string name="strict_window_pick_title">Scegli 2 ore consecutive (08:00–18:00)</string>
-    <string name="strict_window_desc">Scegli 2 ore consecutive tra le 08:00 e le 18:00 in cui l\'uscita di emergenza è disattivata. Fuori da questa fascia, tocca 5 volte il timer sulla schermata di blocco per mostrarla (massimo 7 volte al giorno tra i dispositivi abbinati).</string>
-    <string name="strict_window_required">Scegli prima la fascia di 2 ore senza uscita</string>
+    <string name="strict_window_desc">Facoltativa: 2 ore consecutive tra le 08:00 e le 18:00 in cui l\'uscita di emergenza è disattivata. Negli altri orari, tocca 5 volte il timer sulla schermata di blocco per mostrarla (massimo 7 volte al giorno tra i dispositivi abbinati).</string>
     <string name="strict_window_locked_error">Non modificabile durante la fascia attiva o durante un blocco</string>
 
     <!-- Pomodoro tab -->

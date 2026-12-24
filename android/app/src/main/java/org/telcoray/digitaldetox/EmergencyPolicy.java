@@ -9,7 +9,7 @@ import java.util.Locale;
  * Rules for the Android emergency exit:
  * - At most 7 emergency exits per day among all paired devices (day starts at 05:00, like
  *   MorningLock), counted by DetoxService and shared through Sync.
- * - A user-chosen 2-hour consecutive strict window between 08:00 and 18:00 during which
+ * - Optionally, a user-chosen 2-hour consecutive strict window between 08:00 and 18:00 during which
  *   no emergency exit is available at all.
  */
 final class EmergencyPolicy {
@@ -41,14 +41,9 @@ final class EmergencyPolicy {
         return isStrictHourValid(hour) ? hour : UNSET;
     }
 
-    static boolean hasStrictWindow(Context c) {
-        return isStrictHourValid(strictStartHour(c));
-    }
-
-    static boolean setStrictStartHour(Context c, int startHour) {
-        if (!isStrictHourValid(startHour)) return false;
+    /** UNSET turns the window off */
+    static void setStrictStartHour(Context c, int startHour) {
         prefs(c).edit().putInt("strict_start_hour", startHour).apply();
-        return true;
     }
 
     static boolean isStrictHourValid(int startHour) {

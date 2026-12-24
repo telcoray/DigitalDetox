@@ -20,6 +20,8 @@ _Last updated: 2026-12-24_
     breaks aren't paused. "In use": Windows not locked (5 s grace), phone unlocked with the screen on.
     `pomodoro::lock_action`, `AwayPause.java`, `DetoxService.checkAway`. Replaces 2.15.2's rule
     (only the PC that started it paused, whatever the phone was doing).
+  - Android: the 2-hour window without emergency exit is optional, no longer asked before the first
+    detox or Pomodoro, and can be turned off (not during the window or a lock).
   - Protocol: State carries `in_use`, a Pomodoro `away` (paused by itself). Both optional; **all
     devices need the update** for this. Automatic changes raise the version by 1 (Android) or 2
     (Windows), so anything done by hand meanwhile wins.
@@ -171,8 +173,8 @@ _Last updated: 2026-12-24_
 - Android emergency exit friction & escape-hatch hardening (`EmergencyPolicy.java`, `BlockService.java`,
   `DetoxService.java`, `MainActivity.java`): emergency exit is hidden behind 5 taps on the lock-screen
   countdown timer, requires a continuous 30-second hold (progress bar) followed by a 5-second
-  confirmation tap, and counts toward the shared daily limit below. Users must choose a
-  2-hour consecutive strict window between 08:00 and 18:00 during which emergency exit is completely
+  confirmation tap, and counts toward the shared daily limit below. Users can choose
+  (required up to 2.15.2, optional and off by default since) a 2-hour consecutive strict window between 08:00 and 18:00 during which emergency exit is completely
   disabled (cannot be changed while locked or inside the active window). Also collapses the
   notification shade (`GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE` on API 31+), sends Settings /
   OEM app manager / package installer back to Home during a lock, and restarts `DetoxService` from
