@@ -25,7 +25,10 @@ _Last updated: 2026-12-24_
     (Windows), so anything done by hand meanwhile wins.
   - A sleeping phone can miss the PC's pause: on unlock it asks for up to 10 s before starting a
     break (`catchUp`); if nobody answers, it goes on from when a device was last in use.
-  - Tested in the emulator against a simulated PC, not yet on real devices.
+  - Tested by the user on the phone and PC (2026-12-24), Pomodoro started on the phone: stops with
+    both locked, whichever is locked first, resumes from either, goes on while the PC is in use.
+    Not yet on real devices: started on the PC or laptop, and a laptop that goes to sleep (only
+    in the emulator, against a simulated PC).
 - Personal Mode sync roles & suggest/enforce detox over LAN (Phase 1, Windows & Android,
   `src/sync/protocol.rs`, `src/sync/mod.rs`, `src/sync/config.rs`, `src/sharing.rs`,
   `ui/main_window.slint`, `android/native/src/lib.rs`, `DetoxService.java`, `MainActivity.java`):
