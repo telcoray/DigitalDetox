@@ -31,7 +31,8 @@ _Last updated: 2026-12-24_
   - A PC that goes to sleep by itself isn't locked first, and the app stands still: the time went on
     (found by the user on the laptop, 2026-12-24). Now a gap of 10 s between checks counts as sleep
     and pauses from when it began (`LockPause::slept`, `Tracker::pause_since`). If another device
-    was in use, it waits up to 10 s to hear from it first. Not yet tested on the laptop.
+    was in use, it waits up to 10 s to hear from it first. Tested by the user on the
+    laptop (2026-12-24), also when it sleeps past the time of the break.
 - Personal Mode sync roles & suggest/enforce detox over LAN (Phase 1, Windows & Android,
   `src/sync/protocol.rs`, `src/sync/mod.rs`, `src/sync/config.rs`, `src/sharing.rs`,
   `ui/main_window.slint`, `android/native/src/lib.rs`, `DetoxService.java`, `MainActivity.java`):
