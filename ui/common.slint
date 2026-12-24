@@ -78,10 +78,12 @@ export component SymbolLabel inherits HorizontalLayout {
 export component ScrollArea inherits Rectangle {
     // Same as WPF: 3 lines of 16px per wheel notch
     in property <length> step: 48px;
+    in property <color> thumb-color: #00000050;
+    in property <color> thumb-pressed-color: #00000080;
 
     // How far down the content is scrolled (in-out, so a "more below" hint can scroll it)
     in-out property <length> offset: 0px;
-    property <length> content-height: content.preferred-height;
+    out property <length> content-height: content.preferred-height;
     out property <length> max-offset: max(0px, root.content-height - root.height);
 
     clip: true;
@@ -118,7 +120,7 @@ export component ScrollArea inherits Rectangle {
             height: max(30px, root.height * root.height / root.content-height);
             y: (root.height - self.height) * root.offset / root.max-offset;
             border-radius: self.width / 2;
-            background: drag.pressed ? #00000080 : #00000050;
+            background: drag.pressed ? root.thumb-pressed-color : root.thumb-color;
 
             drag := TouchArea {
                 // The thumb follows the mouse, so each move only needs the distance since the last one

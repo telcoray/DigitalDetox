@@ -1685,17 +1685,19 @@ export component MainWindow inherits Window {
 
         TouchArea {}
 
-        Rectangle {
+        changelog-card := Rectangle {
             x: 24px;
             y: (parent.height - self.height) / 2;
             width: parent.width - 48px;
-            height: min(parent.height - 64px, changelog-content.preferred-height);
+            // As tall as the notes, up to the window's height: 78px is the padding, the header
+            // and the space under it. Longer notes scroll.
+            height: min(parent.height - 64px, 78px + changelog-scroll.content-height);
             border-radius: 12px;
             border-width: 1px;
             border-color: Theme.accent;
             background: Theme.background;
 
-            changelog-content := VerticalLayout {
+            VerticalLayout {
                 padding: 18px;
                 spacing: 12px;
 
@@ -1737,12 +1739,22 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                Label {
-                    text: root.changelog-notes;
-                    font-size: 13px;
-                    color: Theme.subtle;
-                    horizontal-alignment: left;
-                    wrap: word-wrap;
+                changelog-scroll := ScrollArea {
+                    vertical-stretch: 1;
+                    // Light, to stand out on the card
+                    thumb-color: #FFFFFF60;
+                    thumb-pressed-color: #FFFFFF90;
+
+                    Label {
+                        // Explicit width so every wrapped line counts in the ScrollArea's height;
+                        // 36px is the card's padding, 14px leaves room for the scrollbar
+                        width: changelog-card.width - 50px;
+                        text: root.changelog-notes;
+                        font-size: 13px;
+                        color: Theme.subtle;
+                        horizontal-alignment: left;
+                        wrap: word-wrap;
+                    }
                 }
             }
         }

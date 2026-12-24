@@ -70,6 +70,9 @@ _Last updated: 2026-12-24_
   on the first launch of the new version, shows a compact "What's new in vX.Y.Z" card with a `✓`
   button that permanently dismisses it until the next update. Covered by unit tests on both
   platforms, and tested by the user with a real update.
+  On Windows, notes longer than the window ran out of the card (found by the user, 2026-12-24, with
+  2.16.0's): since then the text scrolls. **Not released yet**; checked in a rendered image with
+  2.16.0's notes, not in the app.
 - (Rule changed after 2.15.2, see the top.) Windows auto-pause/resume Pomodoro on lock screen (`pomodoro::LockPause`,
   `sharing::is_local_author`, `src/main.rs`): when this PC/laptop is leading an active Pomodoro
   (started or resumed here) and Windows stays on its lock/sign-in screen
