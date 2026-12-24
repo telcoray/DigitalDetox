@@ -10,7 +10,8 @@ _Last updated: 2026-12-24_
   APK (Pomodoro pauses with the Windows lock, quieter corner card and Android notification, break
   after 90 minutes on by default in new installs). Winget is still on
   2.14.1 (PR microsoft/winget-pkgs#511628).
-- After 2.15.2, not released yet (user's requests, 2026-12-24):
+- **v2.16.0** (2026-12-24): tag pushed, **draft** release ready with its notes, not published yet.
+  Not yet tested on the user's phone: the optional 2-hour window. What's in it (user's requests):
   - "Start on its own each day" is on by default in new Windows installs, from the day after
     installing (`Settings::new_install`); updates keep what they had. Android stays off by default.
     The PC's daily Pomodoro still starts on paired phones too (choice of 2026-11-20).
