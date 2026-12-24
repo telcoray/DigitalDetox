@@ -2,7 +2,7 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-24_
 
 ## Current state
 
@@ -10,6 +10,16 @@ _Last updated: 2026-12-22_
   APK (Pomodoro pauses with the Windows lock, quieter corner card and Android notification, break
   after 90 minutes on by default in new installs). Winget is still on
   2.14.1 (PR microsoft/winget-pkgs#511628).
+- After 2.15.2, not released yet (user's requests, 2026-12-24):
+  - "Start on its own each day" is on by default in new Windows installs, from the day after
+    installing (`Settings::new_install`); updates keep what they had. Android stays off by default.
+    The PC's daily Pomodoro still starts on paired phones too (choice of 2026-11-20).
+  - Android: a Pomodoro's focus time stops while the screen is off or locked and goes on after the
+    unlock (`AwayPause.java`, `DetoxService.checkAway`); breaks aren't paused. Only for one kept on
+    the phone or started there with no paired computer online when the screen goes off: otherwise
+    the phone's screen timeout would stop the PC's Pomodoro (our choice, to confirm with the user).
+    These pauses raise the version by 1 only, so anything started elsewhere meanwhile wins.
+    Not yet tested on real devices.
 - Personal Mode sync roles & suggest/enforce detox over LAN (Phase 1, Windows & Android,
   `src/sync/protocol.rs`, `src/sync/mod.rs`, `src/sync/config.rs`, `src/sharing.rs`,
   `ui/main_window.slint`, `android/native/src/lib.rs`, `DetoxService.java`, `MainActivity.java`):
@@ -173,7 +183,7 @@ _Last updated: 2026-12-22_
 - v2.8.3: the installer offers an optional "Start with Windows" checkbox (English/Italian), using the
   same per-user Run entry and `--background` as the tray menu; upgrades start from the current
   setting. Tested by the user.
-- "Start on its own each day" (Pomodoro tab, off by default, saved in settings.json): on the first
+- "Start on its own each day" (Pomodoro tab, saved in settings.json): on the first
   use of each day (day starts at 5:00; input in the last minute, past the Windows lock screen) a
   corner card counts down 30 s, then starts a Pomodoro. User tested the card and the automatic
   start. After 2.9.0 (user's choice, 2026-11-20) it's shared like any Pomodoro: the PC's or

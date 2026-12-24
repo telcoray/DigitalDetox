@@ -115,7 +115,9 @@ It keeps going round after round until you click **Stop**, here or in the tray m
 
 Click **Change times**, under the timer, to choose the minutes of focus, of the short and of the long break, after how many rounds the long break comes, and, if you like, after how many rounds the Pomodoro stops by itself. Paired devices follow the times of the device where the Pomodoro was started.
 
-Turn on **Start on its own each day**, above the button or in the tray menu, and the first time you use the PC each day a card counts down 30 seconds and then starts the Pomodoro, on your paired devices too. Click **Not today** to skip it.
+With **Start on its own each day**, above the button or in the tray menu, the first time you use the PC each day a card counts down 30 seconds and then starts the Pomodoro, on your paired devices too. Click **Not today** to skip it. In new installations it's on for PCs and laptops (from the day after installing) and off for phones and tablets.
+
+On a phone or tablet, the focus time stops while the screen is off or locked, even with music playing, and goes on when you unlock it. Breaks aren't paused. If the Pomodoro is shared with a computer that's online, it keeps going so your devices stay together.
 
 <br clear="right" />
 

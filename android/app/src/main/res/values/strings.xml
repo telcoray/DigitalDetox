@@ -193,6 +193,7 @@
     <string name="notif_sync_enabled">Sync enabled on your local network</string>
     <string name="notif_detox">Detox · %1$s</string>
     <string name="notif_pomodoro">Pomodoro · %1$s</string>
+    <string name="notif_pomodoro_paused">Pomodoro paused · %1$s</string>
     <string name="notif_schedule_title">Detox at %1$s</string>
     <string name="notif_schedule_body">Locks in %1$d s, for %2$d minutes.</string>
     <string name="notif_daily_title">Pomodoro starting</string>
