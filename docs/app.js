@@ -27,7 +27,7 @@
         "Pick 1 to 999 minutes or a preset. Covers every monitor, hides the taskbar, blocks Alt+Tab and the Windows key, dims the screen and unlocks when time is up.",
       f2_title: "Pomodoro",
       f2_body:
-        "Work with the PC free, get a 1-minute warning in the corner, then the screen locks for the break. Presets for 15/3, 25/5 and 50/10, or custom times. Can start on its own each day, and pauses/resumes automatically when you lock Windows.",
+        "Work with the PC free, get a 1-minute warning in the corner, then the screen locks for the break. Presets for 15/3, 25/5 and 50/10, or custom times. Can start on its own each day, and the focus time pauses by itself when none of your devices is in use.",
       f3_title: "Scheduled locks",
       f3_body:
         "Set up to 4 recurring locks on chosen weekdays (with a 1-minute warning to start early or skip). There's also an optional 10-minute break reminder after 90 minutes of continuous use.",
@@ -58,7 +58,7 @@
         "Locking the PC doesn't help much if you pick up your phone instead. Pair your Windows PC, laptop, Android phone and tablet once on the same Wi-Fi so breaks lock all of them at once, or pair family and friends with roles (Partner, Child, Friend) to suggest or enforce a detox.",
       sync_li1: "Works only on your local network, with no account or server",
       sync_li2: "SPAKE2 pairing and HMAC-SHA256 signed state messages",
-      sync_li3: "Android adds morning locks and a daily strict window",
+      sync_li3: "Android adds morning locks and an optional daily strict window",
       sync_li4: "English and Italian, matching your system language",
       android_eyebrow: "Android only",
       android_title: "Phone-specific options",
@@ -68,7 +68,7 @@
         "On the first unlock of the day (after 05:00), the phone locks immediately for 15, 30, 45 or 60 minutes, on that phone only. With 15 or 30 minutes there is no emergency exit.",
       a2_title: "2-hour strict window",
       a2_body:
-        "Pick 2 consecutive hours between 08:00 and 18:00 with emergency exit turned off completely. Outside that window, exiting takes 5 taps on the timer and a 30-second hold. Calls always work.",
+        "If you like, pick 2 consecutive hours between 08:00 and 18:00 with emergency exit turned off completely. At other times, exiting takes 5 taps on the timer and a 30-second hold. Calls always work.",
       a3_title: "Daily Pomodoro with \"From\" time",
       a3_body:
         "Starts on the first unlock after a chosen time (e.g. 08:00) on chosen weekdays. Checking the phone earlier in the morning doesn't trigger it, and it stays on the phone only.",
@@ -119,7 +119,7 @@
         "Scegli da 1 a 999 minuti o un preset. Copre tutti i monitor, nasconde la barra, blocca Alt+Tab e il tasto Windows, attenua lo schermo e si sblocca alla fine.",
       f2_title: "Pomodoro",
       f2_body:
-        "Lavori col PC libero, ricevi un avviso 1 minuto prima nell'angolo e poi lo schermo si blocca per la pausa. Preset 15/3, 25/5 e 50/10 o tempi a scelta. Può partire da solo ogni giorno e va in pausa/riprende in automatico al blocco di Windows.",
+        "Lavori col PC libero, ricevi un avviso 1 minuto prima nell'angolo e poi lo schermo si blocca per la pausa. Preset 15/3, 25/5 e 50/10 o tempi a scelta. Può partire da solo ogni giorno e il tempo si ferma da solo quando nessuno dei tuoi dispositivi è in uso.",
       f3_title: "Orari fissi",
       f3_body:
         "Imposta fino a 4 blocchi ricorrenti nei giorni che vuoi (con 1 minuto di preavviso per avviare subito o saltare). C'è anche un promemoria opzionale di 10 minuti dopo 90 minuti di uso continuato.",
@@ -150,7 +150,7 @@
         "Bloccare il PC serve a poco se poi prendi in mano il telefono. Abbina PC Windows, portatile, telefono e tablet Android sulla stessa rete Wi-Fi così le pause li bloccano tutti insieme, oppure abbina familiari e amici con ruoli (Partner, Figlio, Amico) per suggerire o avviare un detox.",
       sync_li1: "Funziona solo sulla tua rete locale, senza account né server",
       sync_li2: "Abbinamento SPAKE2 e messaggi firmati con HMAC-SHA256",
-      sync_li3: "Su Android ci sono anche il blocco mattutino e la fascia rigida giornaliera",
+      sync_li3: "Su Android ci sono anche il blocco mattutino e una fascia rigida giornaliera facoltativa",
       sync_li4: "Italiano e inglese in automatico in base alla lingua di sistema",
       android_eyebrow: "Solo su Android",
       android_title: "Opzioni pensate per il telefono",
@@ -160,7 +160,7 @@
         "Al primo sblocco del giorno (dalle 05:00), il telefono si blocca subito per 15, 30, 45 o 60 minuti, solo sul telefono. Con 15 o 30 minuti non c'è uscita di emergenza.",
       a2_title: "Fascia rigida di 2 ore",
       a2_body:
-        "Scegli 2 ore consecutive tra le 08:00 e le 18:00 in cui l'uscita di emergenza è disattivata del tutto. Fuori dalla fascia servono 5 tocchi sul timer e 30 secondi di pressione. Le chiamate funzionano sempre.",
+        "Se vuoi, scegli 2 ore consecutive tra le 08:00 e le 18:00 in cui l'uscita di emergenza è disattivata del tutto. Negli altri orari servono 5 tocchi sul timer e 30 secondi di pressione. Le chiamate funzionano sempre.",
       a3_title: "Pomodoro giornaliero con orario \"Dalle\"",
       a3_body:
         "Parte al primo sblocco dopo l'orario scelto (es. 08:00) nei giorni impostati. Usare il telefono prima non lo fa partire, e resta solo sul telefono.",
