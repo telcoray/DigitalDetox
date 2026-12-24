@@ -7,7 +7,7 @@ _Last updated: 2026-12-24_
 ## Current state
 
 - Latest release: **v2.16.0** (2026-12-24), published on GitHub with installer, zip and signed APK.
-  Winget is still on 2.14.1 (PR microsoft/winget-pkgs#511628). Tested by the user before publishing:
+  Sent to winget (see below). Tested by the user before publishing:
   pairing on the PC and laptop, the optional 2-hour window on the phone. Not tested on real devices:
   the daily Pomodoro in a new Windows install, a laptop that sleeps while another device is in use.
   What's in it (user's requests):
@@ -302,8 +302,9 @@ _Last updated: 2026-12-24_
 
 ## winget
 
-- Package `telcoray.DigitalDetox`. Last version sent: **2.14.1** (2026-12-19, PR #511628 on
-  microsoft/winget-pkgs, waiting for review); before that 2.9.0.
+- Package `telcoray.DigitalDetox`. Last version sent: **2.16.0** (2026-12-24, PR #516320 on
+  microsoft/winget-pkgs, waiting for review). Before that 2.14.1 is ours; 2.15.0 is there too, sent by
+  someone else (`pl4nty`): check for an open PR before sending one.
 - From 2.7.0 on, the user chose not to send every release to winget, to avoid flooding the
   reviewers. The `winget` workflow is disabled in GitHub Actions; releases are published without it.
 - To catch up: re-enable the workflow, or run it by hand with the latest tag (Actions → winget →
@@ -332,7 +333,6 @@ _Last updated: 2026-12-24_
   installation of 2.15.2 on a real device.
 - Code signing with SignPath: looked into, set aside for now. Until then SmartScreen warns on
   first run.
-- Send the latest version to winget (see above).
 
 ## Known limitations
 
