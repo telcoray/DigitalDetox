@@ -146,6 +146,23 @@ impl Tracker {
         self.paused_at.get_or_insert(now_ms);
     }
 
+    /// Pauses the focus time from `since_ms`, in the past, or from the end of the break going on
+    /// then. False if there was nothing to pause.
+    pub fn pause_since(&mut self, since_ms: u64, now_ms: u64) -> bool {
+        if self.paused_at.is_some() {
+            return false;
+        }
+        let mut at = since_ms.max(self.start_ms);
+        if let Phase::Break { remaining, .. } = self.phase(at) {
+            at += remaining.as_millis() as u64;
+        }
+        if at > now_ms || matches!(self.phase(at), Phase::Done) {
+            return false;
+        }
+        self.paused_at = Some(at);
+        true
+    }
+
     pub fn resume(&mut self, now_ms: u64) {
         if let Some(paused_at) = self.paused_at.take() {
             self.start_ms += now_ms.saturating_sub(paused_at);
@@ -183,6 +200,21 @@ impl Tracker {
 /// (brief UAC prompts also use a secure desktop).
 const LOCK_PAUSE_GRACE: Duration = Duration::from_secs(5);
 
+/// The Pomodoro is checked every second: a longer gap than this means the PC was asleep
+const SLEPT_FOR_MS: u64 = 10_000;
+/// After waking up, how long to wait for a device that was in use to say how things went
+const HEAR_OTHERS_FOR_MS: u64 = 10_000;
+
+/// Whether the PC has just slept, see `LockPause::slept`
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Slept {
+    No,
+    /// Yes, but another device may have kept the Pomodoro going: nothing may start until it's known
+    Unsure,
+    /// Yes, and no device was in use since this time
+    Since(u64),
+}
+
 /// What `pomodoro_tick` has to do when Windows locks or unlocks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LockAction {
@@ -190,13 +222,37 @@ pub enum LockAction {
     Resume,
 }
 
-/// Since when Windows has been locked
+/// Since when Windows has been locked, and whether the PC slept
 #[derive(Clone, Copy, Default)]
 pub struct LockPause {
     locked_since: Option<u64>,
+    // The last check (uptime), and whether another device was in use then
+    last_check: Option<u64>,
+    others_were_in_use: bool,
+    // Just woken up: since when it slept, and until when (uptime) to wait for the others
+    woken: Option<(u64, u64)>,
 }
 
 impl LockPause {
+    /// Called at every check. A PC that goes to sleep by itself isn't locked beforehand, and the
+    /// app stands still meanwhile: it only shows as a gap between two checks.
+    pub fn slept(&mut self, uptime_ms: u64, now_ms: u64, others_in_use: bool) -> Slept {
+        let gap = self.last_check.replace(uptime_ms).map_or(0, |last| uptime_ms.saturating_sub(last));
+        let others_were_in_use = std::mem::replace(&mut self.others_were_in_use, others_in_use);
+        if gap >= SLEPT_FOR_MS {
+            // Asleep again before it was settled: it counts from the first time
+            let since = self.woken.map_or(now_ms.saturating_sub(gap), |(since, _)| since);
+            let wait = if others_were_in_use || self.woken.is_some() { HEAR_OTHERS_FOR_MS } else { 0 };
+            self.woken = Some((since, uptime_ms + wait));
+        }
+        let Some((since, until)) = self.woken else { return Slept::No };
+        if !others_in_use && uptime_ms < until {
+            return Slept::Unsure;
+        }
+        self.woken = None;
+        if others_in_use { Slept::No } else { Slept::Since(since) }
+    }
+
     /// Whether this PC counts as in use: until it has been locked for `LOCK_PAUSE_GRACE`
     pub fn in_use(&mut self, now_ms: u64, desktop_unlocked: bool) -> bool {
         if desktop_unlocked {
@@ -356,6 +412,53 @@ mod tests {
         assert!(lp.in_use(11_999, false));
         assert!(!lp.in_use(12_000, false));
         assert!(lp.in_use(60_000, true));
+    }
+
+    #[test]
+    fn sleep_shows_as_a_gap_between_checks() {
+        let mut lp = LockPause::default();
+        assert_eq!(lp.slept(1_000, 101_000, false), Slept::No);
+        assert_eq!(lp.slept(2_000, 102_000, false), Slept::No);
+        // Five minutes asleep, nobody else around: known at once, and said only once
+        assert_eq!(lp.slept(302_000, 402_000, false), Slept::Since(102_000));
+        assert_eq!(lp.slept(303_000, 403_000, false), Slept::No);
+    }
+
+    #[test]
+    fn after_sleep_waits_for_a_device_that_was_in_use() {
+        let mut woken = LockPause::default();
+        woken.slept(2_000, 102_000, true);
+        assert_eq!(woken.slept(302_000, 402_000, false), Slept::Unsure);
+        assert_eq!(woken.slept(303_000, 403_000, false), Slept::Unsure);
+        // It's still in use: the time went on
+        let mut heard = woken;
+        assert_eq!(heard.slept(304_000, 404_000, true), Slept::No);
+        assert_eq!(heard.slept(305_000, 405_000, false), Slept::No);
+        // Asleep again meanwhile, then no answer
+        assert_eq!(woken.slept(400_000, 500_000, false), Slept::Unsure);
+        for s in 1..10 {
+            assert_eq!(woken.slept(400_000 + s * 1_000, 500_000 + s * 1_000, false), Slept::Unsure);
+        }
+        assert_eq!(woken.slept(410_000, 510_000, false), Slept::Since(102_000));
+    }
+
+    #[test]
+    fn time_asleep_is_not_focus_time() {
+        const MIN: u64 = 60_000;
+        let new = || Tracker::new(0, None, Plan::default());
+        let mut t = new();
+        assert!(t.pause_since(10 * MIN, 40 * MIN));
+        t.resume(40 * MIN);
+        assert!(matches!(t.phase(40 * MIN), Phase::Work { remaining, .. } if remaining.as_secs() == 15 * 60));
+        // Asleep during the break: it ends, and the next round waits
+        let mut t = new();
+        assert!(!t.pause_since(26 * MIN, 28 * MIN));
+        assert!(t.pause_since(26 * MIN, 50 * MIN));
+        assert_eq!(t.paused_at(), Some(30 * MIN));
+        // Paused already, or over
+        assert!(!t.pause_since(26 * MIN, 50 * MIN));
+        let mut t = Tracker::new(0, None, Plan { total: 1, ..Plan::default() });
+        assert!(!t.pause_since(26 * MIN, 90 * MIN));
     }
 
     #[test]

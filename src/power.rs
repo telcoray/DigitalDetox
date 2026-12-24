@@ -67,6 +67,11 @@ fn session_locked() -> Option<bool> {
     }
 }
 
+/// Milliseconds since Windows started, sleep included. Setting the clock doesn't change it.
+pub fn uptime_ms() -> u64 {
+    unsafe { windows::Win32::System::SystemInformation::GetTickCount64() }
+}
+
 /// False while Windows is locked, or shows a screen of its own such as Ctrl+Alt+Del or a UAC
 /// prompt: then the desktop that receives the input belongs to the system, and this app can't
 /// open it. That alone isn't enough: Windows 11 shows the first page of its lock screen (the

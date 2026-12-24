@@ -649,13 +649,26 @@ fn pomodoro_tick(app: &Rc<App>) {
     let others_in_use = sharing::others_in_use(app);
     let paused_away = sharing::paused_away(app);
 
+    let waiting;
     let (in_use, lock_change) = {
         let mut slot = app.pomodoro.borrow_mut();
         let Some(run) = slot.as_mut() else { return };
         let in_use = run.lock_pause.in_use(now, unlocked);
         let paused = run.tracker.paused_at().is_some();
-        let action = pomodoro::lock_action(in_use, unlocked, others_in_use, paused, paused_away, in_break_lock);
+        let slept = run.lock_pause.slept(power::uptime_ms(), now, others_in_use);
+        let action = match slept {
+            pomodoro::Slept::Since(since) if run.tracker.pause_since(since, now) => {
+                log!("[pomodoro] the PC slept: auto-paused since {:?}", run.tracker.paused_at());
+                Some(pomodoro::LockAction::Pause)
+            }
+            // Nor may a break start before it's known
+            pomodoro::Slept::Unsure if !paused => None,
+            _ => pomodoro::lock_action(in_use, unlocked, others_in_use, paused, paused_away, in_break_lock),
+        };
+        waiting = slept == pomodoro::Slept::Unsure && !paused;
         match action {
+            // Already done, from when it fell asleep
+            Some(pomodoro::LockAction::Pause) if run.tracker.paused_at().is_some() => run.reminder = None,
             Some(pomodoro::LockAction::Pause) => {
                 run.tracker.pause(now);
                 run.reminder = None;
@@ -678,6 +691,8 @@ fn pomodoro_tick(app: &Rc<App>) {
     sharing::set_in_use(app, in_use);
     if let Some(shared) = lock_change {
         sharing::publish_auto(app, shared);
+    }
+    if waiting || lock_change.is_some() {
         update_pomodoro_view(app);
         return;
     }
