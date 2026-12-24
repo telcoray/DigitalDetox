@@ -204,7 +204,7 @@ fn start(app: &Rc<App>) {
     let start = time_format::now_ms();
     let plan = app.settings.borrow().pomodoro;
     crate::run_pomodoro(app, start, None, plan);
-    crate::sharing::publish(app, crate::sync::Shared::Pomodoro { start, paused_at: None, plan });
+    crate::sharing::publish(app, crate::sync::Shared::Pomodoro { start, paused_at: None, away: false, plan });
 }
 
 pub fn cancel(app: &Rc<App>) {

@@ -44,15 +44,15 @@ public class AwayPauseTest {
     @Test public void goesOnFromWhereItStopped() throws Exception {
         JSONObject paused = AwayPause.paused(pomodoro(",\"plan\":{\"work\":50}"), 10 * MIN);
         JSONObject resumed = AwayPause.resumed(paused, 100 * MIN);
-        assertFalse(resumed.has("paused_at"));
+        assertTrue(paused.getBoolean("away"));
+        assertFalse(resumed.has("paused_at") || resumed.has("away"));
         assertEquals(40 * MIN, Session.phase(resumed, 100 * MIN).remaining());
         assertEquals(39 * MIN, Session.phase(resumed, 101 * MIN).remaining());
     }
 
     @Test public void otherDevicesAreNotStopped() {
-        assertTrue(AwayPause.mayPause(true, false, true));
-        assertTrue(AwayPause.mayPause(false, true, false));
-        assertFalse(AwayPause.mayPause(false, true, true));
-        assertFalse(AwayPause.mayPause(false, false, false));
+        assertTrue(AwayPause.mayPause(true, true));
+        assertTrue(AwayPause.mayPause(false, false));
+        assertFalse(AwayPause.mayPause(false, true));
     }
 }

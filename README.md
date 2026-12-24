@@ -117,7 +117,7 @@ Click **Change times**, under the timer, to choose the minutes of focus, of the 
 
 With **Start on its own each day**, above the button or in the tray menu, the first time you use the PC each day a card counts down 30 seconds and then starts the Pomodoro, on your paired devices too. Click **Not today** to skip it. In new installations it's on for PCs and laptops (from the day after installing) and off for phones and tablets.
 
-On a phone or tablet, the focus time stops while the screen is off or locked, even with music playing, and goes on when you unlock it. Breaks aren't paused. If the Pomodoro is shared with a computer that's online, it keeps going so your devices stay together.
+The focus time counts only while you use one of your devices. When your PC is locked (Win+L) and your phone's screen is off or locked, even with music playing, it stops, and it goes on when you unlock any of them. Breaks aren't paused.
 
 <br clear="right" />
 

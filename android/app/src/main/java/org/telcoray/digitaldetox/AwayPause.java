@@ -4,16 +4,17 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * A Pomodoro on the phone counts only the time the phone is really used: with the screen off or
- * locked (even if music is playing) the focus time stops, and it goes on after the unlock. Breaks
- * aren't paused. One paused by hand stays paused. See DetoxService.checkAway.
+ * A Pomodoro counts only the time one of your devices is really used: with this phone's screen off
+ * or locked (even if music is playing) and no other device in use, the focus time stops, and the
+ * first device used again resumes it ("away" marks such a pause). Breaks aren't paused. One paused
+ * by hand stays paused. See DetoxService.checkAway, and lock_action in src/pomodoro.rs for Windows.
  */
 final class AwayPause {
     private AwayPause() {}
 
-    /** Whether time here is this phone's to stop: not a Pomodoro led by another device, or one a computer is following */
-    static boolean mayPause(boolean local, boolean startedHere, boolean computerFollows) {
-        return local || (startedHere && !computerFollows);
+    /** Another device in use keeps a shared Pomodoro going, not one that's only on this phone */
+    static boolean mayPause(boolean local, boolean othersInUse) {
+        return local || !othersInUse;
     }
 
     /**
@@ -33,7 +34,7 @@ final class AwayPause {
     }
 
     static JSONObject paused(JSONObject shared, long at) throws JSONException {
-        return new JSONObject(shared.toString()).put("paused_at", at);
+        return new JSONObject(shared.toString()).put("paused_at", at).put("away", true);
     }
 
     /** Goes on from where it stopped, with the same plan */
@@ -41,6 +42,7 @@ final class AwayPause {
         JSONObject s = new JSONObject(shared.toString());
         long stopped = Math.max(0, now - s.optLong("paused_at"));
         s.remove("paused_at");
+        s.remove("away");
         return s.put("start", s.optLong("start") + stopped);
     }
 }

@@ -179,70 +179,52 @@ impl Tracker {
     }
 }
 
-/// How long Windows must stay on its lock/sign-in screen before auto-pausing a Pomodoro
-/// started on this PC (avoids pausing on brief UAC prompts, which also use a secure desktop).
+/// How long Windows must stay on its lock/sign-in screen before this PC counts as not in use
+/// (brief UAC prompts also use a secure desktop).
 const LOCK_PAUSE_GRACE: Duration = Duration::from_secs(5);
 
-/// What `LockPause` wants `pomodoro_tick` to do when Windows locks or unlocks.
+/// What `pomodoro_tick` has to do when Windows locks or unlocks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LockAction {
     Pause,
     Resume,
 }
 
-/// Tracks whether the PC has been locked long enough to pause a Pomodoro led by this device,
-/// and remembers that pause so unlocking Windows resumes it automatically.
-#[derive(Default)]
+/// Since when Windows has been locked
+#[derive(Clone, Copy, Default)]
 pub struct LockPause {
     locked_since: Option<u64>,
-    paused_by_lock: bool,
 }
 
 impl LockPause {
-    /// Checks Windows' lock-screen state on each Pomodoro tick:
-    /// - Returns `Some(LockAction::Pause)` once Windows has been locked for `LOCK_PAUSE_GRACE`
-    ///   while this PC is leading an active (unpaused) Pomodoro outside a break.
-    /// - Returns `Some(LockAction::Resume)` as soon as Windows is unlocked again, if (and only if)
-    ///   this pause was triggered by the lock screen and wasn't overridden by another device.
-    pub fn tick(
-        &mut self,
-        now_ms: u64,
-        desktop_unlocked: bool,
-        local_author: bool,
-        paused: bool,
-        in_break_lock: bool,
-    ) -> Option<LockAction> {
-        if !local_author || in_break_lock {
-            self.locked_since = None;
-            self.paused_by_lock = false;
-            return None;
-        }
+    /// Whether this PC counts as in use: until it has been locked for `LOCK_PAUSE_GRACE`
+    pub fn in_use(&mut self, now_ms: u64, desktop_unlocked: bool) -> bool {
         if desktop_unlocked {
             self.locked_since = None;
-            if self.paused_by_lock && paused {
-                self.paused_by_lock = false;
-                return Some(LockAction::Resume);
-            }
-            self.paused_by_lock = false;
-            return None;
-        }
-        if paused {
-            self.locked_since = None;
-            return None;
+            return true;
         }
         let since = *self.locked_since.get_or_insert(now_ms);
-        if now_ms.saturating_sub(since) >= LOCK_PAUSE_GRACE.as_millis() as u64 {
-            self.locked_since = None;
-            self.paused_by_lock = true;
-            Some(LockAction::Pause)
-        } else {
-            None
-        }
+        now_ms.saturating_sub(since) < LOCK_PAUSE_GRACE.as_millis() as u64
     }
+}
 
-    pub fn clear(&mut self) {
-        self.locked_since = None;
-        self.paused_by_lock = false;
+/// The focus time runs while at least one of your devices is in use, wherever the Pomodoro was
+/// started. With none, it pauses (`paused_away`), and the first one used again resumes it. A
+/// pause made by hand stays, and breaks go on.
+pub fn lock_action(
+    in_use: bool,
+    desktop_unlocked: bool,
+    others_in_use: bool,
+    paused: bool,
+    paused_away: bool,
+    in_break_lock: bool,
+) -> Option<LockAction> {
+    if in_break_lock {
+        None
+    } else if paused {
+        (paused_away && desktop_unlocked).then_some(LockAction::Resume)
+    } else {
+        (!in_use && !others_in_use).then_some(LockAction::Pause)
     }
 }
 
@@ -364,55 +346,36 @@ mod tests {
     }
 
     #[test]
-    fn pauses_after_windows_lock_and_resumes_on_unlock() {
+    fn brief_uac_prompts_are_not_a_lock() {
         let mut lp = LockPause::default();
-        assert_eq!(lp.tick(1_000, true, true, false, false), None);
-        // Locked at 2s: brief UAC-like lock (<5s) does not pause
-        assert_eq!(lp.tick(2_000, false, true, false, false), None);
-        assert_eq!(lp.tick(6_999, false, true, false, false), None);
-        assert_eq!(lp.tick(7_000, false, true, false, false), Some(LockAction::Pause));
-        // Stays paused while still locked
-        assert_eq!(lp.tick(60_000, false, true, true, false), None);
-        // Unlocking Windows resumes automatically once
-        assert_eq!(lp.tick(61_000, true, true, true, false), Some(LockAction::Resume));
-        assert_eq!(lp.tick(62_000, true, true, false, false), None);
+        assert!(lp.in_use(1_000, false));
+        assert!(lp.in_use(5_999, false));
+        assert!(lp.in_use(6_000, true));
+        // The 5 s start over
+        assert!(lp.in_use(7_000, false));
+        assert!(lp.in_use(11_999, false));
+        assert!(!lp.in_use(12_000, false));
+        assert!(lp.in_use(60_000, true));
     }
 
     #[test]
-    fn manual_pause_is_not_resumed_on_unlock() {
-        let mut lp = LockPause::default();
-        // Already paused manually before locking Windows
-        assert_eq!(lp.tick(1_000, true, true, true, false), None);
-        assert_eq!(lp.tick(2_000, false, true, true, false), None);
-        assert_eq!(lp.tick(20_000, false, true, true, false), None);
-        // Unlocking Windows keeps the manual pause intact
-        assert_eq!(lp.tick(21_000, true, true, true, false), None);
+    fn pauses_only_when_no_device_is_in_use() {
+        let locked = |others, paused, away, in_break| lock_action(false, false, others, paused, away, in_break);
+        assert_eq!(locked(false, false, false, false), Some(LockAction::Pause));
+        // The phone or the other computer is in use
+        assert_eq!(locked(true, false, false, false), None);
+        // The break's own lock goes on
+        assert_eq!(locked(false, false, false, true), None);
+        // Paused already
+        assert_eq!(locked(false, true, true, false), None);
+        // Locked for less than 5 s, or in use
+        assert_eq!(lock_action(true, false, false, false, false, false), None);
+        assert_eq!(lock_action(true, true, false, false, false, false), None);
     }
 
     #[test]
-    fn brief_uac_prompt_resets_lock_pause_timer() {
-        let mut lp = LockPause::default();
-        assert_eq!(lp.tick(1_000, false, true, false, false), None);
-        assert_eq!(lp.tick(4_000, false, true, false, false), None);
-        // Desktop unlocked again before 5s
-        assert_eq!(lp.tick(4_500, true, true, false, false), None);
-        // Locked again: full 5s grace starts over
-        assert_eq!(lp.tick(5_000, false, true, false, false), None);
-        assert_eq!(lp.tick(9_999, false, true, false, false), None);
-        assert_eq!(lp.tick(10_000, false, true, false, false), Some(LockAction::Pause));
-    }
-
-    #[test]
-    fn never_auto_pauses_remote_pomodoro_or_active_break() {
-        let mut lp = LockPause::default();
-        // Pomodoro started on another device (e.g. desktop while laptop is locked): never pause it
-        assert_eq!(lp.tick(0, false, false, false, false), None);
-        assert_eq!(lp.tick(60_000, false, false, false, false), None);
-        // Already inside a break lock: pressing Win+L must not pause/escape it
-        assert_eq!(lp.tick(0, false, true, false, true), None);
-        assert_eq!(lp.tick(60_000, false, true, false, true), None);
-        // Already paused: no duplicate pause
-        assert_eq!(lp.tick(0, false, true, true, false), None);
-        assert_eq!(lp.tick(60_000, false, true, true, false), None);
+    fn unlocking_resumes_only_an_automatic_pause() {
+        assert_eq!(lock_action(true, true, false, true, true, false), Some(LockAction::Resume));
+        assert_eq!(lock_action(true, true, false, true, false, false), None);
     }
 }

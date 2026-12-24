@@ -98,7 +98,7 @@ fn exits_from_json(value: &Value) -> Vec<sync::Exit> {
 
 fn event_to_json(event: sync::Event) -> Value {
     match event {
-        sync::Event::Remote { role, device, name, form, version, shared, exits } => json!({
+        sync::Event::Remote { role, device, name, form, version, shared, exits, in_use } => json!({
             "type": "remote",
             "role": role,
             "device": device.to_string(),
@@ -108,6 +108,7 @@ fn event_to_json(event: sync::Event) -> Value {
             "author": version.device.to_string(),
             "shared": shared,
             "exits": exits_to_json(&exits),
+            "in_use": in_use,
         }),
         sync::Event::Request { from, from_name, minutes, enforce } => json!({
             "type": "request",
@@ -184,6 +185,7 @@ fn handle(request: Value) -> Result<Value, String> {
         "status" => {
             engine.net.set_status(serde_json::from_value(request["shared"].clone()).map_err(|e| e.to_string())?);
         }
+        "in_use" => engine.net.set_in_use(request["in_use"].as_bool().ok_or("missing in_use")?),
         "exits" => engine.net.add_exits(exits_from_json(&request["exits"])),
         "enable" => engine.net.set_enabled(request["enabled"].as_bool().unwrap_or(false)),
         "group" => engine.net.set_group(group(&request["group"])?),

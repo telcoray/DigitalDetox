@@ -14,12 +14,18 @@ _Last updated: 2026-12-24_
   - "Start on its own each day" is on by default in new Windows installs, from the day after
     installing (`Settings::new_install`); updates keep what they had. Android stays off by default.
     The PC's daily Pomodoro still starts on paired phones too (choice of 2026-11-20).
-  - Android: a Pomodoro's focus time stops while the screen is off or locked and goes on after the
-    unlock (`AwayPause.java`, `DetoxService.checkAway`); breaks aren't paused. Only for one kept on
-    the phone or started there with no paired computer online when the screen goes off: otherwise
-    the phone's screen timeout would stop the PC's Pomodoro (our choice, to confirm with the user).
-    These pauses raise the version by 1 only, so anything started elsewhere meanwhile wins.
-    Not yet tested on real devices.
+  - A Pomodoro's focus time runs while at least one of your own devices is in use, wherever it was
+    started (user's request: a PC or laptop in use keeps the phone's going; with Win+L and the
+    phone locked it must stop). With none it pauses, and the first device used again resumes it;
+    breaks aren't paused. "In use": Windows not locked (5 s grace), phone unlocked with the screen on.
+    `pomodoro::lock_action`, `AwayPause.java`, `DetoxService.checkAway`. Replaces 2.15.2's rule
+    (only the PC that started it paused, whatever the phone was doing).
+  - Protocol: State carries `in_use`, a Pomodoro `away` (paused by itself). Both optional; **all
+    devices need the update** for this. Automatic changes raise the version by 1 (Android) or 2
+    (Windows), so anything done by hand meanwhile wins.
+  - A sleeping phone can miss the PC's pause: on unlock it asks for up to 10 s before starting a
+    break (`catchUp`); if nobody answers, it goes on from when a device was last in use.
+  - Tested in the emulator against a simulated PC, not yet on real devices.
 - Personal Mode sync roles & suggest/enforce detox over LAN (Phase 1, Windows & Android,
   `src/sync/protocol.rs`, `src/sync/mod.rs`, `src/sync/config.rs`, `src/sharing.rs`,
   `ui/main_window.slint`, `android/native/src/lib.rs`, `DetoxService.java`, `MainActivity.java`):
@@ -55,7 +61,7 @@ _Last updated: 2026-12-24_
   on the first launch of the new version, shows a compact "What's new in vX.Y.Z" card with a `✓`
   button that permanently dismisses it until the next update. Covered by unit tests on both
   platforms, and tested by the user with a real update.
-- Windows auto-pause/resume Pomodoro on lock screen (`pomodoro::LockPause`,
+- (Rule changed after 2.15.2, see the top.) Windows auto-pause/resume Pomodoro on lock screen (`pomodoro::LockPause`,
   `sharing::is_local_author`, `src/main.rs`): when this PC/laptop is leading an active Pomodoro
   (started or resumed here) and Windows stays on its lock/sign-in screen
   (`!power::desktop_unlocked()`, e.g. `Win+L` / keyboard lock button) for 5 seconds outside a break

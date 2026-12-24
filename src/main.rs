@@ -574,7 +574,7 @@ fn toggle_pomodoro(app: &Rc<App>) {
         let start = time_format::now_ms();
         let plan = app.settings.borrow().pomodoro;
         run_pomodoro(app, start, None, plan);
-        sharing::publish(app, sync::Shared::Pomodoro { start, paused_at: None, plan });
+        sharing::publish(app, sync::Shared::Pomodoro { start, paused_at: None, away: false, plan });
     }
 }
 
@@ -586,16 +586,15 @@ fn toggle_pause(app: &Rc<App>) {
         let Some(run) = slot.as_mut() else { return };
         if run.tracker.paused_at().is_some() {
             run.tracker.resume(now);
-            run.lock_pause.clear();
             log!("[pomodoro] resumed");
         } else {
             run.tracker.pause(now);
-            run.lock_pause.clear();
             // Nothing to save the work for now
             run.reminder = None;
             log!("[pomodoro] paused");
         }
         sync::Shared::Pomodoro {
+            away: false,
             start: run.tracker.start_ms(),
             paused_at: run.tracker.paused_at(),
             plan: run.tracker.plan(),
@@ -612,11 +611,13 @@ fn run_pomodoro(app: &Rc<App>, start_ms: u64, paused_at: Option<u64>, plan: pomo
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, Duration::from_secs(1), || with_app(pomodoro_tick));
     let tracker = pomodoro::Tracker::new(start_ms, paused_at, plan);
+    // Windows may be locked already: that doesn't start again with each change
+    let lock_pause = app.pomodoro.borrow().as_ref().map(|run| run.lock_pause).unwrap_or_default();
     let previous = app.pomodoro.replace(Some(PomodoroRun {
         tracker,
         _timer: timer,
         reminder: None,
-        lock_pause: pomodoro::LockPause::default(),
+        lock_pause,
     }));
     // Dropped outside the borrow: this removes its reminder card if it's shown
     drop(previous);
@@ -644,38 +645,39 @@ fn stop_pomodoro(app: &Rc<App>) {
 fn pomodoro_tick(app: &Rc<App>) {
     let now = time_format::now_ms();
     let unlocked = power::desktop_unlocked();
-    let local_author = sharing::is_local_author(app);
     let in_break_lock = app.session.borrow().is_some();
+    let others_in_use = sharing::others_in_use(app);
+    let paused_away = sharing::paused_away(app);
 
-    let lock_change = {
+    let (in_use, lock_change) = {
         let mut slot = app.pomodoro.borrow_mut();
         let Some(run) = slot.as_mut() else { return };
+        let in_use = run.lock_pause.in_use(now, unlocked);
         let paused = run.tracker.paused_at().is_some();
-        match run.lock_pause.tick(now, unlocked, local_author, paused, in_break_lock) {
+        let action = pomodoro::lock_action(in_use, unlocked, others_in_use, paused, paused_away, in_break_lock);
+        match action {
             Some(pomodoro::LockAction::Pause) => {
                 run.tracker.pause(now);
                 run.reminder = None;
-                log!("[pomodoro] auto-paused because Windows was locked");
-                Some(sync::Shared::Pomodoro {
-                    start: run.tracker.start_ms(),
-                    paused_at: run.tracker.paused_at(),
-                    plan: run.tracker.plan(),
-                })
+                log!("[pomodoro] auto-paused: Windows is locked and no other device is in use");
             }
             Some(pomodoro::LockAction::Resume) => {
                 run.tracker.resume(now);
-                log!("[pomodoro] auto-resumed because Windows was unlocked");
-                Some(sync::Shared::Pomodoro {
-                    start: run.tracker.start_ms(),
-                    paused_at: run.tracker.paused_at(),
-                    plan: run.tracker.plan(),
-                })
+                log!("[pomodoro] auto-resumed because Windows is unlocked");
             }
-            None => None,
+            None => {}
         }
+        let shared = action.map(|action| sync::Shared::Pomodoro {
+            start: run.tracker.start_ms(),
+            paused_at: run.tracker.paused_at(),
+            away: action == pomodoro::LockAction::Pause,
+            plan: run.tracker.plan(),
+        });
+        (in_use, shared)
     };
+    sharing::set_in_use(app, in_use);
     if let Some(shared) = lock_change {
-        sharing::publish(app, shared);
+        sharing::publish_auto(app, shared);
         update_pomodoro_view(app);
         return;
     }

@@ -35,9 +35,15 @@ public final class DetoxService extends Service {
  // "Break after 90 minutes" (Schedule tab), see BreakReminder
  final BreakReminder.Tracker breakTracker=new BreakReminder.Tracker();
  boolean breakOffered;
- // The focus time stops while the phone isn't used, see AwayPause. When that began (Session.now()),
- // else 0; whether a computer was following then; and the pause made here (its paused_at), else 0
- long awaySince,awayPausedAt;boolean computerFollows;
+ // The focus time stops while none of your devices is used, see AwayPause. When this phone stopped
+ // being used (Session.now()), else 0, and whether another device was in use since then
+ long awaySince;boolean othersFollow;
+ // What your own devices last said about being in use, and when one last was (Session.now())
+ final Map<String,Boolean> inUse=new HashMap<>();long othersUsedAt;Boolean sentInUse;
+ // Just unlocked: until then (elapsedRealtime) waits to hear what happened meanwhile, else 0
+ long catchUpUntil,catchUpFrom;
+ // Nobody answered: the time was worked out here, and a computer's own version of it counts more
+ boolean guessed;
  final long createdAt=SystemClock.elapsedRealtime();
  // Runs the tick at once: the phone may fall asleep right after its screen goes off
  final BroadcastReceiver screen=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){handler.removeCallbacks(tick);tick.run();}};
@@ -65,7 +71,7 @@ public final class DetoxService extends Service {
   nm.createNotificationChannel(dailyCh);
   startForeground(1,notification(getString(R.string.notif_ready_start)));
   var p=getSharedPreferences("session",0);device=p.getString("device",null);if(device==null){device=new BigInteger(64,new SecureRandom()).toString();p.edit().putString("device",device).commit();}
-  syncEnabled=p.getBoolean("sync",false);version=p.getLong("version",0);author=p.getString("author","0");escaped=p.getString("escaped","");local=p.getBoolean("local",false);awayPausedAt=p.getLong("awayPausedAt",0);
+  syncEnabled=p.getBoolean("sync",false);version=p.getLong("version",0);author=p.getString("author","0");escaped=p.getString("escaped","");local=p.getBoolean("local",false);guessed=p.getBoolean("guessed",false);
   try{shared=new JSONObject(p.getString("shared","{\"kind\":\"idle\"}"));}catch(Exception e){shared=obj("kind","idle");}
   try{exits=new JSONArray(p.getString("exits","[]"));}catch(Exception e){exits=new JSONArray();}
   try{JSONObject rm=new JSONObject(p.getString("roles","{}"));Iterator<String> it=rm.keys();while(it.hasNext()){String k=it.next();roles.put(k,rm.optString(k,"own"));}}catch(Exception ignored){}
@@ -132,15 +138,17 @@ public final class DetoxService extends Service {
   if(lockUntil==0&&pending!=null){shared=pending;pending=null;save();}long now=Session.now();
   if(lockUntil>0&&SystemClock.elapsedRealtime()>=lockUntil){escaped=lockKey;lockUntil=0;wallEnd=0;lockKey="";if(pending!=null){shared=pending;pending=null;}save();}
   checkWifiDrop();
-  boolean inUse=checkAway();
+  boolean used=checkAway();
+  // Not while asleep or just awake: another device may have paused or stopped it meanwhile
+  boolean current=used&&catchUpUntil==0;
   Session.Phase p=Session.phase(shared,now);
   // A Pomodoro with a set number of rounds is over: back to idle, like the device that started it
-  if(lockUntil==0&&p.key().equals("done")){update(obj("kind","idle"));p=Session.phase(shared,now);}
+  if(current&&lockUntil==0&&p.key().equals("done")){update(obj("kind","idle"));p=Session.phase(shared,now);}
   // The lock itself begins further down; meanwhile nothing else may start
   if(!checkMorning()){checkDaily();checkSchedule();checkBreakReminder();}
   // After those: a new day's lock or Pomodoro replaces one that stopped the evening before
-  if(inUse&&resumeAfterAway())p=Session.phase(shared,Session.now());
-  if(lockUntil==0&&p.locked()&&!p.key().equals(escaped)&&p.remaining()>=5000&&BlockService.instance!=null){lockKey=p.key();wallEnd=now+Math.min(p.remaining(),999*60000L);lockUntil=SystemClock.elapsedRealtime()+(wallEnd-now);save();}
+  if(current&&resumeAfterAway())p=Session.phase(shared,Session.now());
+  if(lockUntil==0&&p.locked()&&(current||!running())&&!p.key().equals(escaped)&&p.remaining()>=5000&&BlockService.instance!=null){lockKey=p.key();wallEnd=now+Math.min(p.remaining(),999*60000L);lockUntil=SystemClock.elapsedRealtime()+(wallEnd-now);save();}
   if(BlockService.instance!=null)BlockService.instance.refresh();
   sendStatus();
   showStatus(locked()?getString(R.string.notif_detox,Session.time(remaining())):running()?getString(shared.has("paused_at")?R.string.notif_pomodoro_paused:R.string.notif_pomodoro,Session.time(p.remaining())):syncEnabled?getString(R.string.notif_sync_enabled):getString(R.string.notif_ready));
@@ -180,9 +188,14 @@ public final class DetoxService extends Service {
   if(type.equals("remote")&&syncEnabled){
    JSONObject s=e.optJSONObject("shared");if(!peer.isEmpty()&&s!=null)peerShared.put(peer,s);
    if("own".equals(e.optString("role"))){
+    if(e.isNull("in_use"))inUse.remove(peer);else inUse.put(peer,e.optBoolean("in_use"));
+    if(usedNow(peer))othersUsedAt=Session.now();
+    boolean knows=computer(peer)||usedNow(peer);
+    // The first moments may still bring messages from before the phone slept
+    if(knows&&catchUpUntil>0&&catchUpUntil-SystemClock.elapsedRealtime()<=CATCH_UP-1500)catchUpUntil=0;
     mergeExits(e.optJSONArray("exits"));
     long t=e.optLong("time");String d=e.optString("author","0");
-    if(s!=null&&(t>version||(t==version&&new BigInteger(d).compareTo(new BigInteger(author))>0))){version=t;author=d;local=false;if(locked())pending=s;else shared=s;send(s);save();}
+    if(s!=null&&(t>version||(t==version&&(new BigInteger(d).compareTo(new BigInteger(author))>0||(guessed&&knows&&d.equals(author)))))){version=t;author=d;local=false;guessed=false;if(locked())pending=s;else shared=s;send(s);save();}
    }
   }
   if(type.equals("request")&&syncEnabled&&!locked()){
@@ -208,14 +221,14 @@ public final class DetoxService extends Service {
  void dismissSuggestion(){pendingSuggestionMinutes=0;getSystemService(NotificationManager.class).cancel(5);}
  void send(JSONObject s){if(nativeReady)rpc(obj("op","publish","time",version,"device",author,"shared",s));}
  void sendState(){if(!local)send(pending==null?shared:pending);}
- void publish(JSONObject s){if(locked())return;shared=s;pending=null;version=Session.now();author=device;escaped="";local=false;save();sendState();}
+ void publish(JSONObject s){if(locked())return;shared=s;pending=null;version=Session.now();author=device;escaped="";local=false;guessed=false;save();sendState();}
  /** Stops or resumes the time of the Pomodoro that's on. Only a step newer than it, so anything started on another device meanwhile wins. */
- void adjust(JSONObject s){if(locked())return;shared=s;if(!local)version++;save();sendState();}
+ void adjust(JSONObject s){if(locked())return;shared=s;if(!local&&!guessed)version++;save();sendState();}
  /** Like publish, but on this phone only: the version stays, so paired devices aren't told */
- void publishLocal(JSONObject s){if(locked())return;shared=s;pending=null;escaped="";local=true;save();}
+ void publishLocal(JSONObject s){if(locked())return;shared=s;pending=null;escaped="";local=true;guessed=false;save();}
  /** A change to the current session (pause, stop): shared only if the session was */
  void update(JSONObject s){if(local)publishLocal(s);else publish(s);}
- void save(){JSONObject rm=new JSONObject();try{for(var e:roles.entrySet())rm.put(e.getKey(),e.getValue());}catch(Exception ignored){}getSharedPreferences("session",0).edit().putString("shared",shared.toString()).putString("pending",pending==null?null:pending.toString()).putLong("version",version).putString("author",author).putBoolean("sync",syncEnabled).putString("escaped",escaped).putLong("wallEnd",wallEnd).putString("lockKey",lockKey).putBoolean("local",local).putLong("awayPausedAt",awayPausedAt).putString("exits",exits.toString()).putString("roles",rm.toString()).commit();}
+ void save(){JSONObject rm=new JSONObject();try{for(var e:roles.entrySet())rm.put(e.getKey(),e.getValue());}catch(Exception ignored){}getSharedPreferences("session",0).edit().putString("shared",shared.toString()).putString("pending",pending==null?null:pending.toString()).putLong("version",version).putString("author",author).putBoolean("sync",syncEnabled).putString("escaped",escaped).putLong("wallEnd",wallEnd).putString("lockKey",lockKey).putBoolean("local",local).putBoolean("guessed",guessed).putString("exits",exits.toString()).putString("roles",rm.toString()).commit();}
  int exitsLeft(){return Session.exitsLeft(exits,MorningLock.dayStart(java.time.LocalDateTime.now()));}
  /** Exits a paired device knows of: kept, so the daily limit counts them (merged as on Windows) */
  void mergeExits(JSONArray add){if(add==null||add.length()==0)return;JSONObject r=rpc(obj("op","merge_exits","known",exits,"new",add,"now",Session.now()));JSONArray merged=r.optJSONArray("exits");if(r.optBoolean("changed")&&merged!=null){exits=merged;save();}}
@@ -236,29 +249,52 @@ public final class DetoxService extends Service {
   else if(ACCEPT_SUGGESTION.equals(a))acceptSuggestion();else if(DISMISS_SUGGESTION.equals(a))dismissSuggestion();
   return START_STICKY;}
 
- /** One of your own computers is online (or a device too old to say what it is) */
- boolean computerOnline(){for(String id:online()){String f=forms.get(id);if("own".equals(roleOf(id))&&!"phone".equals(f)&&!"tablet".equals(f))return true;}return false;}
- /** Stops the focus time while the screen is off or locked. True if the phone is in use. */
+ static final long CATCH_UP=10000;
+ /** Anything but a phone or tablet (or too old to say what it is) */
+ boolean computer(String id){String f=forms.get(id);return !"phone".equals(f)&&!"tablet".equals(f);}
+ /** One too old to say whether it's used: a computer may be, a phone usually isn't */
+ boolean usedNow(String id){Boolean u=inUse.get(id);return u==null?computer(id):u;}
+ /** Whether someone is using another of your own devices that's online */
+ boolean othersInUse(){if(syncEnabled)for(String id:online())if("own".equals(roleOf(id))&&usedNow(id))return true;return false;}
+ /** Stops the focus time while none of your devices is in use. True if this one is. */
  boolean checkAway()throws JSONException{
-  if(getSystemService(PowerManager.class).isInteractive()&&!getSystemService(KeyguardManager.class).isKeyguardLocked()){awaySince=0;return true;}
-  if(awaySince==0){
-   // Just started: paired computers haven't been heard yet
-   if(syncEnabled&&!local&&SystemClock.elapsedRealtime()-createdAt<15000)return false;
-   // Decided now: once the phone sleeps, it no longer hears the computers
-   awaySince=Session.now();computerFollows=syncEnabled&&computerOnline();
+  boolean used=getSystemService(PowerManager.class).isInteractive()&&!getSystemService(KeyguardManager.class).isKeyguardLocked();
+  if(nativeReady&&(sentInUse==null||sentInUse!=used)){sentInUse=used;rpc(obj("op","in_use","in_use",used));}
+  if(used){
+   if(awaySince>0){
+    // Another device was in use: it may have paused meanwhile, and the phone slept through it
+    if(othersFollow&&syncEnabled&&!local&&running()&&!shared.has("paused_at")&&!locked()){catchUpUntil=SystemClock.elapsedRealtime()+CATCH_UP;catchUpFrom=Math.max(awaySince,othersUsedAt);}
+    awaySince=0;
+   }
+   if(catchUpUntil>0)catchUp();
+   return true;
   }
-  if(locked()||!AwayPause.mayPause(local,device.equals(author),computerFollows))return false;
+  catchUpUntil=0;
+  if(awaySince==0){
+   // Just started: paired devices haven't been heard yet
+   if(syncEnabled&&!local&&SystemClock.elapsedRealtime()-createdAt<15000)return false;
+   awaySince=Session.now();othersFollow=false;
+  }
+  // Once true it stays: when the phone sleeps, it no longer hears them. They pause it themselves.
+  othersFollow|=othersInUse();
+  if(locked()||!AwayPause.mayPause(local,othersFollow))return false;
   long at=AwayPause.pauseAt(shared,awaySince,Session.now());
-  if(at>=0){awayPausedAt=at;adjust(AwayPause.paused(shared,at));}
+  if(at>=0)adjust(AwayPause.paused(shared,at));
   return false;
  }
- /** Back in use: the time goes on, unless it was paused by hand or changed on another device */
+ /** Asks the other devices, and if none answers (asleep, off) goes on from when one was last in use */
+ void catchUp()throws JSONException{
+  if(!running()||shared.has("paused_at")||locked()){catchUpUntil=0;return;}
+  if(SystemClock.elapsedRealtime()<catchUpUntil){refreshAddresses();return;}
+  catchUpUntil=0;
+  long now=Session.now(),at=AwayPause.pauseAt(shared,catchUpFrom,now);
+  if(at>=0){guessed=true;adjust(AwayPause.resumed(AwayPause.paused(shared,at),now));}
+ }
+ /** In use again: the time goes on, unless it was paused by hand */
  boolean resumeAfterAway()throws JSONException{
-  if(awayPausedAt==0||locked()||offerUntil>0)return false;
-  boolean ours=running()&&shared.optLong("paused_at")==awayPausedAt&&(local||device.equals(author));
-  awayPausedAt=0;
-  if(ours)adjust(AwayPause.resumed(shared,Session.now()));else save();
-  return ours;
+  if(!running()||!shared.has("paused_at")||!shared.optBoolean("away")||locked()||offerUntil>0)return false;
+  adjust(AwayPause.resumed(shared,Session.now()));
+  return true;
  }
 
  // "Break after 90 minutes" (Schedule tab): offers a 10-minute local break after 90 min of continuous use

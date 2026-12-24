@@ -33,6 +33,10 @@ pub enum Shared {
         // Set while paused. Optional, so older versions still read the message.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         paused_at: Option<u64>,
+        // Paused because none of your devices was in use: the first one used again resumes it.
+        // Older versions leave it out, and keep it paused until someone clicks Resume.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        away: bool,
         // Chosen on the device that started it. Older versions leave it out (and ignore it):
         // then it's the usual 25/5/15 with 4 rounds.
         #[serde(default)]
@@ -222,6 +226,10 @@ pub enum Message {
         /// The recent emergency exits the sender knows of. Older versions leave it out.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         exits: Vec<Exit>,
+        /// Whether someone is using the sender (not locked, screen on). Older versions, and
+        /// messages to other people's devices, leave it out.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        in_use: Option<bool>,
     },
     /// A targeted detox suggestion (`enforce = false`) or enforcement (`enforce = true`) sent
     /// to someone else's device, signed with the key of their `Link`.
@@ -392,19 +400,20 @@ mod tests {
             device: 1,
             name: "PC".into(),
             version: Version { time: 10, device: 1 },
-            shared: Shared::Pomodoro { start: 123, paused_at: Some(456), plan: Plan { work: 50, ..Plan::default() } },
+            shared: Shared::Pomodoro { start: 123, paused_at: Some(456), away: true, plan: Plan { work: 50, ..Plan::default() } },
             reply: false,
             sent_at: Some(1000),
             form: Some(Form::Laptop),
             exits: vec![Exit { at: 900, device: 2 }],
+            in_use: Some(false),
         }
     }
 
     #[test]
     fn device_kinds_are_optional_and_unknown_ones_are_tolerated() {
         let json = r#"{"type":"state","group":7,"device":1,"name":"PC","version":{"time":10,"device":1},"shared":{"kind":"idle"}}"#;
-        let Ok(Message::State { form, .. }) = serde_json::from_str(json) else { panic!() };
-        assert_eq!(form, None);
+        let Ok(Message::State { form, in_use, .. }) = serde_json::from_str(json) else { panic!() };
+        assert_eq!((form, in_use), (None, None));
         let json = json.replace(r#""name""#, r#""form":"watch","name""#);
         let Ok(Message::State { form, .. }) = serde_json::from_str(&json) else { panic!() };
         assert_eq!(form, Some(Form::Other));
@@ -452,9 +461,9 @@ mod tests {
     #[test]
     fn a_pomodoro_from_an_older_version_has_the_usual_plan() {
         let old: Shared = serde_json::from_str(r#"{"kind":"pomodoro","start":5}"#).unwrap();
-        assert_eq!(old, Shared::Pomodoro { start: 5, paused_at: None, plan: Plan::default() });
+        assert_eq!(old, Shared::Pomodoro { start: 5, paused_at: None, away: false, plan: Plan::default() });
         let half: Shared = serde_json::from_str(r#"{"kind":"pomodoro","start":5,"plan":{"work":50}}"#).unwrap();
-        assert_eq!(half, Shared::Pomodoro { start: 5, paused_at: None, plan: Plan { work: 50, ..Plan::default() } });
+        assert_eq!(half, Shared::Pomodoro { start: 5, paused_at: None, away: false, plan: Plan { work: 50, ..Plan::default() } });
     }
 
     #[test]

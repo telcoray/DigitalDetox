@@ -51,7 +51,17 @@ const KNOWN_FOR: Duration = Duration::from_secs(60);
 pub enum Event {
     /// A paired device announced its activity. `version` and `exits` (the recent emergency exits
     /// it knows of) are only set for your own devices: nobody else's activity is followed.
-    Remote { role: Role, device: u64, name: String, form: Option<Form>, version: Version, shared: Shared, exits: Vec<Exit> },
+    /// `in_use` too, unless it runs an older version.
+    Remote {
+        role: Role,
+        device: u64,
+        name: String,
+        form: Option<Form>,
+        version: Version,
+        shared: Shared,
+        exits: Vec<Exit>,
+        in_use: Option<bool>,
+    },
     /// A paired device suggested (`enforce = false`) or enforced (`enforce = true`) a detox on this device
     Request { from: u64, from_name: String, minutes: u32, enforce: bool },
     /// Pairing succeeded. `role` is what the other device is to this one. With `Own`, `group` is
@@ -65,6 +75,7 @@ enum Command {
     Publish(Version, Shared),
     SetStatus(Shared),
     AddExits(Vec<Exit>),
+    SetInUse(bool),
     SendRequest { target: u64, minutes: u32, enforce: bool },
     SetEnabled(bool),
     SetGroup(Option<Group>),
@@ -113,6 +124,7 @@ impl Sync {
             last_announce: None,
             clocks: clock::Clocks::default(),
             exits: Vec::new(),
+            in_use: None,
             seen_requests: Vec::new(),
         };
         std::thread::spawn(move || worker.run(receiver, on_event));
@@ -128,6 +140,11 @@ impl Sync {
     /// the people whose role lets them see it
     pub fn set_status(&self, status: Shared) {
         let _ = self.commands.send(Command::SetStatus(status));
+    }
+
+    /// Whether someone is using this device, for your own other ones
+    pub fn set_in_use(&self, in_use: bool) {
+        let _ = self.commands.send(Command::SetInUse(in_use));
     }
 
     /// Emergency exits to tell the paired devices about: used here, or saved from before
@@ -224,6 +241,8 @@ struct Worker {
     clocks: clock::Clocks,
     // The recent emergency exits known here, passed on with every announcement
     exits: Vec<Exit>,
+    // Whether someone is using this device, once known
+    in_use: Option<bool>,
     // Recently handled request IDs, so duplicate UDP copies are ignored
     seen_requests: Vec<u64>,
 }
@@ -275,6 +294,12 @@ impl Worker {
             }
             Command::AddExits(exits) => {
                 if protocol::merge_exits(&mut self.exits, &exits, clock::now_ms()) {
+                    self.announce();
+                }
+            }
+            Command::SetInUse(in_use) => {
+                if self.in_use != Some(in_use) {
+                    self.in_use = Some(in_use);
                     self.announce();
                 }
             }
@@ -367,9 +392,18 @@ impl Worker {
                     self.send_to(&self.link_packet(link, true), from);
                 }
                 let role = link.role;
-                Some(Event::Remote { role, device, name, form, version: Version::default(), shared, exits: Vec::new() })
+                Some(Event::Remote {
+                    role,
+                    device,
+                    name,
+                    form,
+                    version: Version::default(),
+                    shared,
+                    exits: Vec::new(),
+                    in_use: None,
+                })
             }
-            Message::State { group, device, name, version, shared, reply, sent_at, form, exits } => {
+            Message::State { group, device, name, version, shared, reply, sent_at, form, exits, in_use } => {
                 let ours = self.group.as_ref().is_some_and(|g| g.id == group);
                 // A device that was paired again as someone else's isn't one of yours any more
                 if !ours || device == self.device || self.links.iter().any(|l| l.peer == device) {
@@ -388,7 +422,7 @@ impl Worker {
                     // Kept here too, so they reach devices that only hear this one
                     protocol::merge_exits(&mut self.exits, &exits, clock::now_ms());
                 }
-                Some(Event::Remote { role: Role::Own, device, name, form, version, shared, exits })
+                Some(Event::Remote { role: Role::Own, device, name, form, version, shared, exits, in_use })
             }
             Message::Request { group, id, from: sender, from_name, target, minutes, enforce, sent_at } => {
                 let Channel::Link(link) = &channel else { return None };
@@ -580,6 +614,7 @@ impl Worker {
             sent_at: Some(clock::system_ms()),
             form: Some(self.form),
             exits: self.exits.clone(),
+            in_use: self.in_use,
         };
         Some(protocol::encode_signed(&message, &group.key))
     }
@@ -598,6 +633,7 @@ impl Worker {
             sent_at: Some(clock::system_ms()),
             form: Some(self.form),
             exits: Vec::new(),
+            in_use: None,
         };
         protocol::encode_signed(&message, &link.group.key)
     }
@@ -648,6 +684,7 @@ mod tests {
             last_announce: None,
             clocks: clock::Clocks::default(),
             exits: Vec::new(),
+            in_use: None,
             seen_requests: Vec::new(),
         }
     }
@@ -701,6 +738,7 @@ mod tests {
         friend.current = Some((Version { time: 100, device: 3 }, Shared::Detox { ends_at: 999 }));
         friend.status = Shared::Detox { ends_at: 999 };
         friend.exits = vec![Exit { at: clock::now_ms(), device: 3 }];
+        friend.command(Command::SetInUse(true));
         let shared = friend.state_packet(false).unwrap();
         let told = friend.link_packet(&friend.links[0], false);
         for packet in [&shared, &told] {
@@ -708,8 +746,9 @@ mod tests {
         }
         assert!(hear(&mut pc, &shared).is_none());
         // The PC learns that the friend is on, and nothing else
-        let Some(Event::Remote { role, version, shared, exits, .. }) = hear(&mut pc, &told) else { panic!() };
+        let Some(Event::Remote { role, version, shared, exits, in_use, .. }) = hear(&mut pc, &told) else { panic!() };
         assert_eq!((role, version, shared), (Role::Friend, Version::default(), Shared::Idle));
+        assert_eq!(in_use, None);
         assert!(exits.is_empty() && pc.exits.is_empty());
         // Nor does the friend hear the laptop
         assert!(hear(&mut friend, &laptop.state_packet(false).unwrap()).is_none());
@@ -727,7 +766,8 @@ mod tests {
         let detox = (Version { time: 100, device: 2 }, Shared::Detox { ends_at: 999 });
         phone.current = Some(detox);
         phone.exits = vec![Exit { at: clock::now_ms(), device: 2 }];
-        let Some(Event::Remote { role: Role::Own, version, shared, exits, .. }) =
+        phone.command(Command::SetInUse(false));
+        let Some(Event::Remote { role: Role::Own, version, shared, exits, in_use: Some(false), .. }) =
             hear(&mut pc, &phone.state_packet(false).unwrap())
         else {
             panic!()

@@ -48,6 +48,8 @@ pub struct Sharing {
     lock_ends_at: Cell<u64>,
     // When each paired device was last heard from
     seen: RefCell<HashMap<u64, Instant>>,
+    // Whether your own devices are in use, as far as they said
+    in_use: RefCell<HashMap<u64, Option<bool>>>,
     // Last reported activity per peer, for status display (never shown for Friend)
     peer_shared: RefCell<HashMap<u64, Shared>>,
     // Active corner card for an incoming detox suggestion
@@ -66,6 +68,7 @@ impl Sharing {
             apply_after_lock: Cell::new(false),
             lock_ends_at: Cell::new(0),
             seen: RefCell::default(),
+            in_use: RefCell::default(),
             peer_shared: RefCell::default(),
             suggestion_card: RefCell::default(),
             invite_code: RefCell::default(),
@@ -134,18 +137,53 @@ pub fn publish(app: &App, shared: Shared) {
     }
 }
 
-/// True when the current activity was started or last changed by this device.
-pub fn is_local_author(app: &App) -> bool {
-    let version = app.sharing.current.get().0;
-    version.time > 0 && version.device == app.sharing.config.borrow().device
+/// The Pomodoro paused or resumed by itself (see `pomodoro::LockPause`). Only a step newer than
+/// the state it changes, so anything done by hand on another device meanwhile wins. The phone's
+/// steps are of 1: if both pause at the same moment, this one's counts everywhere.
+pub fn publish_auto(app: &App, shared: Shared) {
+    let mut version = app.sharing.current.get().0;
+    version.time += 2;
+    app.sharing.current.set((version, shared));
+    if let Some(net) = app.sharing.net.borrow().as_ref() {
+        net.publish(version, shared);
+    }
+}
+
+/// Whether the Pomodoro is paused because no device was in use, rather than by hand
+pub fn paused_away(app: &App) -> bool {
+    matches!(app.sharing.current.get().1, Shared::Pomodoro { paused_at: Some(_), away: true, .. })
+}
+
+pub fn set_in_use(app: &App, in_use: bool) {
+    if let Some(net) = app.sharing.net.borrow().as_ref() {
+        net.set_in_use(in_use);
+    }
+}
+
+/// Whether someone is using another of your own devices that's online
+pub fn others_in_use(app: &App) -> bool {
+    let sharing = &app.sharing;
+    let config = sharing.config.borrow();
+    config.enabled
+        && sharing.in_use.borrow().iter().any(|(&device, &in_use)| {
+            // A version too old to say: a computer may be in use, a phone usually isn't
+            let form = config.peers.iter().find(|p| p.id == device).and_then(|p| p.form);
+            sharing.is_online(device)
+                && in_use.unwrap_or(matches!(form, Some(sync::Form::Desktop | sync::Form::Laptop)))
+        })
 }
 
 pub fn on_event(app: &Rc<App>, event: Event) {
     let sharing = &app.sharing;
     match event {
-        Event::Remote { role, device, name, form, version, shared, exits } => {
+        Event::Remote { role, device, name, form, version, shared, exits, in_use } => {
             sharing.seen.borrow_mut().insert(device, Instant::now());
             sharing.peer_shared.borrow_mut().insert(device, shared);
+            if role == Role::Own {
+                sharing.in_use.borrow_mut().insert(device, in_use);
+            } else {
+                sharing.in_use.borrow_mut().remove(&device);
+            }
             let mut config = sharing.config.borrow_mut();
             if config.remember_peer(device, &name, form, |id| sharing.is_online(id)) {
                 config.save();
@@ -296,7 +334,7 @@ pub fn after_lock(app: &Rc<App>) {
 fn apply(app: &Rc<App>) {
     match app.sharing.current.get().1 {
         Shared::Idle => crate::stop_pomodoro(app),
-        Shared::Pomodoro { start, paused_at, plan } => {
+        Shared::Pomodoro { start, paused_at, plan, .. } => {
             let running = app
                 .pomodoro
                 .borrow()
@@ -435,6 +473,7 @@ fn update_status(app: &App) {
     let net = app.sharing.net.borrow();
     let Some(net) = net.as_ref() else { return };
     let pomodoro = app.pomodoro.borrow().as_ref().map(|run| Shared::Pomodoro {
+        away: false,
         start: run.tracker.start_ms(),
         paused_at: run.tracker.paused_at(),
         plan: run.tracker.plan(),
