@@ -493,5 +493,26 @@ public final class BlockService extends AccessibilityService {
     }
 
     @Override public void onInterrupt() { remove(); }
-    @Override public void onDestroy() { instance = null; remove(); super.onDestroy(); }
+    @Override public void onDestroy() {
+        // Android may have connected a new one before destroying this one
+        if (instance == this) instance = null;
+        remove();
+        super.onDestroy();
+    }
+
+    /** Turned on in Android's settings, whether or not Android has started it (after a restart it may not) */
+    static boolean switchedOn(Context c) {
+        return listed(Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
+            c.getPackageName(), BlockService.class.getName());
+    }
+
+    /** Pure, for the tests: "package/class" entries separated by ':', the class maybe shortened to ".Class" */
+    static boolean listed(String enabled, String pkg, String cls) {
+        if (enabled == null) return false;
+        for (String entry : enabled.split(":")) {
+            if (entry.equals(pkg + "/" + cls)) return true;
+            if (cls.startsWith(pkg + ".") && entry.equals(pkg + "/" + cls.substring(pkg.length()))) return true;
+        }
+        return false;
+    }
 }

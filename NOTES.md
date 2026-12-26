@@ -177,6 +177,12 @@ _Last updated: 2026-12-26_
 - Android blocking-off warning banner (`MainActivity.java`): shown right below the tab bar on all
   four tabs whenever the Accessibility service isn't running, with a quick "Set up blocking" button.
   Tested by the user on the phone (2026-12-22).
+- Android, after a phone restart (user's report, HONOR, 2026-12-26): the banner said blocking was off
+  while Android's switch was on. The switch being on doesn't mean Android started the service; an app
+  can't start it itself. **Cause not confirmed.** Not released, not tested: `BlockService.onDestroy`
+  no longer clears a newer instance, and the banner and guide now say "off and on again" when the
+  switch is on but the service isn't running (`switchedOn`). To check: whether allowing all three
+  options in HONOR's App launch settings avoids it.
 - Android emergency exit friction & escape-hatch hardening (`EmergencyPolicy.java`, `BlockService.java`,
   `DetoxService.java`, `MainActivity.java`): emergency exit is hidden behind 5 taps on the lock-screen
   countdown timer, requires a continuous 30-second hold (progress bar) followed by a 5-second
@@ -310,7 +316,7 @@ _Last updated: 2026-12-26_
 ## winget
 
 - Package `telcoray.DigitalDetox`. Last version sent: **2.16.0** (2026-12-24, PR #516320 on
-  microsoft/winget-pkgs, waiting for review). Before that 2.14.1 is ours; 2.15.0 is there too, sent by
+  microsoft/winget-pkgs, merged 2026-12-24). Before that 2.14.1 is ours; 2.15.0 is there too, sent by
   someone else (`pl4nty`): check for an open PR before sending one.
 - From 2.7.0 on, the user chose not to send every release to winget, to avoid flooding the
   reviewers. The `winget` workflow is disabled in GitHub Actions; releases are published without it.

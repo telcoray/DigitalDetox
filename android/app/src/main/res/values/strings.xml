@@ -43,6 +43,9 @@
     <string name="set_up_blocking">Set up blocking</string>
     <string name="blocking_enabled">●  Blocking is enabled</string>
     <string name="blocking_off_banner">Blocking is off: this phone won\'t lock</string>
+    <string name="blocking_stalled_banner">Blocking is on, but Android hasn\'t started it: turn it off and on again</string>
+    <string name="blocking_stalled_title">Restart blocking</string>
+    <string name="blocking_stalled_message">Blocking is on in Android\'s settings, but Android hasn\'t started it. This can happen after the phone restarts.\n\nOpen accessibility settings, tap Digital Detox, then turn its switch off and on again.\n\nIf it happens at every restart, on HONOR open Settings → Apps → App launch, turn off automatic management for Digital Detox and allow all three options.</string>
     <string name="update_available">Update %1$s available</string>
     <string name="whats_new_title">What\'s new in %1$s</string>
     <string name="update_action">Update</string>

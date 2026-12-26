@@ -49,6 +49,7 @@ public final class MainActivity extends Activity {
     private TextView access, unlock, countdown, phase, rounds, peers, pairingCode, syncStatus;
     private Button pause, stop, startPomodoro, sync, changeTimes, fromButton, strictWindowButton;
     private TextView planSummary, dailyHint, strictExitsLeft;
+    private TextView blockingText;
     private LinearLayout planEditor, blockingBanner, updateBanner, changelogBanner, localOnlyRow, peersBox;
     private String lastPeersKey = "";
     private android.widget.Switch localOnlySwitch;
@@ -103,7 +104,8 @@ public final class MainActivity extends Activity {
         blockingBanner = column();
         blockingBanner.setPadding(dp(14), dp(12), dp(14), dp(12));
         blockingBanner.setBackground(shape(0xff381c24, 14, RED));
-        blockingBanner.addView(label(getString(R.string.blocking_off_banner), 14, WHITE));
+        blockingText = label(getString(R.string.blocking_off_banner), 14, WHITE);
+        blockingBanner.addView(blockingText);
         add(blockingBanner, button(getString(R.string.set_up_blocking), PANEL, this::blockingPermission), 8);
         LinearLayout.LayoutParams bannerParams = new LinearLayout.LayoutParams(-1, -2);
         bannerParams.topMargin = dp(10);
@@ -1000,7 +1002,17 @@ public final class MainActivity extends Activity {
     private Step step = Step.NONE;
     private final Runnable guide = this::continueGuide;
 
+    /** On in Android's settings, but Android hasn't started it: only turning it off and on helps */
+    private boolean blockingStalled() { return BlockService.instance == null && BlockService.switchedOn(this); }
+
     private void blockingPermission() {
+        if (blockingStalled()) {
+            new AlertDialog.Builder(this).setTitle(R.string.blocking_stalled_title)
+                .setMessage(R.string.blocking_stalled_message)
+                .setPositiveButton(R.string.open_accessibility, (d, w) -> openAccessibility())
+                .setNegativeButton(R.string.close, null).show();
+            return;
+        }
         confirm(getString(installedFromFile() ? R.string.blocking_message_file : R.string.blocking_message_store),
             getString(R.string.open_accessibility), this::openAccessibility);
     }
@@ -1021,7 +1033,9 @@ public final class MainActivity extends Activity {
         Step from = step;
         step = Step.NONE;
         if (from == Step.NONE || BlockService.instance != null) return;
-        if (from == Step.ACCESSIBILITY && installedFromFile()) {
+        if (blockingStalled()) {
+            blockingPermission();
+        } else if (from == Step.ACCESSIBILITY && installedFromFile()) {
             new AlertDialog.Builder(this).setTitle(R.string.restricted_title)
                 .setMessage(R.string.restricted_message)
                 .setPositiveButton(R.string.open_app_info, (d, w) -> openAppInfo())
@@ -1065,7 +1079,7 @@ public final class MainActivity extends Activity {
 
     private boolean ready() {
         if (service() == null) toast(getString(R.string.service_starting));
-        else if (BlockService.instance == null) toast(getString(R.string.enable_blocking_first));
+        else if (BlockService.instance == null) toast(getString(blockingStalled() ? R.string.blocking_stalled_banner : R.string.enable_blocking_first));
         else if (service().locked()) toast(getString(R.string.session_already_running));
         else return true;
         return false;
@@ -1095,6 +1109,7 @@ public final class MainActivity extends Activity {
         @Override public void run() {
             boolean enabled = BlockService.instance != null;
             blockingBanner.setVisibility(enabled ? View.GONE : View.VISIBLE);
+            if (!enabled) blockingText.setText(blockingStalled() ? R.string.blocking_stalled_banner : R.string.blocking_off_banner);
             access.setText(R.string.blocking_enabled);
             access.setTextColor(GREEN);
             access.setVisibility(enabled ? View.VISIBLE : View.GONE);

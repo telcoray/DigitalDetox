@@ -43,6 +43,9 @@
     <string name="set_up_blocking">Configura blocco</string>
     <string name="blocking_enabled">●  Blocco attivo</string>
     <string name="blocking_off_banner">Il blocco è spento: questo telefono non si bloccherà</string>
+    <string name="blocking_stalled_banner">Il blocco è attivo, ma Android non l\'ha avviato: spegnilo e riaccendilo</string>
+    <string name="blocking_stalled_title">Riavvia il blocco</string>
+    <string name="blocking_stalled_message">Il blocco è attivo nelle impostazioni, ma Android non l\'ha avviato. Può succedere dopo il riavvio del telefono.\n\nApri le impostazioni di accessibilità, tocca Digital Detox, poi spegni e riaccendi il suo interruttore.\n\nSe succede a ogni riavvio, su HONOR apri Impostazioni → App → Avvio app, disattiva la gestione automatica per Digital Detox e consenti tutte e tre le opzioni.</string>
     <string name="update_available">Nuova versione %1$s</string>
     <string name="whats_new_title">Novità in %1$s</string>
     <string name="update_action">Aggiorna</string>
