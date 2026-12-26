@@ -179,10 +179,12 @@ _Last updated: 2026-12-26_
   Tested by the user on the phone (2026-12-22).
 - Android, after a phone restart (user's report, HONOR, 2026-12-26): the banner said blocking was off
   while Android's switch was on. The switch being on doesn't mean Android started the service; an app
-  can't start it itself. **Cause not confirmed.** Not released, not tested: `BlockService.onDestroy`
+  can't start it itself. Turning the switch off and on fixed it, and after
+  allowing all three options in HONOR's App launch settings it survived a restart (user,
+  2026-12-26, one restart, on the released app): so most likely HONOR's automatic management.
+  Not released, not tested: `BlockService.onDestroy`
   no longer clears a newer instance, and the banner and guide now say "off and on again" when the
-  switch is on but the service isn't running (`switchedOn`). To check: whether allowing all three
-  options in HONOR's App launch settings avoids it.
+  switch is on but the service isn't running (`switchedOn`).
 - Android emergency exit friction & escape-hatch hardening (`EmergencyPolicy.java`, `BlockService.java`,
   `DetoxService.java`, `MainActivity.java`): emergency exit is hidden behind 5 taps on the lock-screen
   countdown timer, requires a continuous 30-second hold (progress bar) followed by a 5-second
