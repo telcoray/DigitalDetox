@@ -2,7 +2,7 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-26_
 
 ## Current state
 
@@ -104,6 +104,10 @@ _Last updated: 2026-12-24_
   (2026-12-22). **Since 2.15.2:** on by default for new
   installs only (user's choice, 2026-12-22), on Android (`firstInstallTime == lastUpdateTime`,
   decided once and saved) and Windows (`Settings::new_install`, when there's no settings.json).
+  **Not released yet, not tested on a device:** on Android a navigation app in front (fixed list in
+  `BreakReminder.NAVIGATION_APPS`, read from the accessibility service, `BlockService.app`) counts as
+  a pause, with 5 min of grace after leaving it (user's report, 2026-12-26: asked for a break while
+  driving with Maps). Navigation in a small floating window isn't recognised after the grace.
   Updates keep what they had. On the user's tablet it went unseen because notifications were off.
 - Android asks for notifications once, the first time the app is opened, also after an update
   (`MainActivity.askForNotificationsOnce`; since 2.15.2, user's choice,
@@ -334,6 +338,8 @@ _Last updated: 2026-12-24_
 
 - Next: test the rest marked "not yet tested", and the 90-minute break being on in a new
   installation of 2.15.2 on a real device.
+- A set-time lock, or a detox from a paired PC, still covers the navigation app while driving.
+  Putting it off while navigating would be a way around the lock: to be decided with the user.
 - Code signing with SignPath: looked into, set aside for now. Until then SmartScreen warns on
   first run.
 

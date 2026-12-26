@@ -4,17 +4,29 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import java.util.Set;
 
 /**
  * "Break after 90 minutes" (Schedule tab): after 90 minutes of phone use without a 5-minute
  * pause (screen off or locked), a notification offers a 10-minute break on this phone only.
  * "Later" asks again 15 minutes later. Never fires during a detox or a Pomodoro.
+ * A navigation app in front counts as a pause: the phone is guiding a trip, not being used.
  */
 final class BreakReminder {
     static final long AT_THE_PHONE_FOR = 90 * 60_000L;
     static final long PAUSE = 5 * 60_000L;
     static final long BREAK = 10 * 60_000L;
     static final long LATER = 15 * 60_000L;
+    /** Still navigating this long after leaving the navigation app, e.g. to change song */
+    static final long NAVIGATION_GRACE = 5 * 60_000L;
+
+    private static final Set<String> NAVIGATION_APPS = Set.of(
+        "com.google.android.apps.maps", "com.waze", "com.here.app.maps", "com.huawei.maps.app",
+        "com.sygic.aura", "com.tomtom.gplay.navapp", "com.generalmagic.magicearth",
+        "net.osmand", "net.osmand.plus", "app.organicmaps", "com.mapswithme.maps.pro",
+        "ru.yandex.yandexmaps", "ru.yandex.yandexnavi");
+
+    static boolean navigationApp(String pkg) { return NAVIGATION_APPS.contains(pkg); }
 
     private BreakReminder() {}
 
@@ -57,6 +69,7 @@ final class BreakReminder {
         private long usingSince;
         private long inactiveSince;
         private long notBefore;
+        private long navigatedAt;
 
         void reset() {
             usingSince = 0;
@@ -70,9 +83,9 @@ final class BreakReminder {
 
         /**
          * Updates timers for `now` (epoch ms). Returns elapsed continuous-use ms when a break
-         * should be offered now, or 0 otherwise.
+         * should be offered now, or 0 otherwise. `navigating`: a navigation app is in front.
          */
-        long evaluate(long now, boolean enabled, boolean active, boolean busy, boolean otherNotice) {
+        long evaluate(long now, boolean enabled, boolean active, boolean navigating, boolean busy, boolean otherNotice) {
             long gap = lastCheck > 0 && now >= lastCheck ? now - lastCheck : 0;
             lastCheck = now;
             if (!enabled || busy) {
@@ -83,13 +96,16 @@ final class BreakReminder {
             if (gap >= PAUSE) {
                 reset();
             }
-            if (!active) {
+            if (active && navigating) navigatedAt = now;
+            if (!active || navigating) {
                 if (usingSince > 0) {
                     if (inactiveSince == 0) inactiveSince = now;
                     if (now - inactiveSince >= PAUSE) reset();
                 }
                 return 0;
             }
+            // Just left the navigation app: ask nothing yet, and let a quick return continue the pause
+            if (navigatedAt > 0 && now >= navigatedAt && now - navigatedAt < NAVIGATION_GRACE) return 0;
             // Screen is unlocked and interactive
             inactiveSince = 0;
             if (usingSince == 0) usingSince = now;

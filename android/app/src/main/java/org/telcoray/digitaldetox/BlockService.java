@@ -15,6 +15,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.telecom.TelecomManager;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -48,6 +49,8 @@ public final class BlockService extends AccessibilityService {
     TextView title, timer, unlocks, exitInfo;
     HoldButton exitButton;
     String foreground = "";
+    /** The app in front, ignoring what only covers it for a moment (keyboard, notification shade, toasts) */
+    String app = "";
 
     private int tapCount;
     private long lastTapAt;
@@ -107,6 +110,8 @@ public final class BlockService extends AccessibilityService {
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event.getPackageName() != null) foreground = event.getPackageName().toString();
+        if (BreakReminder.navigationApp(foreground)
+            || event.isFullScreen() && !"com.android.systemui".equals(foreground) && !keyboard(foreground)) app = foreground;
         DetoxService s = DetoxService.instance;
         if (s != null && s.locked()) {
             if ("com.android.systemui".equals(foreground) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -116,6 +121,11 @@ public final class BlockService extends AccessibilityService {
             }
         }
         refresh();
+    }
+
+    private boolean keyboard(String pkg) {
+        String ime = Settings.Secure.getString(getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
+        return ime != null && ime.startsWith(pkg + "/");
     }
 
     static boolean blockedSystemApp(String pkg) {

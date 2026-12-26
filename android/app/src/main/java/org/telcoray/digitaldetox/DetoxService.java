@@ -301,7 +301,7 @@ public final class DetoxService extends Service {
  void checkBreakReminder(){
   PowerManager power=getSystemService(PowerManager.class);KeyguardManager keyguard=getSystemService(KeyguardManager.class);
   boolean active=power.isInteractive()&&!keyguard.isKeyguardLocked();
-  long used=breakTracker.evaluate(System.currentTimeMillis(),BreakReminder.on(this),active,locked()||running(),setTime!=null||offerUntil>0);
+  long used=breakTracker.evaluate(System.currentTimeMillis(),BreakReminder.on(this),active,BlockService.instance!=null&&BreakReminder.navigationApp(BlockService.instance.app),locked()||running(),setTime!=null||offerUntil>0);
   if(used==0){if(breakOffered)clearBreakOffer();return;}
   if(breakOffered)return;
   breakOffered=true;

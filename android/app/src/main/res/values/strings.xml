@@ -108,7 +108,7 @@
     <string name="field_days">Days</string>
     <string name="pick_one_day_error">Pick at least one day</string>
     <string name="break_reminder_title">Break after 90 minutes</string>
-    <string name="break_reminder_desc">After 90 minutes on the phone without a 5-minute pause, a notification offers a 10-minute break, on this phone only.</string>
+    <string name="break_reminder_desc">After 90 minutes on the phone without a 5-minute pause, a notification offers a 10-minute break, on this phone only. Time in a navigation app, like Google Maps or Waze, doesn\'t count.</string>
 
     <!-- Sync tab -->
     <string name="sync_title">Lock your devices together</string>

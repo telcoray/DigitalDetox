@@ -108,7 +108,7 @@
     <string name="field_days">Giorni</string>
     <string name="pick_one_day_error">Scegli almeno un giorno</string>
     <string name="break_reminder_title">Pausa dopo 90 minuti</string>
-    <string name="break_reminder_desc">Dopo 90 minuti al telefono senza una pausa di 5 minuti, una notifica propone 10 minuti di pausa, solo su questo telefono.</string>
+    <string name="break_reminder_desc">Dopo 90 minuti al telefono senza una pausa di 5 minuti, una notifica propone 10 minuti di pausa, solo su questo telefono. Il tempo in un navigatore, come Google Maps o Waze, non conta.</string>
 
     <!-- Sync tab -->
     <string name="sync_title">Blocca i dispositivi insieme</string>
