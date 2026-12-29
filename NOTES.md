@@ -350,6 +350,10 @@ _Last updated: 2026-12-29_
 
 ## Open / ideas
 
+- Screenshots (`screenshots/`, copied to `docs/assets/screenshots/`) were redone on 2026-12-29, after the
+  user saw they were older than the app. Rendered without opening it: a throwaway crate compiles
+  `ui/app.slint` and draws the windows with Slint's `MinimalSoftwareWindow` and sample data (400x480 at
+  2x; lock screen 3840x2160 at 1.75x, halved). Redo them when the UI changes, and raise `?v=` in docs/.
 - Sync away from the home Wi-Fi (asked by the user, 2026-12-29; only studied, nothing decided).
   Suggested: an optional, off-by-default encrypted relay (e.g. Cloudflare), LAN first, starting with a
   prototype for status and requests only. Needs: encryption (packets are only signed), protection from

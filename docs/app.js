@@ -187,11 +187,11 @@
   };
 
   const SHOTS = {
-    lock: { src: "assets/screenshots/lock-screen.png?v=2", capKey: "shot_lock_cap" },
-    detox: { src: "assets/screenshots/main-window.png?v=2", capKey: "shot_detox_cap" },
-    pomodoro: { src: "assets/screenshots/pomodoro.png?v=2", capKey: "shot_pomodoro_cap" },
-    schedule: { src: "assets/screenshots/schedule.png?v=2", capKey: "shot_schedule_cap" },
-    sync: { src: "assets/screenshots/sync.png?v=2", capKey: "shot_sync_cap" },
+    lock: { src: "assets/screenshots/lock-screen.png?v=3", capKey: "shot_lock_cap" },
+    detox: { src: "assets/screenshots/main-window.png?v=3", capKey: "shot_detox_cap" },
+    pomodoro: { src: "assets/screenshots/pomodoro.png?v=3", capKey: "shot_pomodoro_cap" },
+    schedule: { src: "assets/screenshots/schedule.png?v=3", capKey: "shot_schedule_cap" },
+    sync: { src: "assets/screenshots/sync.png?v=3", capKey: "shot_sync_cap" },
   };
 
   let lang = localStorage.getItem("dd_lang") || (navigator.language && navigator.language.toLowerCase().startsWith("it") ? "it" : "en");
