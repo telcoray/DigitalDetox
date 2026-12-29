@@ -30,7 +30,7 @@
         "Work with the PC free, get a 1-minute warning in the corner, then the screen locks for the break. Presets for 15/3, 25/5 and 50/10, or custom times. Can start on its own each day, and the focus time pauses by itself when none of your devices is in use.",
       f3_title: "Scheduled locks",
       f3_body:
-        "Set up to 4 recurring locks on chosen weekdays (with a 1-minute warning to start early or skip). There's also an optional 10-minute break reminder after 90 minutes of continuous use.",
+        "Set up to 4 recurring locks on chosen weekdays (with a 1-minute warning to start early or skip). There's also an optional 10-minute break reminder after 90 minutes of continuous use on a PC, or 45 on a phone or tablet.",
       f4_title: "Breathing circle",
       f4_body:
         "The lock screen has a circle paced to Buteyko reduced breathing (2 s in, 3 s out, 4 s pause). After a few minutes of idle time the screen goes black and the monitor turns off.",
@@ -50,7 +50,7 @@
       shot_lock_cap: "Lock screen with the breathing circle, countdown, progress bar and unlock time.",
       shot_detox_cap: "Pick a duration or preset and see when the screen will unlock.",
       shot_pomodoro_cap: "Pomodoro timer with presets, custom times, pause/resume and daily autostart.",
-      shot_schedule_cap: "Up to 4 scheduled locks on chosen weekdays, plus the 90-minute break reminder.",
+      shot_schedule_cap: "Up to 4 scheduled locks on chosen weekdays, plus the break reminder.",
       shot_sync_cap: "Paired devices on your local network and whether they're online.",
       sync_eyebrow: "Windows + Android",
       sync_title: "Lock your PC and phone together",
@@ -122,7 +122,7 @@
         "Lavori col PC libero, ricevi un avviso 1 minuto prima nell'angolo e poi lo schermo si blocca per la pausa. Preset 15/3, 25/5 e 50/10 o tempi a scelta. Può partire da solo ogni giorno e il tempo si ferma da solo quando nessuno dei tuoi dispositivi è in uso.",
       f3_title: "Orari fissi",
       f3_body:
-        "Imposta fino a 4 blocchi ricorrenti nei giorni che vuoi (con 1 minuto di preavviso per avviare subito o saltare). C'è anche un promemoria opzionale di 10 minuti dopo 90 minuti di uso continuato.",
+        "Imposta fino a 4 blocchi ricorrenti nei giorni che vuoi (con 1 minuto di preavviso per avviare subito o saltare). C'è anche un promemoria opzionale di 10 minuti dopo 90 minuti di uso continuato al PC, o 45 su telefono e tablet.",
       f4_title: "Guida alla respirazione",
       f4_body:
         "Sulla schermata di blocco un cerchio segue il ritmo della respirazione ridotta Buteyko (2 s inspira, 3 s espira, 4 s pausa). Dopo qualche minuto di inattività lo schermo diventa nero e si spegne.",
@@ -142,7 +142,7 @@
       shot_lock_cap: "Schermata di blocco con cerchio di respirazione, conto alla rovescia, barra e orario di sblocco.",
       shot_detox_cap: "Scegli la durata o un preset e vedi subito a che ora si sblocca.",
       shot_pomodoro_cap: "Timer Pomodoro con preset, tempi personalizzati, pausa/riprendi e avvio giornaliero.",
-      shot_schedule_cap: "Fino a 4 blocchi programmati nei giorni scelti, più il promemoria dopo 90 minuti.",
+      shot_schedule_cap: "Fino a 4 blocchi programmati nei giorni scelti, più il promemoria per la pausa.",
       shot_sync_cap: "Dispositivi abbinati sulla rete locale e stato online/offline.",
       sync_eyebrow: "Windows + Android",
       sync_title: "Blocca PC e telefono insieme",

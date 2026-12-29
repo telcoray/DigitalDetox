@@ -2,7 +2,7 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-29_
 
 ## Current state
 
@@ -96,8 +96,8 @@ _Last updated: 2026-12-26_
   paired device is online, the Detox tab shows an "Only on this device" switch (off by default) so
   a manual detox can lock only the current device without syncing to paired peers. Tested by the
   user.
-- Android "Break after 90 minutes" (Schedule tab, `BreakReminder.java`, `DetoxService.java`,
-  `MainActivity.java`): after 90 min of continuous phone use (reset by 5 min with screen
+- Android "Break after 45 minutes" (Schedule tab, `BreakReminder.java`, `DetoxService.java`,
+  `MainActivity.java`): after 45 min of continuous phone use (reset by 5 min with screen
   off/locked), shows a notification offering a 10-minute break on this phone only
   (`publishLocal`), with "Take a break" / "Later" (snooze 15 min). Covered by `BreakReminderTest`;
   the notice, "Later" (back after 15 min) and the 10-minute lock work on the user's tablet
@@ -108,7 +108,9 @@ _Last updated: 2026-12-26_
   `BreakReminder.NAVIGATION_APPS`, read from the accessibility service, `BlockService.app`) counts as
   a pause, with 5 min of grace after leaving it (user's report, 2026-12-26: asked for a break while
   driving with Maps). Navigation in a small floating window isn't recognised after the grace.
-  Updates keep what they had. On the user's tablet it went unseen because notifications were off.
+  **Also not released yet:** 45 min on phones and tablets instead of 90 (user's choice, 2026-12-29);
+  Windows stays at 90. The time is fixed, so updated apps change too; only on/off is a setting.
+  Updates keep on/off as it was. On the user's tablet it went unseen because notifications were off.
 - Android asks for notifications once, the first time the app is opened, also after an update
   (`MainActivity.askForNotificationsOnce`; since 2.15.2, user's choice,
   2026-12-22). Before, only Settings → Notifications asked, so on Android 13+ the notices could

@@ -148,7 +148,7 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * Android 13+ shows no notifications until the app asks: without them the break after 90
+     * Android 13+ shows no notifications until the app asks: without them the break after 45
      * minutes and the warning before a set time go unseen. Asked once, the first time the app is
      * opened (also after an update); Settings → Notifications can ask again.
      */
@@ -582,7 +582,7 @@ public final class MainActivity extends Activity {
         add(page, label(getString(R.string.schedule_hint), 14, MUTED), 14);
         updateSchedule();
 
-        // "Break after 90 minutes", like Windows' Schedule tab (see BreakReminder)
+        // "Break after 45 minutes", like Windows' Schedule tab (see BreakReminder)
         LinearLayout breakCard = card(page);
         LinearLayout breakRow = row();
         breakRow.addView(label(getString(R.string.break_reminder_title), 16, WHITE), new LinearLayout.LayoutParams(0, -2, 1));

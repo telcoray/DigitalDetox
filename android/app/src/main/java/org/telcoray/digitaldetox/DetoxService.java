@@ -32,7 +32,7 @@ public final class DetoxService extends Service {
  int pendingSuggestionMinutes;
  // The set time (Schedule tab) whose warning is showing, else null
  Schedule.Due setTime;
- // "Break after 90 minutes" (Schedule tab), see BreakReminder
+ // "Break after 45 minutes" (Schedule tab), see BreakReminder
  final BreakReminder.Tracker breakTracker=new BreakReminder.Tracker();
  boolean breakOffered;
  // The focus time stops while none of your devices is used, see AwayPause. When this phone stopped
@@ -297,7 +297,7 @@ public final class DetoxService extends Service {
   return true;
  }
 
- // "Break after 90 minutes" (Schedule tab): offers a 10-minute local break after 90 min of continuous use
+ // "Break after 45 minutes" (Schedule tab): offers a 10-minute local break after 45 min of continuous use
  void checkBreakReminder(){
   PowerManager power=getSystemService(PowerManager.class);KeyguardManager keyguard=getSystemService(KeyguardManager.class);
   boolean active=power.isInteractive()&&!keyguard.isKeyguardLocked();

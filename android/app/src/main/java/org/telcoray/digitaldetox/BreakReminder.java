@@ -7,13 +7,13 @@ import android.content.pm.PackageManager;
 import java.util.Set;
 
 /**
- * "Break after 90 minutes" (Schedule tab): after 90 minutes of phone use without a 5-minute
+ * "Break after 45 minutes" (Schedule tab; 90 on Windows): after 45 minutes of phone use without a 5-minute
  * pause (screen off or locked), a notification offers a 10-minute break on this phone only.
  * "Later" asks again 15 minutes later. Never fires during a detox or a Pomodoro.
  * A navigation app in front counts as a pause: the phone is guiding a trip, not being used.
  */
 final class BreakReminder {
-    static final long AT_THE_PHONE_FOR = 90 * 60_000L;
+    static final long AT_THE_PHONE_FOR = 45 * 60_000L;
     static final long PAUSE = 5 * 60_000L;
     static final long BREAK = 10 * 60_000L;
     static final long LATER = 15 * 60_000L;
