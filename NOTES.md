@@ -6,6 +6,8 @@ _Last updated: 2026-12-29_
 
 ## Current state
 
+- **v2.17.0** (2026-12-29): tagged, **draft** release, not published. To try first: the 45-minute
+  break and the navigation app on Android, the scrolling What's new card on Windows.
 - Latest release: **v2.16.0** (2026-12-24), published on GitHub with installer, zip and signed APK.
   Sent to winget (see below). Tested by the user before publishing:
   pairing on the PC and laptop, the optional 2-hour window on the phone. Not tested on real devices:
@@ -71,7 +73,7 @@ _Last updated: 2026-12-29_
   button that permanently dismisses it until the next update. Covered by unit tests on both
   platforms, and tested by the user with a real update.
   On Windows, notes longer than the window ran out of the card (found by the user, 2026-12-24, with
-  2.16.0's): since then the text scrolls. **Not released yet**; checked in a rendered image with
+  2.16.0's): since 2.17.0 the text scrolls; checked in a rendered image with
   2.16.0's notes, not in the app.
 - (Rule changed after 2.15.2, see the top.) Windows auto-pause/resume Pomodoro on lock screen (`pomodoro::LockPause`,
   `sharing::is_local_author`, `src/main.rs`): when this PC/laptop is leading an active Pomodoro
@@ -104,11 +106,11 @@ _Last updated: 2026-12-29_
   (2026-12-22). **Since 2.15.2:** on by default for new
   installs only (user's choice, 2026-12-22), on Android (`firstInstallTime == lastUpdateTime`,
   decided once and saved) and Windows (`Settings::new_install`, when there's no settings.json).
-  **Not released yet, not tested on a device:** on Android a navigation app in front (fixed list in
+  **Since 2.17.0, not tested on a device:** on Android a navigation app in front (fixed list in
   `BreakReminder.NAVIGATION_APPS`, read from the accessibility service, `BlockService.app`) counts as
   a pause, with 5 min of grace after leaving it (user's report, 2026-12-26: asked for a break while
   driving with Maps). Navigation in a small floating window isn't recognised after the grace.
-  **Also not released yet:** 45 min on phones and tablets instead of 90 (user's choice, 2026-12-29);
+  **Also since 2.17.0:** 45 min on phones and tablets instead of 90 (user's choice, 2026-12-29);
   Windows stays at 90. The time is fixed, so updated apps change too; only on/off is a setting.
   Updates keep on/off as it was. On the user's tablet it went unseen because notifications were off.
 - Android asks for notifications once, the first time the app is opened, also after an update
@@ -184,7 +186,7 @@ _Last updated: 2026-12-29_
   can't start it itself. Turning the switch off and on fixed it, and after
   allowing all three options in HONOR's App launch settings it survived a restart (user,
   2026-12-26, one restart, on the released app): so most likely HONOR's automatic management.
-  Not released, not tested: `BlockService.onDestroy`
+  Since 2.17.0, not tested: `BlockService.onDestroy`
   no longer clears a newer instance, and the banner and guide now say "off and on again" when the
   switch is on but the service isn't running (`switchedOn`).
 - Android emergency exit friction & escape-hatch hardening (`EmergencyPolicy.java`, `BlockService.java`,
@@ -346,6 +348,10 @@ _Last updated: 2026-12-29_
 
 ## Open / ideas
 
+- Sync away from the home Wi-Fi (asked by the user, 2026-12-29; only studied, nothing decided).
+  Suggested: an optional, off-by-default encrypted relay (e.g. Cloudflare), LAN first, starting with a
+  prototype for status and requests only. Needs: encryption (packets are only signed), protection from
+  replayed State messages, a clock correction that allows for delay, and the user's OK to run a server.
 - Next: test the rest marked "not yet tested", and the 90-minute break being on in a new
   installation of 2.15.2 on a real device.
 - A set-time lock, or a detox from a paired PC, still covers the navigation app while driving.
