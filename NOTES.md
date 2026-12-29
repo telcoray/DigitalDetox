@@ -6,9 +6,11 @@ _Last updated: 2026-12-29_
 
 ## Current state
 
-- **v2.17.0** (2026-12-29): tagged, **draft** release, not published. To try first: the 45-minute
-  break and the navigation app on Android, the scrolling What's new card on Windows.
-- Latest release: **v2.16.0** (2026-12-24), published on GitHub with installer, zip and signed APK.
+- Latest release: **v2.17.0** (2026-12-29), published on GitHub with installer, zip and signed APK.
+  Not sent to winget. Published without a reported test on real devices; still to try: the 45-minute
+  break, the navigation app and the "off and on again" banner on Android, and the scrolling What's
+  new card on Windows (updating with the app's Update button).
+- **v2.16.0** (2026-12-24), published on GitHub with installer, zip and signed APK.
   Sent to winget (see below). Tested by the user before publishing:
   pairing on the PC and laptop, the optional 2-hour window on the phone. Not tested on real devices:
   the daily Pomodoro in a new Windows install, a laptop that sleeps while another device is in use.
