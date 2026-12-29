@@ -5,7 +5,7 @@ Android 11+ / ARM64. First test device: HONOR 400 Lite, Android 16.
 This is a test APK, not a published F-Droid release. It implements Detox, the Windows-compatible
 Pomodoro schedule (25/5/15 or your own times and rounds), pause/resume, focus time that stops while the screen is off or locked, a Pomodoro that starts on
 its own on chosen days after a chosen time (on the phone only), detoxes at set times (Schedule
-tab), "Wait in the morning" (the first unlock of each day locks the phone for 15–60 minutes), a blocking accessibility overlay, an intentional local emergency exit, optional
+tab), a 10-minute break offered after 45 minutes of use (time in a navigation app doesn't count), "Wait in the morning" (the first unlock of each day locks the phone for 15–60 minutes), a blocking accessibility overlay, an intentional local emergency exit, optional
 device-administrator uninstall friction and local-network Sync.
 The UI supports English and Italian automatically following Android's system language. No Google Play Services, advertising, analytics or cloud backend.
 
@@ -45,7 +45,8 @@ local debug key and can't be installed over a release build (or the other way ro
 ## Setup and consent
 
 The first screen explains the accessibility permission before opening Android settings.
-The service observes foreground package names only; window-content retrieval is disabled.
+The service observes foreground package names only, to cover other apps during a lock and to
+recognise navigation apps; window-content retrieval is disabled.
 The blocking overlay covers other apps while a session is active. Phone/dialer screens are
 exempt, and the overlay provides a delayed, confirmed emergency exit, up to 7 a day across all
 paired devices (shared through Sync, as on Windows). Exiting does not unlock other paired devices. Optional device administration requests no wipe/password policies.
@@ -54,6 +55,8 @@ To uninstall, finish or exit the session and deactivate Digital Detox in Device 
 Allow notifications when the app asks, the first time it opens (or later in Settings →
 Notifications). On HONOR, allow Auto-launch, Secondary launch and Run in background
 under App launch/manual management and review battery optimization. Menu labels vary by OS.
+If blocking doesn't start again after the phone restarts, the app says so: turn its accessibility
+switch off and on again. On HONOR, the App launch options above should prevent it.
 Android may require allowing restricted settings before enabling accessibility for a sideloaded APK.
 
 Pair only devices you trust: after explicitly consenting to pairing and Sync, a paired device
