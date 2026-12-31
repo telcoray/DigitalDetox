@@ -44,6 +44,8 @@ public final class DetoxService extends Service {
  long catchUpUntil,catchUpFrom;
  // Nobody answered: the time was worked out here, and a computer's own version of it counts more
  boolean guessed;
+ // The paused Pomodoro that comes back after the break offered by BreakReminder, else null (see SetAside)
+ JSONObject setAside;
  final long createdAt=SystemClock.elapsedRealtime();
  // Runs the tick at once: the phone may fall asleep right after its screen goes off
  final BroadcastReceiver screen=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){handler.removeCallbacks(tick);tick.run();}};
@@ -73,6 +75,7 @@ public final class DetoxService extends Service {
   var p=getSharedPreferences("session",0);device=p.getString("device",null);if(device==null){device=new BigInteger(64,new SecureRandom()).toString();p.edit().putString("device",device).commit();}
   syncEnabled=p.getBoolean("sync",false);version=p.getLong("version",0);author=p.getString("author","0");escaped=p.getString("escaped","");local=p.getBoolean("local",false);guessed=p.getBoolean("guessed",false);
   try{shared=new JSONObject(p.getString("shared","{\"kind\":\"idle\"}"));}catch(Exception e){shared=obj("kind","idle");}
+  try{String kept=p.getString("set_aside",null);setAside=kept==null?null:new JSONObject(kept);}catch(Exception e){setAside=null;}
   try{exits=new JSONArray(p.getString("exits","[]"));}catch(Exception e){exits=new JSONArray();}
   try{JSONObject rm=new JSONObject(p.getString("roles","{}"));Iterator<String> it=rm.keys();while(it.hasNext()){String k=it.next();roles.put(k,rm.optString(k,"own"));}}catch(Exception ignored){}
   try{if(p.contains("pending"))pending=new JSONObject(p.getString("pending","{}"));}catch(Exception ignored){}
@@ -137,6 +140,7 @@ public final class DetoxService extends Service {
   if(nativeReady){JSONObject polled=rpc(obj("op","poll"));Session.clockOffset=polled.optLong("clock_offset",0);JSONArray events=polled.optJSONArray("events");if(events!=null)for(int i=0;i<events.length();i++)event(events.getJSONObject(i));}
   if(lockUntil==0&&pending!=null){shared=pending;pending=null;save();}long now=Session.now();
   if(lockUntil>0&&SystemClock.elapsedRealtime()>=lockUntil){escaped=lockKey;lockUntil=0;wallEnd=0;lockKey="";if(pending!=null){shared=pending;pending=null;}save();}
+  checkSetAside();
   checkWifiDrop();
   boolean used=checkAway();
   // Not while asleep or just awake: another device may have paused or stopped it meanwhile
@@ -228,7 +232,7 @@ public final class DetoxService extends Service {
  void publishLocal(JSONObject s){if(locked())return;shared=s;pending=null;escaped="";local=true;guessed=false;save();}
  /** A change to the current session (pause, stop): shared only if the session was */
  void update(JSONObject s){if(local)publishLocal(s);else publish(s);}
- void save(){JSONObject rm=new JSONObject();try{for(var e:roles.entrySet())rm.put(e.getKey(),e.getValue());}catch(Exception ignored){}getSharedPreferences("session",0).edit().putString("shared",shared.toString()).putString("pending",pending==null?null:pending.toString()).putLong("version",version).putString("author",author).putBoolean("sync",syncEnabled).putString("escaped",escaped).putLong("wallEnd",wallEnd).putString("lockKey",lockKey).putBoolean("local",local).putBoolean("guessed",guessed).putString("exits",exits.toString()).putString("roles",rm.toString()).commit();}
+ void save(){JSONObject rm=new JSONObject();try{for(var e:roles.entrySet())rm.put(e.getKey(),e.getValue());}catch(Exception ignored){}getSharedPreferences("session",0).edit().putString("shared",shared.toString()).putString("pending",pending==null?null:pending.toString()).putLong("version",version).putString("author",author).putBoolean("sync",syncEnabled).putString("escaped",escaped).putLong("wallEnd",wallEnd).putString("lockKey",lockKey).putBoolean("local",local).putBoolean("guessed",guessed).putString("exits",exits.toString()).putString("set_aside",setAside==null?null:setAside.toString()).putString("roles",rm.toString()).commit();}
  int exitsLeft(){return Session.exitsLeft(exits,MorningLock.dayStart(java.time.LocalDateTime.now()));}
  /** Exits a paired device knows of: kept, so the daily limit counts them (merged as on Windows) */
  void mergeExits(JSONArray add){if(add==null||add.length()==0)return;JSONObject r=rpc(obj("op","merge_exits","known",exits,"new",add,"now",Session.now()));JSONArray merged=r.optJSONArray("exits");if(r.optBoolean("changed")&&merged!=null){exits=merged;save();}}
@@ -320,7 +324,19 @@ public final class DetoxService extends Service {
  void takeBreak(){
   resetBreakReminder();
   if(locked()||pomodoroActive()||BlockService.instance==null)return;
-  publishLocal(obj("kind","detox","ends_at",Session.now()+BreakReminder.BREAK));
+  long ends=Session.now()+BreakReminder.BREAK;
+  try{setAside=running()?SetAside.keep(shared,local,guessed,ends):null;}catch(JSONException e){setAside=null;}
+  publishLocal(obj("kind","detox","ends_at",ends));
+ }
+ /** Puts the paused Pomodoro back once the break is over */
+ void checkSetAside(){
+  if(setAside==null)return;
+  SetAside.Next next=SetAside.next(setAside,shared,local,locked(),escaped,Session.now());
+  if(next==SetAside.Next.WAIT)return;
+  JSONObject kept=setAside;setAside=null;
+  if(next==SetAside.Next.RESTORE){shared=kept.optJSONObject("shared");local=kept.optBoolean("local");guessed=kept.optBoolean("guessed");}
+  save();
+  if(next==SetAside.Next.RESTORE)sendState();
  }
  void laterBreak(){
   clearBreakOffer();

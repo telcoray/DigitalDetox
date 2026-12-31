@@ -13,6 +13,10 @@ _Last updated: 2026-12-31_
 - Break reminder with paused Pomodoro (`src/break_reminder.rs`, `DetoxService.java`): a paused
   Pomodoro no longer suppresses the 90-minute (Windows) / 45-minute (Android) break reminder; only
   an active (unpaused) Pomodoro or an active lock suppresses it. Not yet tested on real devices.
+  On Android accepting that break lost the paused Pomodoro (found reading the code, 2026-12-31): now
+  it's kept and put back, still paused, after the lock or an emergency exit, unless a paired device
+  changed it meanwhile (`SetAside.java`). Covered by `SetAsideTest`, not tested on a device. Someone
+  else's detox still replaces it on Android. Both go out with 2.17.1.
 - **v2.16.0** (2026-12-24), published on GitHub with installer, zip and signed APK.
   Sent to winget (see below). Tested by the user before publishing:
   pairing on the PC and laptop, the optional 2-hour window on the phone. Not tested on real devices:
