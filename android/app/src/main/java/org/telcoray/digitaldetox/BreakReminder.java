@@ -9,7 +9,7 @@ import java.util.Set;
 /**
  * "Break after 45 minutes" (Schedule tab; 90 on Windows): after 45 minutes of phone use without a 5-minute
  * pause (screen off or locked), a notification offers a 10-minute break on this phone only.
- * "Later" asks again 15 minutes later. Never fires during a detox or a Pomodoro.
+ * "Later" asks again 15 minutes later. Never fires during a detox or an active (unpaused) Pomodoro.
  * A navigation app in front counts as a pause: the phone is guiding a trip, not being used.
  */
 final class BreakReminder {

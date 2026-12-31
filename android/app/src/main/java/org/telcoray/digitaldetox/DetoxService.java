@@ -301,7 +301,7 @@ public final class DetoxService extends Service {
  void checkBreakReminder(){
   PowerManager power=getSystemService(PowerManager.class);KeyguardManager keyguard=getSystemService(KeyguardManager.class);
   boolean active=power.isInteractive()&&!keyguard.isKeyguardLocked();
-  long used=breakTracker.evaluate(System.currentTimeMillis(),BreakReminder.on(this),active,BlockService.instance!=null&&BreakReminder.navigationApp(BlockService.instance.app),locked()||running(),setTime!=null||offerUntil>0);
+  long used=breakTracker.evaluate(System.currentTimeMillis(),BreakReminder.on(this),active,BlockService.instance!=null&&BreakReminder.navigationApp(BlockService.instance.app),locked()||pomodoroActive(),setTime!=null||offerUntil>0);
   if(used==0){if(breakOffered)clearBreakOffer();return;}
   if(breakOffered)return;
   breakOffered=true;
@@ -319,7 +319,7 @@ public final class DetoxService extends Service {
  void resetBreakReminder(){breakTracker.reset();clearBreakOffer();}
  void takeBreak(){
   resetBreakReminder();
-  if(locked()||running()||BlockService.instance==null)return;
+  if(locked()||pomodoroActive()||BlockService.instance==null)return;
   publishLocal(obj("kind","detox","ends_at",Session.now()+BreakReminder.BREAK));
  }
  void laterBreak(){
@@ -394,6 +394,7 @@ public final class DetoxService extends Service {
   offerUntil=SystemClock.elapsedRealtime()+30000;tickOffer();
  }
  boolean running(){return shared.optString("kind").equals("pomodoro");}
+ boolean pomodoroActive(){return running()&&!shared.has("paused_at");}
  /** A Pomodoro paused before today's start time and never resumed: today's replaces it */
  boolean leftPaused(){
   if(!running()||!shared.has("paused_at"))return false;

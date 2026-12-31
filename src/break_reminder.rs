@@ -2,7 +2,7 @@
 //! corner offers a 10-minute break. Nothing happens unless it's accepted; "Later" asks again
 //! a quarter of an hour later. Stepping away for a few minutes counts as a pause.
 //!
-//! Never during a Pomodoro, which has breaks of its own. The break locks this PC only.
+//! Never during an active (unpaused) Pomodoro, which has breaks of its own. The break locks this PC only.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -109,13 +109,18 @@ pub fn toggle(app: &Rc<App>) {
     app.break_reminder.reset();
 }
 
+fn is_busy(in_session: bool, pomodoro: Option<&crate::pomodoro::Tracker>) -> bool {
+    in_session || pomodoro.is_some_and(|t| t.paused_at().is_none())
+}
+
 fn check(app: &Rc<App>) {
+    let busy = is_busy(app.session.borrow().is_some(), app.pomodoro.borrow().as_ref().map(|r| &r.tracker));
     let used = app.break_reminder.evaluate(
         SystemTime::now(),
         app.settings.borrow().break_reminder,
         power::idle_time(),
         power::desktop_unlocked(),
-        app.session.borrow().is_some() || app.pomodoro.borrow().is_some(),
+        busy,
         crate::card_shown(app),
     );
     if let Some(used) = used {
@@ -163,7 +168,8 @@ fn hours_and_minutes(time: Duration) -> String {
 
 fn take_break(app: &Rc<App>) {
     let state = &app.break_reminder;
-    if state.card.take().is_none() || app.session.borrow().is_some() || app.pomodoro.borrow().is_some() {
+    let busy = is_busy(app.session.borrow().is_some(), app.pomodoro.borrow().as_ref().map(|r| &r.tracker));
+    if state.card.take().is_none() || busy {
         return;
     }
     log!("[break-reminder] break");
@@ -263,5 +269,16 @@ mod tests {
         assert!(state.at_the_pc_since.get().is_some());
         // As soon as the other card closes, the break is offered
         assert_eq!(state.evaluate(t90 + CHECK_EVERY, true, Duration::ZERO, true, false, false), Some(AT_THE_PC_FOR + CHECK_EVERY));
+    }
+
+    #[test]
+    fn paused_pomodoro_does_not_suppress_break_reminder() {
+        let mut tracker = crate::pomodoro::Tracker::new(0, None, crate::pomodoro::Plan::default());
+        assert!(!is_busy(false, None));
+        assert!(is_busy(true, None));
+        assert!(is_busy(false, Some(&tracker)));
+        tracker.pause(60_000);
+        assert!(!is_busy(false, Some(&tracker)));
+        assert!(is_busy(true, Some(&tracker)));
     }
 }

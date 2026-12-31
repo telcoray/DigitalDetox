@@ -2,7 +2,7 @@
 
 Shared working notes for the agents on this project. Update at the end of each session; keep it short.
 
-_Last updated: 2026-12-29_
+_Last updated: 2026-12-31_
 
 ## Current state
 
@@ -10,6 +10,9 @@ _Last updated: 2026-12-29_
   Not sent to winget. Published without a reported test on real devices; still to try: the 45-minute
   break, the navigation app and the "off and on again" banner on Android, and the scrolling What's
   new card on Windows (updating with the app's Update button).
+- Break reminder with paused Pomodoro (`src/break_reminder.rs`, `DetoxService.java`): a paused
+  Pomodoro no longer suppresses the 90-minute (Windows) / 45-minute (Android) break reminder; only
+  an active (unpaused) Pomodoro or an active lock suppresses it. Not yet tested on real devices.
 - **v2.16.0** (2026-12-24), published on GitHub with installer, zip and signed APK.
   Sent to winget (see below). Tested by the user before publishing:
   pairing on the PC and laptop, the optional 2-hour window on the phone. Not tested on real devices:
