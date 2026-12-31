@@ -6,8 +6,9 @@ _Last updated: 2026-12-31_
 
 ## Current state
 
-- Latest release: **v2.17.0** (2026-12-29), published on GitHub with installer, zip and signed APK.
-  Not sent to winget. Published without a reported test on real devices; still to try: the 45-minute
+- Latest release: **v2.17.1** (2026-12-31), published on GitHub with installer, zip and signed APK.
+  Not sent to winget. Published without a test on real devices: only the paused Pomodoro change below.
+- **v2.17.0** (2026-12-29), not sent to winget either. Published without a reported test on real devices; still to try: the 45-minute
   break, the navigation app and the "off and on again" banner on Android, and the scrolling What's
   new card on Windows (updating with the app's Update button).
 - Break reminder with paused Pomodoro (`src/break_reminder.rs`, `DetoxService.java`): a paused
@@ -16,7 +17,7 @@ _Last updated: 2026-12-31_
   On Android accepting that break lost the paused Pomodoro (found reading the code, 2026-12-31): now
   it's kept and put back, still paused, after the lock or an emergency exit, unless a paired device
   changed it meanwhile (`SetAside.java`). Covered by `SetAsideTest`, not tested on a device. Someone
-  else's detox still replaces it on Android. Both go out with 2.17.1.
+  else's detox still replaces it on Android. Both since 2.17.1.
 - **v2.16.0** (2026-12-24), published on GitHub with installer, zip and signed APK.
   Sent to winget (see below). Tested by the user before publishing:
   pairing on the PC and laptop, the optional 2-hour window on the phone. Not tested on real devices:
